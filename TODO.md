@@ -1,5 +1,10 @@
 # TODO
 
+## Bank: promotions and VIP players (planned)
+
+Primary plan: `bbsengine6/handbook/todo/bank-promotions-and-vip.md`. Empyre's `EXCHANGE_RATIO = (2, 1)` is a placeholder
+and is not decided by that plan. Changing it is a separate, reviewed step.
+
 ## Thin-Client / BED Conversion Plan
 
 Convert empyre from a host-driven TUI module into a thin WebSocket client
