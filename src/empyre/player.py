@@ -27,6 +27,8 @@ MAXFOUNDRIES: int = 400
 MAXMARKETS: int = 500
 MAXMILLS: int = 500
 MAXCOINS: int = 1000000
+# Coins to tokens: EXCHANGE_RATIO = (tokens, coins). 2 tokens for every 1 coin.
+EXCHANGE_RATIO: tuple = (2, 1)
 # MAXSHIPYARDS:int = 10
 # SHIPSPERSHIPYARD:int = 10
 
