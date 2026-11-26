@@ -13,7 +13,8 @@ def access(args, op, **kwargs):
     return True
 
 
-def buildargs(args=None, subparser=None, **kwargs):
+def buildargs(args, **kwargs):
+    subparser = kwargs.get("subparser")
     if subparser is not None:
         subparser.add_argument(
             "--roll",

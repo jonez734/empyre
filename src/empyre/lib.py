@@ -642,7 +642,7 @@ def buildargs(args: argparse.Namespace | None = None, **kwargs: dict) -> argpars
         sp = subparsers.add_parser(modname, help=f"Run the {modname} module")
         x = f"{PACKAGENAME}.{modname}"
         mod = __import__(x, fromlist=["buildargs"])
-        mod.buildargs(subparser=sp)
+        mod.buildargs(None, subparser=sp)
 
     return parser
 

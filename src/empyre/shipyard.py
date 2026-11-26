@@ -10,7 +10,8 @@ def access(args, op, **kwargs):
     return True
 
 
-def buildargs(args=None, subparser=None, **kwargs):
+def buildargs(args, **kwargs):
+    subparser = kwargs.get("subparser")
     return None
 
 
