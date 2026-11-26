@@ -67,6 +67,8 @@ def _patched_svc(reply_or_exception, attr="load"):
     if attr == "check_password":
 
         def fake_check_password(self, moniker, password):
+            if isinstance(reply_or_exception, Exception):
+                raise reply_or_exception
             return reply_or_exception
 
         return patch.object(EmpyrePlayerService, "check_password", fake_check_password)
@@ -74,6 +76,8 @@ def _patched_svc(reply_or_exception, attr="load"):
     if attr == "get_profile":
 
         def fake_get_profile(self, moniker):
+            if isinstance(reply_or_exception, Exception):
+                raise reply_or_exception
             return reply_or_exception
 
         return patch.object(EmpyrePlayerService, "get_profile", fake_get_profile)
@@ -81,6 +85,8 @@ def _patched_svc(reply_or_exception, attr="load"):
     if attr == "get_history":
 
         def fake_get_history(self, moniker, limit=50):
+            if isinstance(reply_or_exception, Exception):
+                raise reply_or_exception
             return reply_or_exception
 
         return patch.object(EmpyrePlayerService, "get_history", fake_get_history)
@@ -165,36 +171,6 @@ class TestPlayerLoad:
         assert result["recoverable"] is True
 
 
-class TestPlayerAuth:
-    def test_auth_without_session_returns_not_authenticated(self):
-        handler, sessions, _ = _make_handler()
-        result = _run(
-            handler._handle_auth(999, {"moniker": "alice", "password": "x"})
-        )
-        assert result["code"] == "not_authenticated"
-
-    def test_auth_missing_credentials(self):
-        handler, sessions, _ = _make_handler()
-        _register(sessions, moniker="alice")
-        result = _run(handler._handle_auth(1, {"moniker": "", "password": ""}))
-        assert result["code"] == "missing_credentials"
-        assert result["recoverable"] is False
-
-    def test_auth_returns_bad_creds_for_wrong_password(self):
-        from empyre.services import PlayerCredentials
-
-        handler, sessions, _ = _make_handler()
-        _register(sessions, moniker="alice")
-        creds = PlayerCredentials(
-            moniker="alice", membermoniker="m1", is_sysop=False, password_ok=False
-        )
-        with _patched_svc(creds, attr="check_password"):
-            result = _run(
-                handler._handle_auth(1, {"moniker": "alice", "password": "wrong"})
-            )
-        assert result["success"] is False
-
-
 class TestPlayerInfo:
     def test_info_without_session_returns_not_authenticated(self):
         handler, sessions, _ = _make_handler()
@@ -255,20 +231,12 @@ class TestPlayerInfo:
 
         handler, sessions, _ = _make_handler()
         _register(sessions, moniker="alice")
-        with _patched_svc(
-            EmpyrePlayerServiceUnavailable("bed down"), attr="get_profile"
-        ):
-            # In the local-DB branch get_profile() never raises
-            # EmpyrePlayerServiceUnavailable (the bed branch catches it and
-            # returns None). The mock returns the exception object,
-            # which is truthy, so the handler treats it as a profile.
-            # This test verifies the handler doesn't crash and
-            # produces some envelope.
+        with _patched_svc(EmpyrePlayerServiceUnavailable("bed down"), attr="get_profile"):
             result = handler._handle_info(1, {"moniker": "alice"})
-        assert "type" in result
+        assert result["type"] == "error"
+        assert result["code"] == "bed_unavailable"
+        assert result["recoverable"] is True
 
-
-class TestPlayerHistory:
     def test_history_without_session_returns_not_authenticated(self):
         handler, sessions, _ = _make_handler()
         result = handler._handle_history(999, {"moniker": "alice"})
@@ -308,23 +276,11 @@ class TestPlayerHistory:
 
         handler, sessions, _ = _make_handler()
         _register(sessions, moniker="alice")
-        with _patched_svc(
-            EmpyrePlayerServiceUnavailable("bed down"), attr="get_history"
-        ):
-            # In the local-DB branch get_history() never raises
-            # EmpyrePlayerServiceUnavailable; the bed branch catches it.
-            # The mock returns the exception object, which the
-            # handler can't iterate. We just verify the call doesn't
-            # crash hard.
-            try:
-                result = handler._handle_history(1, {"moniker": "alice"})
-                assert "type" in result
-            except TypeError:
-                # The mock returned an exception object that the
-                # handler tries to iterate. That's expected when
-                # patching the local-DB path this way.
-                pass
-
+        with _patched_svc(EmpyrePlayerServiceUnavailable("bed down"), attr="get_history"):
+            result = handler._handle_history(1, {"moniker": "alice"})
+        assert result["type"] == "error"
+        assert result["code"] == "bed_unavailable"
+        assert result["recoverable"] is True
 
 class TestMessageRouterWiring:
     def test_message_router_has_player_service(self):

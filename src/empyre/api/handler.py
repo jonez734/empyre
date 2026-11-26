@@ -912,6 +912,138 @@ class BankServiceHandler(BaseService):
         }
 
 
+class PlayerServiceHandler(BaseService):
+    """Serve empyre player data over the wire: empyre_player_load, empyre_player_info, empyre_player_history.
+
+    Reads go through EmpyrePlayerService (bed when reachable, the local database otherwise). Every error is the
+    standard ``{type: "error", code, message, recoverable}`` envelope. Players may read their own data; a sysop may
+    read anyone's. Replies are ``empyre_player_*_result``.
+    """
+
+    def __init__(self, args: Any, session_manager: SessionManager, *, player_service: Any = None):
+        super().__init__(args, session_manager)
+        if player_service is None:
+            from empyre.services import EmpyrePlayerService
+
+            player_service = EmpyrePlayerService(args)
+        self.player_service = player_service
+
+    async def handle_message(
+        self, server: Any, websocket: Any, path: str, message: Dict[str, Any]
+    ) -> Optional[Dict[str, Any]]:
+        msg_type = message.get("type")
+        session_id = id(websocket)
+
+        if msg_type == "empyre_player_load":
+            return await self._handle_load(session_id, message)
+        elif msg_type == "empyre_player_info":
+            return self._handle_info(session_id, message)
+        elif msg_type == "empyre_player_history":
+            return self._handle_history(session_id, message)
+
+        return None
+
+    @staticmethod
+    def _error(code: str, message: str, recoverable: bool) -> Dict[str, Any]:
+        return {"type": "error", "code": code, "message": message, "recoverable": recoverable}
+
+    def _gate(self, session_id: int, message: Dict[str, Any]):
+        """Return (moniker, is_sysop) for an authorised read, or an error envelope."""
+        session = self.sessions.get_session(session_id)
+        if not session:
+            return self._error("not_authenticated", "Sign in first", True)
+        moniker = message.get("moniker") or session.get("moniker")
+        if not moniker:
+            return self._error("invalid_request", "moniker required", False)
+        is_sysop = bool(session.get("is_sysop", False))
+        own = (session.get("moniker") or "").lower() == moniker.lower()
+        if not (own or is_sysop):
+            return self._error("forbidden", "Only the player or a sysop can read this", False)
+        return moniker, is_sysop
+
+    async def _handle_load(self, session_id: int, message: Dict[str, Any]) -> Dict[str, Any]:
+        from empyre.services import EmpyrePlayerServiceUnavailable
+
+        gate = self._gate(session_id, message)
+        if isinstance(gate, dict):
+            return gate
+        moniker, is_sysop = gate
+
+        try:
+            player = await self._load(moniker)
+        except EmpyrePlayerServiceUnavailable as exc:
+            return self._error("bed_unavailable", str(exc), True)
+        if player is None:
+            return self._error("player_not_found", f"No player {moniker}", False)
+
+        return {
+            "type": "empyre_player_load_result",
+            "moniker": moniker,
+            "is_sysop": is_sysop,
+            "player": self._summary(player),
+        }
+
+    async def _load(self, moniker: str) -> Any:
+        """EmpyrePlayerService.load is synchronous; run it in a worker thread so bed calls do not block the loop."""
+        import asyncio
+
+        return await asyncio.to_thread(self.player_service.load, moniker)
+
+    def _handle_info(self, session_id: int, message: Dict[str, Any]) -> Dict[str, Any]:
+        from empyre.services import EmpyrePlayerServiceUnavailable
+
+        gate = self._gate(session_id, message)
+        if isinstance(gate, dict):
+            return gate
+        moniker, is_sysop = gate
+
+        try:
+            profile = self.player_service.get_profile(moniker)
+        except EmpyrePlayerServiceUnavailable as exc:
+            return self._error("bed_unavailable", str(exc), True)
+        if profile is None:
+            return self._error("player_not_found", f"No player {moniker}", False)
+
+        return {
+            "type": "empyre_player_info_result",
+            "moniker": moniker,
+            "is_sysop": is_sysop,
+            "player": profile,
+        }
+
+    def _handle_history(self, session_id: int, message: Dict[str, Any]) -> Dict[str, Any]:
+        from empyre.services import EmpyrePlayerServiceUnavailable
+
+        gate = self._gate(session_id, message)
+        if isinstance(gate, dict):
+            return gate
+        moniker, is_sysop = gate
+
+        limit = message.get("limit", 50)
+        try:
+            transactions = self.player_service.get_history(moniker, limit)
+        except EmpyrePlayerServiceUnavailable as exc:
+            return self._error("bed_unavailable", str(exc), True)
+
+        return {
+            "type": "empyre_player_history_result",
+            "moniker": moniker,
+            "is_sysop": is_sysop,
+            "transactions": transactions,
+        }
+
+    @staticmethod
+    def _summary(player: Any) -> Dict[str, Any]:
+        """The fields a client may see for a loaded player."""
+        return {
+            "moniker": getattr(player, "moniker", None),
+            "membermoniker": getattr(player, "membermoniker", None),
+            "turncount": getattr(player, "turncount", 0),
+            "land": getattr(player, "land", 0),
+            "coins": getattr(player, "coins", 0),
+        }
+
+
 class MessageRouter:
     """
     Main message handler that coordinates all empyre services.
@@ -936,6 +1068,7 @@ class MessageRouter:
 
         self.auth_service = AuthService(args, self.sessions, self.channel_state)
         self.member_service = MemberServiceHandler(args, self.sessions)
+        self.player_service = PlayerServiceHandler(args, self.sessions)
         self.island_service = IslandServiceHandler(
             args, self.sessions, self.channel_state
         )
@@ -949,6 +1082,14 @@ class MessageRouter:
     def register_all(self, server: Any) -> None:
         """Register all services with the WebSocketServer."""
         server.register_service(self.auth_service, ["auth", "ping"])
+        server.register_service(
+            self.player_service,
+            [
+                "empyre_player_load",
+                "empyre_player_info",
+                "empyre_player_history",
+            ],
+        )
         server.register_service(
             self.member_service,
             [
