@@ -3,6 +3,7 @@ from unittest.mock import patch, MagicMock
 import pytest
 
 from empyre.combat.ambushnoble import main
+from .helpers import resource_stub
 
 
 @pytest.fixture
@@ -12,7 +13,7 @@ def player():
     p.soldiers = 100
     p.nobles = 2
     p.turncount = 0
-    p.getresource.return_value = {"emoji": "", "plural": "soldiers"}
+    p.getresource.return_value = resource_stub("soldiers", emoji="")
     return p
 
 

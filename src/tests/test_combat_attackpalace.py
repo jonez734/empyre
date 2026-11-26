@@ -3,6 +3,7 @@ from unittest.mock import patch, MagicMock
 import pytest
 
 from empyre.combat.attackpalace import main
+from .helpers import resource_stub
 
 
 @pytest.fixture
@@ -11,7 +12,7 @@ def player():
     p.moniker = "attacker"
     p.soldiers = 100
     p.palaces = 1
-    p.getresource.return_value = {"emoji": "", "plural": "soldiers"}
+    p.getresource.return_value = resource_stub("soldiers", emoji="")
     return p
 
 
@@ -22,7 +23,7 @@ def otherplayer():
     op.soldiers = 80
     op.palaces = 2
     op.nobles = 3
-    op.getresource.return_value = {"emoji": "", "plural": "soldiers"}
+    op.getresource.return_value = resource_stub("soldiers", emoji="")
     return op
 
 

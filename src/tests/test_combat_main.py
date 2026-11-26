@@ -3,6 +3,7 @@ from unittest.mock import patch, MagicMock
 import pytest
 
 from empyre.combat.main import main
+from .helpers import resource_stub
 
 
 @pytest.fixture
@@ -17,7 +18,7 @@ def mock_player():
     p.attributes = {}
     p.turncount = 0
     p.isdirty = False
-    p.getresource.return_value = {"emoji": "", "plural": "soldiers"}
+    p.getresource.return_value = resource_stub("soldiers", emoji="")
     return p
 
 
@@ -33,7 +34,7 @@ def mock_otherplayer():
     op.attributes = {}
     op.turncount = 0
     op.isdirty = False
-    op.getresource.return_value = {"emoji": "", "plural": "soldiers"}
+    op.getresource.return_value = resource_stub("soldiers", emoji="")
     return op
 
 

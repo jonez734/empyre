@@ -118,3 +118,23 @@ def listbox_selected(pk: str) -> ListboxResult:
 
 def listbox_cancelled() -> ListboxResult:
     return ListboxResult("cancelled")
+
+
+def resource_stub(name: str, **overrides: Any) -> dict:
+    """The dict Player.getresource(name) returns for a defined resource, for mocks.
+
+    singular and plural come from the game's RESOURCES definition, because util.pluralize(**res) requires them.
+    Keyword overrides (for example emoji=) win over the defaults.
+    """
+    from empyre.player import RESOURCES
+
+    d = RESOURCES.get(name, {})
+    res = {
+        "name": name,
+        "price": 0,
+        "emoji": d.get("emoji", ""),
+        "singular": d.get("singular", name),
+        "plural": d.get("plural", name),
+    }
+    res.update(overrides)
+    return res

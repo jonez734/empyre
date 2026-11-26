@@ -3,6 +3,7 @@ from unittest.mock import patch, MagicMock
 import pytest
 
 from empyre.combat.dragon import main
+from .helpers import resource_stub
 
 
 @pytest.fixture
@@ -13,7 +14,7 @@ def player():
     p.dragons = 3
     p.turncount = 0
     p.isdirty = False
-    p.getresource.return_value = {"emoji": "", "plural": "dragons"}
+    p.getresource.return_value = resource_stub("dragons", emoji="")
     return p
 
 
@@ -28,7 +29,7 @@ def otherplayer():
     op.land = 500
     op.turncount = 0
     op.isdirty = False
-    op.getresource.return_value = {"emoji": "", "plural": "land"}
+    op.getresource.return_value = resource_stub("land", emoji="")
     return op
 
 
@@ -64,7 +65,7 @@ class TestDragon:
     def test_declined_unleash_returns_true(self, test_args, player, otherplayer):
         with patch("empyre.combat.dragon.io.echo"):
             with patch("empyre.combat.dragon.io.inputboolean", return_value=False):
-                with patch.object(player, "getresource", return_value={"emoji": "", "plural": "dragons"}):
+                with patch.object(player, "getresource", return_value=resource_stub("dragons", emoji="")):
                     result = main(test_args, player=player, otherplayer=otherplayer)
         assert result is True
         otherplayer.save.assert_not_called()
@@ -77,7 +78,7 @@ class TestDragon:
 
         with patch("empyre.combat.dragon.io.echo"):
             with patch("empyre.combat.dragon.io.inputboolean", return_value=True):
-                with patch.object(player, "getresource", return_value={"emoji": "", "plural": "grain"}):
+                with patch.object(player, "getresource", return_value=resource_stub("grain", emoji="")):
                     with patch("empyre.combat.dragon.util.diceroll", side_effect=[100, 0, 0, 0]):
                         with patch.object(player, "adjust"):
                             with patch.object(player, "save"):
@@ -96,7 +97,7 @@ class TestDragon:
 
         with patch("empyre.combat.dragon.io.echo"):
             with patch("empyre.combat.dragon.io.inputboolean", return_value=True):
-                with patch.object(player, "getresource", return_value={"emoji": "", "plural": "serfs"}):
+                with patch.object(player, "getresource", return_value=resource_stub("serfs", emoji="")):
                     with patch("empyre.combat.dragon.util.diceroll", side_effect=[0, 50, 0, 0]):
                         with patch.object(player, "adjust"):
                             with patch.object(player, "save"):
@@ -115,7 +116,7 @@ class TestDragon:
 
         with patch("empyre.combat.dragon.io.echo"):
             with patch("empyre.combat.dragon.io.inputboolean", return_value=True):
-                with patch.object(player, "getresource", return_value={"emoji": "", "plural": "horses"}):
+                with patch.object(player, "getresource", return_value=resource_stub("horses", emoji="")):
                     with patch("empyre.combat.dragon.util.diceroll", side_effect=[0, 0, 5, 0]):
                         with patch.object(player, "adjust"):
                             with patch.object(player, "save"):
@@ -134,7 +135,7 @@ class TestDragon:
 
         with patch("empyre.combat.dragon.io.echo"):
             with patch("empyre.combat.dragon.io.inputboolean", return_value=True):
-                with patch.object(player, "getresource", return_value={"emoji": "", "plural": "acres"}):
+                with patch.object(player, "getresource", return_value=resource_stub("acres", emoji="")):
                     with patch("empyre.combat.dragon.util.diceroll", side_effect=[0, 0, 0, 50]):
                         with patch.object(player, "adjust"):
                             with patch.object(player, "save"):
@@ -153,7 +154,7 @@ class TestDragon:
 
         with patch("empyre.combat.dragon.io.echo") as mock_echo:
             with patch("empyre.combat.dragon.io.inputboolean", return_value=True):
-                with patch.object(player, "getresource", return_value={"emoji": "", "plural": "dragons"}):
+                with patch.object(player, "getresource", return_value=resource_stub("dragons", emoji="")):
                     with patch("empyre.combat.dragon.util.diceroll", return_value=0):
                         with patch.object(player, "adjust"):
                             with patch.object(player, "save"):
@@ -173,7 +174,7 @@ class TestDragon:
 
         with patch("empyre.combat.dragon.io.echo"):
             with patch("empyre.combat.dragon.io.inputboolean", return_value=True):
-                with patch.object(player, "getresource", return_value={"emoji": "", "plural": "dragons"}):
+                with patch.object(player, "getresource", return_value=resource_stub("dragons", emoji="")):
                     with patch("empyre.combat.dragon.util.diceroll", return_value=0):
                         with patch.object(player, "adjust"):
                             with patch.object(player, "save"):
