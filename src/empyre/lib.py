@@ -190,6 +190,59 @@ def _unregister_empyre_fragments() -> None:
     _fragments.unregister()
 
 
+def generatename(args):
+    # @see http://donjon.bin.sh/fantasy/name/#type=me;me=english_male @ty ryan
+    namelist = (
+        "Richye",
+        "Gerey",
+        "Andrew",
+        "Ryany",
+        "Mathye",
+        "Burne",
+        "Enryn",
+        "Andes",
+        "Piersym",
+        "Jordye",
+        "Vyncis",
+        "Gery",
+        "Aryn",
+        "Hone",
+        "Sharcey",
+        "Kater",
+        "Erix",
+        "Abell",
+        "Wene",
+        "Noke",
+        "Jane",
+        "Folcey",
+        "Abel",
+        "Bilia",
+        "Cilia",
+        "Joycie",
+        "Vyncis_Potte",
+        "Berny",
+        "Warder_Eyder",
+        "Lesym_Nery",
+        "Rarder",
+        "Warder_Righte",
+        "Drichye_Nyne",
+        "Rancent",
+        "Ralphye",
+        "Gilew_Drete",
+        "Elean_Flynsor",
+        "Rix",
+        "Sarrey",
+        "Sabil",
+        "Joycie Arron",
+        "Bridget",
+        "Elen",
+        "Jane",
+        "Kathel",
+        "Icell",
+    )
+    return namelist[random.randint(0, len(namelist) - 1)]
+
+
 def newsentry(
     args: object, message: str, player: object = None, otherplayer: object = None
 ):
@@ -596,8 +649,10 @@ def buildargs(args: argparse.Namespace | None = None, **kwargs: dict) -> argpars
 
 def checkmodule(args, modulename: str, **kwargs: dict):
     x: str = f"{PACKAGENAME}.{modulename}"
-    #    if args.debug is True:
-    #    io.echo(f"empyre.lib.checkmodule.100: {x=}", level="debug")
+    # bbsengine6 module.check() lets an import error escape for an unknown module. Answer False for a module
+    # that is not importable, so callers such as runmodule() get the documented boolean.
+    if not module.is_importable(x):
+        return False
     return module.check(args, x, **kwargs)
 
 
