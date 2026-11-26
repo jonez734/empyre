@@ -49,9 +49,10 @@ class TestAttackPalace:
         otherplayer.soldiers = 10
 
         with patch("empyre.combat.attackpalace.io.echo") as mock_echo:
+            # Guards thwart when r1*30 < r2*10*3; 1.0 and 1.0 sits on the boundary (30 < 30 is false).
             with patch(
                 "empyre.combat.attackpalace.random.random",
-                side_effect=[1.0, 1.0],
+                side_effect=[0.5, 1.0],
             ):
                 with patch("empyre.combat.attackpalace.random.randint", return_value=2):
                     result = main(test_args, player=player, otherplayer=otherplayer)
@@ -71,7 +72,8 @@ class TestAttackPalace:
         with patch("empyre.combat.attackpalace.io.echo"):
             with patch(
                 "empyre.combat.attackpalace.random.random",
-                side_effect=[0.01, 0.01],
+                # Success when r1*ps >= r2*os*3: 0.99*100 >= 0.01*os*3 holds for these soldier counts.
+                side_effect=[0.99, 0.01],
             ):
                 with patch("empyre.combat.attackpalace.random.randint", return_value=5):
                     result = main(test_args, player=player, otherplayer=otherplayer)
@@ -89,15 +91,17 @@ class TestAttackPalace:
         with patch("empyre.combat.attackpalace.io.echo"):
             with patch(
                 "empyre.combat.attackpalace.random.random",
-                side_effect=[0.01, 0.01],
+                # Success when r1*ps >= r2*os*3: 0.99*100 >= 0.01*os*3 holds for these soldier counts.
+                side_effect=[0.99, 0.01],
             ):
                 with patch("empyre.combat.attackpalace.random.randint", return_value=5):
                     result = main(test_args, player=player, otherplayer=otherplayer)
 
         assert result is True
-        assert otherplayer.soldiers == 5 * 20
+        # A won palace adds a noble first, then the defender's soldiers reset to nobles*20 (5+1)*20.
+        assert otherplayer.soldiers == 6 * 20
 
-    def test_success_reduces_player_soldiers_by_half(self, test_args, player, otherplayer):
+    def test_success_leaves_attacker_soldiers_unchanged(self, test_args, player, otherplayer):
         player.soldiers = 100
         otherplayer.soldiers = 50
         otherplayer.palaces = 1
@@ -106,10 +110,12 @@ class TestAttackPalace:
         with patch("empyre.combat.attackpalace.io.echo"):
             with patch(
                 "empyre.combat.attackpalace.random.random",
-                side_effect=[0.01, 0.01],
+                # Success when r1*ps >= r2*os*3: 0.99*100 >= 0.01*os*3 holds for these soldier counts.
+                side_effect=[0.99, 0.01],
             ):
                 with patch("empyre.combat.attackpalace.random.randint", return_value=50):
                     result = main(test_args, player=player, otherplayer=otherplayer)
 
         assert result is True
-        assert player.soldiers == 50
+        # The palace success resets only the defender (see the BASIC source comment); the attacker keeps soldiers.
+        assert player.soldiers == 100

@@ -42,6 +42,7 @@ def main(args, **kwargs):
         io.echo("{/all}")
         return True
     io.echo("{F6}You destroyed one of their palaces!{f6}")
+    otherplayer.palaces -= 1
     soldierslost = random.randint(1, player.soldiers // 2)
     if otherplayer.nobles > 0:
         otherplayer.nobles += 1
