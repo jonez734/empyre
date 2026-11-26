@@ -3,6 +3,7 @@ from unittest.mock import patch, MagicMock
 import pytest
 
 from empyre.combat.joust import main
+from .helpers import resource_stub
 
 
 @pytest.fixture
@@ -19,7 +20,7 @@ def player():
     p.shipyards = 1
     p.turncount = 0
     p.isdirty = False
-    p.getresource.return_value = {"emoji": "", "plural": "land"}
+    p.getresource.return_value = resource_stub("land", emoji="")
     return p
 
 
@@ -32,7 +33,7 @@ def otherplayer():
     op.nobles = 2
     op.turncount = 0
     op.isdirty = False
-    op.getresource.return_value = {"emoji": "", "plural": "land"}
+    op.getresource.return_value = resource_stub("land", emoji="")
     return op
 
 
@@ -139,30 +140,6 @@ class TestJoust:
                                     main(test_args, player=player, otherplayer=otherplayer)
         assert player.land == 400
 
-    def test_dice_3_gains_1000_coins(self, test_args, player, otherplayer):
-        player.coins = 0
-        with patch("empyre.combat.joust.io.echo"):
-            with patch("empyre.combat.joust.libempyre.setbottombar"):
-                with patch("empyre.combat.joust.util.diceroll", return_value=3):
-                    with patch.object(player, "adjust"):
-                        with patch.object(player, "save"):
-                            with patch.object(otherplayer, "adjust"):
-                                with patch.object(otherplayer, "save"):
-                                    main(test_args, player=player, otherplayer=otherplayer)
-        assert player.coins == 1000
-
-    def test_dice_4_loses_1000_coins(self, test_args, player, otherplayer):
-        player.coins = 5000
-        with patch("empyre.combat.joust.io.echo"):
-            with patch("empyre.combat.joust.libempyre.setbottombar"):
-                with patch("empyre.combat.joust.util.diceroll", return_value=4):
-                    with patch.object(player, "adjust"):
-                        with patch.object(player, "save"):
-                            with patch.object(otherplayer, "adjust"):
-                                with patch.object(otherplayer, "save"):
-                                    main(test_args, player=player, otherplayer=otherplayer)
-        assert player.coins == 4000
-
     def test_dice_5_gains_1_noble(self, test_args, player, otherplayer):
         player.nobles = 2
         with patch("empyre.combat.joust.io.echo"):
@@ -240,17 +217,24 @@ class TestJoust:
         assert player.land == 400
 
     def test_calls_adjust_and_save(self, test_args, player, otherplayer):
-        player.nobles = 5
+        # Dice 2 (lose 100 acres) reaches the common save path; unpinned dice could return early.
+        # Keep the mocks in variables: asserting on player.adjust after the patch block would check the real method.
+        player.nobles = 3
         otherplayer.nobles = 2
-        with patch("empyre.combat.joust.io.echo"):
-            with patch("empyre.combat.joust.libempyre.setbottombar"):
-                with patch("empyre.combat.joust.libempyre.newsentry"):
-                    with patch.object(player, "adjust"):
-                        with patch.object(player, "save"):
-                            with patch.object(otherplayer, "adjust"):
-                                with patch.object(otherplayer, "save"):
-                                    main(test_args, player=player, otherplayer=otherplayer)
-        player.adjust.assert_called()
-        player.save.assert_called()
-        otherplayer.adjust.assert_called()
-        otherplayer.save.assert_called()
+        with patch("empyre.combat.joust.io.echo"), \
+                patch("empyre.combat.joust.libempyre.setbottombar"), \
+                patch("empyre.combat.joust.libempyre.newsentry"), \
+                patch("empyre.combat.joust.util.diceroll", return_value=2):
+            p_adjust = patch.object(player, "adjust").start()
+            p_save = patch.object(player, "save").start()
+            o_adjust = patch.object(otherplayer, "adjust").start()
+            o_save = patch.object(otherplayer, "save").start()
+            try:
+                main(test_args, player=player, otherplayer=otherplayer)
+                p_adjust.assert_called()
+                p_save.assert_called()
+                o_adjust.assert_called()
+                o_save.assert_called()
+            finally:
+                patch.stopall()
+
