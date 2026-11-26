@@ -367,8 +367,28 @@ without the full client/server rewrite.
     it as a separate decision.
 - [x] **`test_bed_flags`** (20 failures). The `--bed-*` flags and the `init` probe did not exist; added in commit
   `4e96908`. 20/20 pass.
-- [ ] **Collection errors** (`BedBankClient`, `generatename`, `MemberServiceHandler`, `PlayerServiceHandler`) are not
-  yet triaged. `generatename` was also deleted by `22b7271`; decide whether to restore it.
+- [x] **`BedBankClient` import** (`test_bed_client`, `test_bed_end_to_end`). Re-exported from `bed.client.bank`
+  (commit `cda9bcc`). Bed-client tests fixed (`faf5adc`): probe and echo patches point at the bed modules that
+  call them; mock replies echo `request_id`. One test skipped: bed's mismatch warning is unreachable on the send
+  path (a bed fix).
+- [x] **`MemberServiceHandler` import** (`test_api_handler`). Restored from `7dcdbb9^` with its router wiring
+  (commit `4c4bea6`). Exposes five never-run tests in that file (see below).
+- [x] **`generatename` import** (`test_lib`). Restored from `22b7271^` (commit `b5dc87d`); its name list matches
+  the test bounds. Its deletion was the same accidental removal as `newsentry`.
+- [ ] **`PlayerServiceHandler` import** (`test_player_service_handler`). Never implemented. Its test describes a
+  server for `player_load`/`player_auth`/`player_info`/`player_history`, which nothing handles. Decision: implement
+  the server side, or drop the test. Not started.
+- [ ] **`test_api_handler` five failures** (exposed by the restore). `SessionManager` island tests call methods that
+  exist only on `EmpyreSessionManager`; `test_handle_ping` calls an async handler synchronously; `TestChatServiceHandler`
+  two tests. Triage each.
+- [ ] **`checkmodule` for real subcommand modules** (`test_lib` `test_returns_true_for_valid_module`,
+  `test_calls_module_run_with_correct_name`). bbsengine6 `module.check` requires `buildargs(args, **kwargs)`; the
+  subcommand modules take `subparser=`, so the check returns False. The fix belongs in bbsengine6 (its contract) or
+  in an agreed signature for subcommands. Decision needed.
+- [ ] **`TestDatabaseArgs` defaults** (3 failures). Tests expect `zoid6test` and `127.0.0.1`; the product default is
+  `zoid6` and `localhost`. Changing the product default would point the live CLI at the test database. Decision
+  needed: keep the product default and drop or rewrite these tests.
+- [x] **`checkmodule` for an unknown module** now returns False (commit `b5dc87d`).
 - [ ] **Exchange rate.** `EXCHANGE_RATIO = (2, 1)` is a placeholder. It is not confirmed.
 - [ ] **Bank promotions and VIP.** Planned in `bbsengine6/handbook/todo/bank-promotions-and-vip.md`. Not started.
 
