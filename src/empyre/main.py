@@ -1,4 +1,5 @@
 from bbsengine6 import io, util, member, database, session
+from bbsengine6.menu_next import MenuOption, read_menu
 
 from . import lib
 from . import _version
@@ -21,37 +22,58 @@ def buildargs(args, **kwargs):
     return None
 
 
+# (key, title, module, emoji). The title and emoji are what the menu draws; see main_menu_options().
+MAIN_MENU = (
+    ("I", "Instructions", "instructions", ""),
+    ("M", "Maintenance", "maint", ":maint:"),
+    ("N", "News", "shownews", ":newspaper:"),
+    ("L", "List Players", "maint.listplayers", ""),
+    ("P", "Play Empyre", "play", ""),
+    ("T", "Town Activities", "town", ":building:"),
+    ("Y", "Your Status", "playerstatus", ""),
+)
+
+
+def main_menu_options(run, quit_action=None):
+    """The main menu as menu_next options.
+
+    ``run(module, emoji, key, title)`` is called when a key is chosen and runs the module
+    (the caller captures args, kwargs, player and pool). The exit is X, with Q as its alias,
+    so key mode's protected pair is used as is.
+    """
+    options = []
+    for key, title, module, emoji in MAIN_MENU:
+        options.append(
+            MenuOption(
+                letter=key,
+                label=title,
+                module_path=module,
+                action=(lambda _state, k=key, t=title, m=module, e=emoji: run(m, e, k, t)),
+            )
+        )
+    options.append(
+        MenuOption(
+            letter="X",
+            label="Quit",
+            aliases=("Q",),
+            action=quit_action or (lambda _state: None),
+        )
+    )
+    return options
+
+
 def main(args, **kwargs):
     if args.debug is True:
         io.echo(f"empyre.main.100: {args=}", level="debug")
 
     io.echo(f"empyre.main.100: {kwargs.get('pool')=}", level="debug")
 
-    options = (
-        ("I", "Instructions", "instructions"),
-        ("M", "Maintenance", "maint", ":maint:"),
-        ("N", "News", "shownews", ":newspaper:"),
-        ("L", "List Players", "maint.listplayers"),
-        ("P", "Play Empyre", "play"),
-        ("T", "Town Activities", "town", ":building:"),
-        ("Y", "Your Status", "playerstatus"),
-        #        ("G", "Generate NPC",     "generatenpc"),
-    )
-
     def mainmenuhelp(**kwargs):
-        ###        io.echo(f"empyre.mainmenu.help.100: {kwargs=}",level="debug")
-        for o in options:  # opt, t, callback, emoji in options:
-            opt = o[0]
-            t = o[1]
-            _callback = o[2]
-            if len(o) == 3:
-                emoji = ""
-            elif len(o) == 4:
-                emoji = o[3]
+        # The rows come from MAIN_MENU, the same table the options are built from, so they cannot drift.
+        for key, title, _module, emoji in MAIN_MENU:
             io.echo(
-                f"{{/all}}{{optioncolor}}[{opt}]{{/all}} {{valuecolor}} {t} {emoji}"
+                f"{{/all}}{{optioncolor}}[{key}]{{/all}} {{valuecolor}} {title} {emoji}"
             )
-        #            choices += opt
         io.echo(f"{{F6}}{{optioncolor}}[Q]{{/all}}{{valuecolor}} Quit :door:{{/all}}")
 
     io.echo(f"empyre.main.400: {args=} {kwargs=}")
@@ -110,69 +132,49 @@ def main(args, **kwargs):
 
                 io.echo()
 
-                choices = "QX"
-                for o in options:
-                    choices += o[0]
                 mainmenuhelp()
                 #            io.echo(f"mainmenu.100: {currentplayer.moniker=}", level="debug")
                 try:
-                    #            io.echo(f"{player.rank=} {player.moniker=}", level="debug")
                     if currentplayer is not None:
                         ranktitle = libplayer.getranktitle(
                             args, currentplayer.rank
                         ).title()
-                        ch = io.inputchoice(
-                            f"{{promptcolor}}Your command, {ranktitle.title()} {currentplayer.moniker}? {{inputcolor}}",
-                            choices,
-                            "",
-                            help=mainmenuhelp,
-                            **kwargs,
-                        )
+                        prompt = f"{{promptcolor}}Your command, {ranktitle.title()} {currentplayer.moniker}? {{inputcolor}}"
                     else:
-                        ch = io.inputchoice(
-                            f"{{promptcolor}}Your command? {{inputcolor}}",
-                            choices,
-                            "",
-                            help=mainmenuhelp,
+                        prompt = f"{{promptcolor}}Your command? {{inputcolor}}"
+
+                    def run(module, emoji, key, title):
+                        io.echo(f"{emoji}{{optioncolor}}{key}{{normalcolor}} -- {title}{{/all}}")
+                        res = lib.runmodule(
+                            args,
+                            module,
+                            player=currentplayer,
+                            pool=pool,
                             **kwargs,
                         )
+                        if res is not True:
+                            io.echo(
+                                f"error running submodule {module}, returned {res=}",
+                                level="error",
+                            )
+                        io.echo()
 
-                    if ch == "Q" or ch == "X":
+                    def quit_game(_state=None):
                         io.echo(":door: {optioncolor}Q{labelcolor} -- quit game{/all}")
+
+                    choice = read_menu(
+                        prompt,
+                        main_menu_options(run, quit_action=quit_game),
+                        state=currentplayer,
+                        mode="key",
+                        default="X",
+                        help=mainmenuhelp,
+                        reader=io.inputchoice,
+                    )
+                    if choice.key == "X":
+                        # quit_game already printed the quit line when X or Q was chosen.
                         done = True
                         break
-                    #                elif ch == "Y":
-                    #                    io.echo("Current Player Status")
-                    #                    currentplayer.status()
-                    #                    continue
-                    else:
-                        for o in options:  # opt, t, callback in options:
-                            if o[0] != ch:
-                                continue
-                            option = o[0]
-                            title = o[1]
-                            submodule = o[2]
-                            if len(o) == 4:
-                                emoji = o[3]
-                            else:
-                                emoji = ""
-                            io.echo(
-                                f"{emoji}{{optioncolor}}{option}{{normalcolor}} -- {title}{{/all}}"
-                            )
-                            res = lib.runmodule(
-                                args,
-                                submodule,
-                                player=currentplayer,
-                                pool=pool,
-                                **kwargs,
-                            )
-                            if res is not True:
-                                io.echo(
-                                    f"error running submodule {submodule}, returned {res=}",
-                                    level="error",
-                                )
-                            io.echo()
-                            break
                 except EOFError:
                     io.echo("{/all}*EOF*")
                     return True
