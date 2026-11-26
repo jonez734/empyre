@@ -353,12 +353,17 @@ without the full client/server rewrite.
   are now saved before the early return (commit `0ab7e1e`).
 - [x] **Joust coins through the bank.** Two stale tests asserted direct `player.coins` arithmetic. They are replaced
   by `test_combat_joust_bank.py`, which pins the `BankService` contract (commit `dc13843`).
-- [ ] **Dragon returns `None` on the damage path.** `dragon.main` ends with saves and no `return True`, so the five
-  dragon damage tests and `test_calls_adjust_and_save` see `None`. Decide the return value before changing it.
-- [ ] **Joust self-joust contract.** `test_self_joust_decline_aborts` expects a decline to abort with no save. The
-  code pays the land penalty only on "yes" and otherwise runs a normal joust. Game-design call: which is intended?
-- [ ] **Ambushnoble, attackpalace, attackarmy** (7 failures). Not yet triaged: guard and soldier-count assertions
-  after the stub fix.
+- [x] **Dragon returns `None` on the damage path.** Fixed: `dragon.main` returns `True` on completion, matching the
+  other combat modules (commit `2c782ed`). `test_calls_adjust_and_save` also set every pool to zero and asserted on
+  the restored methods; it now produces damage and captures its mocks.
+- [x] **Joust self-joust decline.** A decline now cancels instead of running a normal joust against yourself (commit
+  `a358705`). This is a game-rule change inferred from the prompt and the test. Confirm with the owner.
+- [x] **Ambushnoble, attackpalace, attackarmy.** Commits `973fbc1`, `0b32af6`, `92311ed`.
+  - Real bug: a won palace attack announced a destroyed palace but never reduced `palaces`. Fixed.
+  - Test bugs: ambushnoble random draws and message wording; attackarmy capture-gate draw; attackpalace boundary
+    draws and expectations that ignored the noble bonus or assumed an attacker loss the source never applies.
+  - Open: `attackpalace` computes `soldierslost` on the success path and never uses it. Left as-is; remove or apply
+    it as a separate decision.
 - [ ] **`test_bed_flags`** (20 failures) and the collection errors (`BedBankClient`, `generatename`,
   `MemberServiceHandler`, `PlayerServiceHandler`) are not yet triaged. `generatename` was also deleted by `22b7271`;
   decide whether to restore it.
