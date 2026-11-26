@@ -15,6 +15,7 @@ from bed.client import (
     probe_bed,
     reset_bed_connection,
 )
+from bed.client.bank import BedBankClient  # re-exported so existing empyre.bed_client imports keep working
 
 
 class _RequestId:
