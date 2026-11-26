@@ -167,21 +167,28 @@ class TestDragon:
         assert any("did not" in c.lower() or "no damage" in c.lower() for c in echo_calls)
 
     def test_calls_adjust_and_save(self, test_args, player, otherplayer):
-        otherplayer.grain = 0
+        # Damage must happen for the save path to run; with no damage main reports "did not damage" and returns.
+        # Keep the mocks in variables: asserting on player.adjust after the patch block checks the real method.
+        otherplayer.grain = 1000
         otherplayer.serfs = 0
         otherplayer.horses = 0
         otherplayer.land = 0
 
-        with patch("empyre.combat.dragon.io.echo"):
-            with patch("empyre.combat.dragon.io.inputboolean", return_value=True):
-                with patch.object(player, "getresource", return_value=resource_stub("dragons", emoji="")):
-                    with patch("empyre.combat.dragon.util.diceroll", return_value=0):
-                        with patch.object(player, "adjust"):
-                            with patch.object(player, "save"):
-                                with patch.object(otherplayer, "adjust"):
-                                    with patch.object(otherplayer, "save"):
-                                        main(test_args, player=player, otherplayer=otherplayer)
-        player.adjust.assert_called()
-        player.save.assert_called()
-        otherplayer.adjust.assert_called()
-        otherplayer.save.assert_called()
+        with patch("empyre.combat.dragon.io.echo"), \
+                patch("empyre.combat.dragon.io.inputboolean", return_value=True), \
+                patch.object(player, "getresource", return_value=resource_stub("grain", emoji="")), \
+                patch("empyre.combat.dragon.util.diceroll", side_effect=[100, 0, 0, 0]):
+            p_adjust = patch.object(player, "adjust").start()
+            p_save = patch.object(player, "save").start()
+            o_adjust = patch.object(otherplayer, "adjust").start()
+            o_save = patch.object(otherplayer, "save").start()
+            try:
+                result = main(test_args, player=player, otherplayer=otherplayer)
+                assert result is True
+                p_adjust.assert_called()
+                p_save.assert_called()
+                o_adjust.assert_called()
+                o_save.assert_called()
+            finally:
+                patch.stopall()
+

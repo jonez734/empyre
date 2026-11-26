@@ -100,3 +100,4 @@ def main(args, **kwargs):
     player.save()
     otherplayer.adjust()
     otherplayer.save()
+    return True
