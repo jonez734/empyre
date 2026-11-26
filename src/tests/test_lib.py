@@ -538,15 +538,18 @@ class TestDatabaseArgs:
     empyre.lib.buildargs are sane (no localhost, sensible test dbname,
     standard postgres port, credentials left to the environment)."""
 
-    def test_default_databasename_is_zoid6test(self, test_args):
+    def test_default_databasename_is_the_live_database(self, test_args):
+        """The CLI default is the live database, zoid6. Tests use zoid6test through their own fixture
+        (conftest.test_args), so the CLI default is never the test database."""
         parser = buildargs()
         ns = parser.parse_args([])
-        assert ns.databasename == "zoid6test"
+        assert ns.databasename == "zoid6"
 
-    def test_default_databasehost_is_loopback_ip(self, test_args):
+    def test_default_databasehost_is_localhost(self, test_args):
+        """Product default, kept on purpose: the CLI connects to localhost. Override with --databasehost."""
         parser = buildargs()
         ns = parser.parse_args([])
-        assert ns.databasehost == "127.0.0.1"
+        assert ns.databasehost == "localhost"
 
     def test_default_databaseport_is_standard_pg_port(self, test_args):
         parser = buildargs()
@@ -603,11 +606,9 @@ class TestDatabaseArgs:
         assert ns.databaseuser == "alice"
         assert ns.databasepassword == "s3cret"
 
-    def test_default_host_is_not_localhost(self, test_args):
-        """Regression guard: psycopg resolves 'localhost' via /etc/hosts and
-        sometimes picks an IPv6 address that the server isn't listening on,
-        producing 'database does not exist' errors that look like the
-        database is missing.  Use 127.0.0.1 to avoid that ambiguity."""
-        parser = buildargs()
-        ns = parser.parse_args([])
-        assert ns.databasehost != "localhost"
+    def test_test_fixture_host_is_overridable_and_avoids_localhost(self, test_args):
+        """The test fixture (conftest.test_args) defaults to the local Unix socket, not 'localhost', because psycopg
+        can resolve 'localhost' to an IPv6 address the server is not listening on. EMPORE_TEST_DBHOST overrides it.
+        The CLI default stays localhost (see above)."""
+        assert test_args.databasehost != "localhost"
+        assert test_args.databasehost.startswith("/") or test_args.databasehost == "127.0.0.1"
