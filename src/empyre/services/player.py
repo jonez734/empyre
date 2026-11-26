@@ -75,9 +75,10 @@ class _BedPlayerClient:
         return reply
 
     async def auth(self, moniker: str, password: str) -> Dict[str, Any]:
+        # bed's login is the ``auth`` message (bed/handbook/BED_AUTH.md). No server handles ``player_auth``.
         reply = await self._conn.send(
             {
-                "type": "player_auth",
+                "type": "auth",
                 "moniker": moniker,
                 "password": password,
             }
@@ -134,9 +135,12 @@ class EmpyrePlayerService:
     client is read-only for now.
     """
 
-    def __init__(self, args: argparse.Namespace) -> None:
+    def __init__(self, args: argparse.Namespace, *, bed: Any = None) -> None:
+        """``bed`` is the seam: any object with an async ``auth(moniker, password)`` that returns bed's reply dict
+        or raises BedUnavailable. Tests pass a fake; when omitted, the real bed client is built from ``args``."""
         self.args = args
         self._bed: Optional[_BedPlayerClient] = None
+        self._login_bed: Any = bed
         if self._bed_reachable():
             self._bed = _BedPlayerClient(args)
 
@@ -144,6 +148,32 @@ class EmpyrePlayerService:
         if getattr(self.args, "bed_disable", False):
             return False
         return bool(getattr(self.args, "bed_reachable", False))
+
+    # ----- login (fail closed) -----
+
+    async def login(self, moniker: str, password: str) -> Dict[str, Any]:
+        """Authenticate through bed and return bed's reply dict unchanged.
+
+        Empty input is refused locally with ``missing_credentials``. A bed that cannot be reached raises
+        EmpyrePlayerServiceUnavailable: login never falls back to a local password check.
+        """
+        if not moniker or not password:
+            return {
+                "type": "error",
+                "code": "missing_credentials",
+                "message": "Moniker and password required",
+                "recoverable": False,
+            }
+        client = self._login_bed if self._login_bed is not None else self._bed_client()
+        try:
+            return await client.auth(moniker, password)
+        except BedUnavailable as exc:
+            raise EmpyrePlayerServiceUnavailable(str(exc)) from exc
+
+    def _bed_client(self) -> "_BedPlayerClient":
+        if self._bed is None:
+            self._bed = _BedPlayerClient(self.args)
+        return self._bed
 
     def _local_pool(self):
         return getattr(self.args, "pool", None)

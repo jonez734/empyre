@@ -74,9 +74,17 @@ class AuthService(BaseService):
         args: Any,
         session_manager: SessionManager,
         channel_state: Optional[ChannelState] = None,
+        *,
+        player_service: Any = None,
     ):
         super().__init__(args, session_manager)
         self.channel_state = channel_state
+        # The seam: login goes through EmpyrePlayerService, which talks to bed. Built from args when not injected.
+        if player_service is None:
+            from empyre.services import EmpyrePlayerService
+
+            player_service = EmpyrePlayerService(args)
+        self.player_service = player_service
 
     async def handle_message(
         self, server: Any, websocket: Any, path: str, message: Dict[str, Any]
@@ -96,40 +104,31 @@ class AuthService(BaseService):
         moniker = message.get("moniker", "")
         password = message.get("password", "")
 
-        if not moniker:
+        # Login is fail closed: bed decides, and its reply is relayed. Bed being unreachable is recoverable.
+        from empyre.services import EmpyrePlayerServiceUnavailable
+
+        try:
+            reply = await self.player_service.login(moniker, password)
+        except EmpyrePlayerServiceUnavailable as exc:
             return {
                 "type": "error",
-                "code": "invalid_credentials",
-                "message": "Moniker and password required",
+                "code": "bed_unavailable",
+                "message": f"Login service unavailable: {exc}",
+                "recoverable": True,
             }
 
-        from empyre import player as empyre_player
-
-        player = empyre_player.loadplayer(self.args, moniker)
-        if not player:
+        if reply.get("type") == "error":
             return {
-                "type": "auth_result",
-                "success": False,
-                "moniker": moniker,
-                "message": "Player not found",
+                "type": "error",
+                "code": reply.get("code", "bad_credentials"),
+                "message": reply.get("message", ""),
+                "recoverable": bool(reply.get("recoverable", False)),
             }
 
-        if not empyre_player.checkpassword(player, password):
-            return {
-                "type": "auth_result",
-                "success": False,
-                "moniker": moniker,
-                "message": "Invalid password",
-            }
-
+        moniker = reply.get("moniker", moniker)
         session_id = id(websocket)
-        is_sysop = member.issysop(self.args, moniker=moniker) is True
+        is_sysop = bool(reply.get("is_sysop", False))
         self.sessions.register_session(session_id, moniker, is_sysop=is_sysop)
-
-        from bbsengine6 import bank
-
-        bank_service = bank.BankService(self.args)
-        balance = bank_service.get_balance(moniker)
 
         if self.channel_state:
             channel_subscribe(self.channel_state, session_id, f"member:{moniker}")
@@ -148,17 +147,23 @@ class AuthService(BaseService):
         except Exception as e:
             io.echo(f"Failed to get unread count: {e}", level="warning")
 
-        return {
+        # Relay bed's envelope. balance is best-effort on bed's side, so it is only included when bed sent it.
+        result = {
             "type": "auth_result",
             "success": True,
             "moniker": moniker,
-            "balance": balance,
+            "is_sysop": is_sysop,
+            "owns_tables": bool(reply.get("owns_tables", False)),
+            "session_id": reply.get("session_id", ""),
+            "token": reply.get("token", ""),
+            "expires_at": reply.get("expires_at", ""),
             "message": "Authenticated",
             "pending_messages": pending_messages,
             "unread_count": unread_count,
-            "turns": getattr(player, "turncount", 0),
-            "land": getattr(player, "land", 0),
         }
+        if "balance" in reply:
+            result["balance"] = reply["balance"]
+        return result
 
 
 class IslandServiceHandler(BaseService):
