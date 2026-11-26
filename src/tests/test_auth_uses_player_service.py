@@ -1,10 +1,10 @@
-"""Regression guard: AuthService._handle_auth uses PlayerService.
+"""Regression guard: AuthService._handle_auth uses EmpyrePlayerService.
 
 Prior to Pass 3, the auth path called
 ``empyre_player.loadplayer(self.args, moniker)`` and
 ``empyre_player.checkpassword(player, password)`` which do not exist
 on ``empyre.player``. This test asserts that the auth path now goes
-through ``empyre.services.player.PlayerService`` and produces the
+through ``empyre.services.player.EmpyrePlayerService`` and produces the
 expected envelope.
 """
 
@@ -36,7 +36,7 @@ class TestAuthUsesPlayerService:
     def test_auth_calls_player_service_check_password(self):
         auth = AuthService(_test_args(), SessionManager())
         with patch(
-            "empyre.services.player.PlayerService.check_password"
+            "empyre.services.player.EmpyrePlayerService.check_password"
         ) as mock_cp:
             creds = MagicMock()
             creds.password_ok = True
@@ -44,10 +44,10 @@ class TestAuthUsesPlayerService:
             creds.membermoniker = "m1"
             mock_cp.return_value = creds
             with patch(
-                "empyre.services.player.PlayerService.load", return_value=None
+                "empyre.services.player.EmpyrePlayerService.load", return_value=None
             ):
                 with patch(
-                    "empyre.services.player.PlayerService.get_coins",
+                    "empyre.services.player.EmpyrePlayerService.get_coins",
                     return_value=0,
                 ):
                     with patch(
@@ -79,7 +79,7 @@ class TestAuthUsesPlayerService:
 
             assert not hasattr(player, "loadplayer"), (
                 "empyre.player.loadplayer should not exist; "
-                "PlayerService replaces it"
+                "EmpyrePlayerService replaces it"
             )
         except ImportError:
             pass
@@ -87,7 +87,7 @@ class TestAuthUsesPlayerService:
     def test_auth_returns_bad_credentials_on_wrong_password(self):
         auth = AuthService(_test_args(), SessionManager())
         with patch(
-            "empyre.services.player.PlayerService.check_password"
+            "empyre.services.player.EmpyrePlayerService.check_password"
         ) as mock_cp:
             creds = MagicMock()
             creds.password_ok = False
@@ -111,12 +111,12 @@ class TestAuthUsesPlayerService:
         assert result["recoverable"] is False
 
     def test_auth_returns_bed_unavailable_on_player_service_error(self):
-        from empyre.services import PlayerServiceUnavailable
+        from empyre.services import EmpyrePlayerServiceUnavailable
 
         auth = AuthService(_test_args(), SessionManager())
         with patch(
-            "empyre.services.player.PlayerService.check_password",
-            side_effect=PlayerServiceUnavailable("bed down"),
+            "empyre.services.player.EmpyrePlayerService.check_password",
+            side_effect=EmpyrePlayerServiceUnavailable("bed down"),
         ):
             ws = MagicMock()
             result = _run(
@@ -128,7 +128,7 @@ class TestAuthUsesPlayerService:
     def test_auth_result_envelope_has_is_sysop(self):
         auth = AuthService(_test_args(), SessionManager())
         with patch(
-            "empyre.services.player.PlayerService.check_password"
+            "empyre.services.player.EmpyrePlayerService.check_password"
         ) as mock_cp:
             creds = MagicMock()
             creds.password_ok = True
@@ -136,10 +136,10 @@ class TestAuthUsesPlayerService:
             creds.membermoniker = "m1"
             mock_cp.return_value = creds
             with patch(
-                "empyre.services.player.PlayerService.load", return_value=None
+                "empyre.services.player.EmpyrePlayerService.load", return_value=None
             ):
                 with patch(
-                    "empyre.services.player.PlayerService.get_coins",
+                    "empyre.services.player.EmpyrePlayerService.get_coins",
                     return_value=42,
                 ):
                     with patch(

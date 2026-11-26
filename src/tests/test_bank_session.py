@@ -475,9 +475,9 @@ class TestBankErrorEnvelope:
 class TestBankAuthAlignment:
     """The auth_result envelope must include is_sysop.
 
-    Now that AuthService._handle_auth uses PlayerService (Pass 3),
-    this test exercises the live code path with mocked PlayerService
-    methods. The deeper regression guards for PlayerService live in
+    Now that AuthService._handle_auth uses EmpyrePlayerService (Pass 3),
+    this test exercises the live code path with mocked EmpyrePlayerService
+    methods. The deeper regression guards for EmpyrePlayerService live in
     test_auth_uses_player_service.py.
     """
 
@@ -495,15 +495,15 @@ class TestBankAuthAlignment:
         player.land = 100
 
         with patch(
-            "empyre.services.player.PlayerService.check_password",
+            "empyre.services.player.EmpyrePlayerService.check_password",
             return_value=creds,
         ):
             with patch(
-                "empyre.services.player.PlayerService.load",
+                "empyre.services.player.EmpyrePlayerService.load",
                 return_value=player,
             ):
                 with patch(
-                    "empyre.services.player.PlayerService.get_coins",
+                    "empyre.services.player.EmpyrePlayerService.get_coins",
                     return_value=42,
                 ):
                     with patch(

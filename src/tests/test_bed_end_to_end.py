@@ -5,7 +5,7 @@ real wire protocol through:
 
   - empyre.bed_client.BedConnection (singleton)
   - empyre.bed_client.BedBankClient
-  - empyre.services.player.PlayerService (bed-mode branch)
+  - empyre.services.player.EmpyrePlayerService (bed-mode branch)
 
 Pattern: a module-level probe runs once; if bed is down the entire
 module is skipped. No long-lived state is kept between tests.

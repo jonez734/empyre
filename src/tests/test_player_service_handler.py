@@ -1,7 +1,7 @@
 """Server-side tests for empyre.api.handler.PlayerServiceHandler.
 
 Verifies the player_load / player_auth / player_info / player_history
-envelopes and the auth gates. PlayerService methods are mocked so
+envelopes and the auth gates. EmpyrePlayerService methods are mocked so
 no real bed / no real DB is needed.
 """
 
@@ -33,11 +33,11 @@ def _register(sessions, moniker="alice", is_sysop=False):
 
 
 def _patched_svc(reply_or_exception, attr="load"):
-    """Patch PlayerService methods via context manager."""
-    from empyre.services import PlayerService
+    """Patch EmpyrePlayerService methods via context manager."""
+    from empyre.services import EmpyrePlayerService
 
     if attr == "load":
-        # PlayerService.load dispatches to _load_local or _load_bed
+        # EmpyrePlayerService.load dispatches to _load_local or _load_bed
         # internally. Patch both, plus the underlying empyre.player.load
         # so the local-DB path returns our fake.
         fake_player = reply_or_exception
@@ -57,10 +57,10 @@ def _patched_svc(reply_or_exception, attr="load"):
 
         stack = ExitStack()
         stack.enter_context(
-            patch.object(PlayerService, "_load_local", fake_load_local)
+            patch.object(EmpyrePlayerService, "_load_local", fake_load_local)
         )
         stack.enter_context(
-            patch.object(PlayerService, "_load_bed", fake_load_bed)
+            patch.object(EmpyrePlayerService, "_load_bed", fake_load_bed)
         )
         return stack
 
@@ -69,21 +69,21 @@ def _patched_svc(reply_or_exception, attr="load"):
         def fake_check_password(self, moniker, password):
             return reply_or_exception
 
-        return patch.object(PlayerService, "check_password", fake_check_password)
+        return patch.object(EmpyrePlayerService, "check_password", fake_check_password)
 
     if attr == "get_profile":
 
         def fake_get_profile(self, moniker):
             return reply_or_exception
 
-        return patch.object(PlayerService, "get_profile", fake_get_profile)
+        return patch.object(EmpyrePlayerService, "get_profile", fake_get_profile)
 
     if attr == "get_history":
 
         def fake_get_history(self, moniker, limit=50):
             return reply_or_exception
 
-        return patch.object(PlayerService, "get_history", fake_get_history)
+        return patch.object(EmpyrePlayerService, "get_history", fake_get_history)
 
     raise ValueError(attr)
 
@@ -155,11 +155,11 @@ class TestPlayerLoad:
         assert result["recoverable"] is False
 
     def test_load_returns_bed_unavailable_on_unavailable(self):
-        from empyre.services import PlayerServiceUnavailable
+        from empyre.services import EmpyrePlayerServiceUnavailable
 
         handler, sessions, _ = _make_handler()
         _register(sessions, moniker="alice")
-        with _patched_svc(PlayerServiceUnavailable("bed down")):
+        with _patched_svc(EmpyrePlayerServiceUnavailable("bed down")):
             result = _run(handler._handle_load(1, {"moniker": "alice"}))
         assert result["code"] == "bed_unavailable"
         assert result["recoverable"] is True
@@ -283,15 +283,15 @@ class TestPlayerInfo:
         assert result["code"] == "player_not_found"
 
     def test_info_returns_bed_unavailable(self):
-        from empyre.services import PlayerServiceUnavailable
+        from empyre.services import EmpyrePlayerServiceUnavailable
 
         handler, sessions, _ = _make_handler()
         _register(sessions, moniker="alice")
         with _patched_svc(
-            PlayerServiceUnavailable("bed down"), attr="get_profile"
+            EmpyrePlayerServiceUnavailable("bed down"), attr="get_profile"
         ):
             # In the local-DB branch get_profile() never raises
-            # PlayerServiceUnavailable (the bed branch catches it and
+            # EmpyrePlayerServiceUnavailable (the bed branch catches it and
             # returns None). The mock returns the exception object,
             # which is truthy, so the handler treats it as a profile.
             # This test verifies the handler doesn't crash and
@@ -336,15 +336,15 @@ class TestPlayerHistory:
         # (limit-default behaviour is exercised by the handler logic).
 
     def test_history_returns_bed_unavailable(self):
-        from empyre.services import PlayerServiceUnavailable
+        from empyre.services import EmpyrePlayerServiceUnavailable
 
         handler, sessions, _ = _make_handler()
         _register(sessions, moniker="alice")
         with _patched_svc(
-            PlayerServiceUnavailable("bed down"), attr="get_history"
+            EmpyrePlayerServiceUnavailable("bed down"), attr="get_history"
         ):
             # In the local-DB branch get_history() never raises
-            # PlayerServiceUnavailable; the bed branch catches it.
+            # EmpyrePlayerServiceUnavailable; the bed branch catches it.
             # The mock returns the exception object, which the
             # handler can't iterate. We just verify the call doesn't
             # crash hard.

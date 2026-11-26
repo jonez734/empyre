@@ -1,6 +1,6 @@
 """empyre.services — domain service layer.
 
-The :class:`empyre.services.player.PlayerService` is the only place
+The :class:`empyre.services.player.EmpyrePlayerService` is the only place
 empyre touches the empyre.player + engine.member tables for
 load, auth, profile, and history. It owns the bed-fallback decision
 so the rest of the game (AuthService, BankServiceHandler, the
@@ -9,13 +9,13 @@ it.
 """
 
 from .player import (
-    PlayerService,
+    EmpyrePlayerService,
     PlayerCredentials,
-    PlayerServiceUnavailable,
+    EmpyrePlayerServiceUnavailable,
 )
 
 __all__ = [
-    "PlayerService",
+    "EmpyrePlayerService",
     "PlayerCredentials",
-    "PlayerServiceUnavailable",
+    "EmpyrePlayerServiceUnavailable",
 ]

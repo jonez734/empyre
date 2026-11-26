@@ -1,4 +1,4 @@
-"""Tests for empyre.services.player.PlayerService.
+"""Tests for empyre.services.player.EmpyrePlayerService.
 
 Local-DB branch: mocked empyre.player + bbsengine6.member.
 Bed branch: mocked _BedPlayerClient.
@@ -11,8 +11,8 @@ import pytest
 
 from empyre.services.player import (
     PlayerCredentials,
-    PlayerService,
-    PlayerServiceUnavailable,
+    EmpyrePlayerService,
+    EmpyrePlayerServiceUnavailable,
 )
 
 
@@ -30,7 +30,7 @@ def _args(**kw):
 class TestLocalDBFallback:
     def test_check_password_returns_dataclass(self):
         args = _args()
-        svc = PlayerService(args)
+        svc = EmpyrePlayerService(args)
         with patch(
             "bbsengine6.member.checkpassword", return_value=True
         ):
@@ -45,7 +45,7 @@ class TestLocalDBFallback:
 
     def test_check_password_with_wrong_password(self):
         args = _args()
-        svc = PlayerService(args)
+        svc = EmpyrePlayerService(args)
         with patch(
             "bbsengine6.member.checkpassword", return_value=False
         ):
@@ -55,19 +55,19 @@ class TestLocalDBFallback:
         assert creds.password_ok is False
 
     def test_check_password_returns_missing_for_empty(self):
-        svc = PlayerService(_args())
+        svc = EmpyrePlayerService(_args())
         assert svc.check_password("", "x") == PlayerCredentials.missing("")
         assert svc.check_password("alice", "") == PlayerCredentials.missing("alice")
 
     def test_check_password_returns_missing_when_no_membermoniker(self):
-        svc = PlayerService(_args())
+        svc = EmpyrePlayerService(_args())
         with patch.object(svc, "_resolve_membermoniker", return_value=""):
             creds = svc.check_password("alice", "x")
         assert creds.password_ok is False
         assert creds.membermoniker == ""
 
     def test_check_password_promotes_to_sysop_via_member_service(self):
-        svc = PlayerService(_args())
+        svc = EmpyrePlayerService(_args())
         with patch.object(svc, "_resolve_membermoniker", return_value="m1"):
             with patch("bbsengine6.member.issysop", return_value=False):
                 with patch("bbsengine6.member.checkpassword", return_value=True):
@@ -82,7 +82,7 @@ class TestLocalDBFallback:
         assert creds.is_sysop is True
 
     def test_check_password_ignores_member_service_when_not_sysop_tier(self):
-        svc = PlayerService(_args())
+        svc = EmpyrePlayerService(_args())
         with patch.object(svc, "_resolve_membermoniker", return_value="m1"):
             with patch("bbsengine6.member.issysop", return_value=False):
                 with patch("bbsengine6.member.checkpassword", return_value=True):
@@ -96,7 +96,7 @@ class TestLocalDBFallback:
         assert creds.is_sysop is False
 
     def test_check_password_falls_back_when_member_service_missing(self):
-        svc = PlayerService(_args())
+        svc = EmpyrePlayerService(_args())
         with patch.object(svc, "_resolve_membermoniker", return_value="m1"):
             with patch("bbsengine6.member.issysop", return_value=False):
                 with patch("bbsengine6.member.checkpassword", return_value=True):
@@ -117,7 +117,7 @@ class TestLocalDBFallback:
         assert creds.is_sysop is False
 
     def test_check_password_marks_issysop_directly(self):
-        svc = PlayerService(_args())
+        svc = EmpyrePlayerService(_args())
         with patch.object(svc, "_resolve_membermoniker", return_value="m1"):
             with patch("bbsengine6.member.issysop", return_value=True):
                 with patch("bbsengine6.member.checkpassword", return_value=True):
@@ -125,7 +125,7 @@ class TestLocalDBFallback:
         assert creds.is_sysop is True
 
     def test_get_coins_calls_bank_service_in_local_mode(self):
-        svc = PlayerService(_args())
+        svc = EmpyrePlayerService(_args())
         with patch("bbsengine6.bank.BankService") as bs_cls:
             bs_cls.return_value.get_balance.return_value = 500
             n = svc.get_coins("alice")
@@ -133,18 +133,18 @@ class TestLocalDBFallback:
         bs_cls.assert_called_once()
 
     def test_get_coins_raises_unavailable_on_db_error(self):
-        svc = PlayerService(_args())
+        svc = EmpyrePlayerService(_args())
         with patch(
             "bbsengine6.bank.BankService",
             side_effect=RuntimeError("db down"),
         ):
-            with pytest.raises(PlayerServiceUnavailable):
+            with pytest.raises(EmpyrePlayerServiceUnavailable):
                 svc.get_coins("alice")
 
     def test_load_returns_none_when_no_pool(self):
         args = _args()
         args.pool = None
-        svc = PlayerService(args)
+        svc = EmpyrePlayerService(args)
         with patch("empyre.player.load", return_value=None):
             with patch("empyre.player.Player"):
                 result = svc.load("alice", pool=None)
@@ -152,26 +152,26 @@ class TestLocalDBFallback:
 
     def test_load_returns_player_when_pool_provided(self):
         args = _args()
-        svc = PlayerService(args)
+        svc = EmpyrePlayerService(args)
         fake_player = MagicMock()
         with patch("empyre.player.load", return_value=fake_player):
             result = svc.load("alice", pool="pool")
         assert result is fake_player
 
     def test_exists(self):
-        svc = PlayerService(_args())
+        svc = EmpyrePlayerService(_args())
         with patch("empyre.player.exists", return_value=True):
             assert svc.exists("alice") is True
         with patch("empyre.player.exists", return_value=False):
             assert svc.exists("alice") is False
 
     def test_create_requires_pool(self):
-        svc = PlayerService(_args())
-        with pytest.raises(PlayerServiceUnavailable):
+        svc = EmpyrePlayerService(_args())
+        with pytest.raises(EmpyrePlayerServiceUnavailable):
             svc.create(membermoniker="m1", moniker="alice")
 
     def test_list_for_member(self):
-        svc = PlayerService(_args())
+        svc = EmpyrePlayerService(_args())
         with patch("bbsengine6.database.connect") as mock_conn:
             mock_cur = MagicMock()
             mock_cur.fetchall.return_value = [
@@ -191,7 +191,7 @@ class TestBedMode:
 
     def test_load_routes_through_bed_when_reachable(self):
         args = self._bed_args()
-        svc = PlayerService(args)
+        svc = EmpyrePlayerService(args)
         assert svc._bed is not None
 
         async def fake_load(moniker):
@@ -210,7 +210,7 @@ class TestBedMode:
 
     def test_check_password_routes_through_bed_when_reachable(self):
         args = self._bed_args()
-        svc = PlayerService(args)
+        svc = EmpyrePlayerService(args)
 
         async def fake_auth(moniker, password):
             return {
@@ -226,7 +226,7 @@ class TestBedMode:
 
     def test_check_password_bed_returns_bad_creds_envelope(self):
         args = self._bed_args()
-        svc = PlayerService(args)
+        svc = EmpyrePlayerService(args)
 
         async def fake_auth(moniker, password):
             return {"type": "error", "code": "bad_credentials"}
@@ -237,20 +237,20 @@ class TestBedMode:
 
     def test_check_password_bed_other_error_raises_unavailable(self):
         args = self._bed_args()
-        svc = PlayerService(args)
+        svc = EmpyrePlayerService(args)
 
         async def fake_auth(moniker, password):
             return {"type": "error", "code": "weird"}
 
         with patch.object(svc._bed, "auth", side_effect=fake_auth):
-            with pytest.raises(PlayerServiceUnavailable):
+            with pytest.raises(EmpyrePlayerServiceUnavailable):
                 svc.check_password("alice", "x")
 
     def test_get_coins_falls_back_when_bed_down(self):
         from empyre.bed_client import BedUnavailable
 
         args = self._bed_args()
-        svc = PlayerService(args)
+        svc = EmpyrePlayerService(args)
 
         async def fake_get_balance(moniker):
             raise BedUnavailable("bed down")
@@ -260,12 +260,12 @@ class TestBedMode:
         ):
             with patch("bbsengine6.bank.BankService") as bs_cls:
                 bs_cls.return_value.get_balance.return_value = 42
-                with pytest.raises(PlayerServiceUnavailable):
+                with pytest.raises(EmpyrePlayerServiceUnavailable):
                     svc.get_coins("alice")
 
     def test_get_coins_bed_success(self):
         args = self._bed_args()
-        svc = PlayerService(args)
+        svc = EmpyrePlayerService(args)
 
         async def fake_get_balance(moniker):
             return 99
@@ -278,7 +278,7 @@ class TestBedMode:
 
     def test_disabled_flag_bypasses_bed(self):
         args = self._bed_args(bed_disable=True)
-        svc = PlayerService(args)
+        svc = EmpyrePlayerService(args)
         assert svc._bed is None
 
 
@@ -286,14 +286,14 @@ class TestGetProfile:
     def test_local_profile_no_pool_returns_none(self):
         args = _args()
         args.pool = None
-        svc = PlayerService(args)
+        svc = EmpyrePlayerService(args)
         with patch("empyre.player.load", return_value=None):
             assert svc.get_profile("alice") is None
 
     def test_local_profile_returns_dict(self):
         args = _args()
         args.pool = MagicMock()  # so _get_profile_local can call load
-        svc = PlayerService(args)
+        svc = EmpyrePlayerService(args)
         fake_player = MagicMock()
         fake_player.moniker = "alice"
         fake_player.membermoniker = "m1"
@@ -317,7 +317,7 @@ class TestGetProfile:
     def test_local_profile_with_sysop(self):
         args = _args()
         args.pool = MagicMock()
-        svc = PlayerService(args)
+        svc = EmpyrePlayerService(args)
         fake_player = MagicMock()
         fake_player.moniker = "root"
         fake_player.membermoniker = "m1"
@@ -334,7 +334,7 @@ class TestGetProfile:
 
 class TestGetHistory:
     def test_local_history_default_limit(self):
-        svc = PlayerService(_args())
+        svc = EmpyrePlayerService(_args())
         with patch("bbsengine6.database.connect") as mock_conn:
             mock_cur = MagicMock()
             mock_cur.fetchall.return_value = [
@@ -348,7 +348,7 @@ class TestGetHistory:
         assert result[0]["id"] == 1
 
     def test_local_history_custom_limit(self):
-        svc = PlayerService(_args(limit=10))
+        svc = EmpyrePlayerService(_args(limit=10))
         with patch("bbsengine6.database.connect") as mock_conn:
             mock_cur = MagicMock()
             mock_cur.fetchall.return_value = []
@@ -362,12 +362,12 @@ class TestGetHistory:
 class TestBedModeDisabled:
     def test_disable_flag_in_init(self):
         args = _args(bed_disable=True, bed_reachable=True)
-        svc = PlayerService(args)
+        svc = EmpyrePlayerService(args)
         assert svc._bed is None
 
     def test_bed_reachable_with_disable_uses_local(self):
         args = _args(bed_disable=True, bed_reachable=True)
-        svc = PlayerService(args)
+        svc = EmpyrePlayerService(args)
         with patch("bbsengine6.bank.BankService") as bs_cls:
             bs_cls.return_value.get_balance.return_value = 7
             n = svc.get_coins("alice")

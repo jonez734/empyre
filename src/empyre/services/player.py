@@ -1,4 +1,4 @@
-"""PlayerService - domain service for empyre players.
+"""EmpyrePlayerService - domain service for empyre players.
 
 Routes through a bed WebSocket when args.bed_reachable is True and
 falls back to the local empyre.player + bbsengine6.member tables
@@ -8,7 +8,7 @@ and lib.sync_player_coins), and the future empyre.client thin-client
 (Phase 5).
 
 The class owns the bed-fallback decision so callers don't have to
-think about it. PlayerServiceUnavailable is the single exception
+think about it. EmpyrePlayerServiceUnavailable is the single exception
 every method can raise when bed is down mid-call; callers
 (AuthService, BankServiceHandler) translate that into a recoverable
 error envelope.
@@ -33,7 +33,7 @@ from bbsengine6 import member as bbs_member
 from bed.client import BedBankClient, BedConnection, BedUnavailable
 
 
-class PlayerServiceUnavailable(Exception):
+class EmpyrePlayerServiceUnavailable(Exception):
     """Raised when the service is in bed mode and bed is unreachable."""
 
 
@@ -56,7 +56,7 @@ class PlayerCredentials:
 class _BedPlayerClient:
     """Async client for the player_* message family.
 
-    The PlayerService holds one of these when bed is reachable. The
+    The EmpyrePlayerService holds one of these when bed is reachable. The
     actual websockets connection is shared via BedConnection.
     """
 
@@ -69,7 +69,7 @@ class _BedPlayerClient:
             {"type": "player_load", "moniker": moniker}
         )
         if reply.get("type") == "error":
-            raise PlayerServiceUnavailable(
+            raise EmpyrePlayerServiceUnavailable(
                 f"player_load: {reply.get('code')}: {reply.get('message')}"
             )
         return reply
@@ -89,7 +89,7 @@ class _BedPlayerClient:
             {"type": "player_info", "moniker": moniker}
         )
         if reply.get("type") == "error":
-            raise PlayerServiceUnavailable(
+            raise EmpyrePlayerServiceUnavailable(
                 f"player_info: {reply.get('code')}: {reply.get('message')}"
             )
         return reply
@@ -103,13 +103,13 @@ class _BedPlayerClient:
             }
         )
         if reply.get("type") == "error":
-            raise PlayerServiceUnavailable(
+            raise EmpyrePlayerServiceUnavailable(
                 f"player_history: {reply.get('code')}: {reply.get('message')}"
             )
         return list(reply.get("transactions", []))
 
 
-class PlayerService:
+class EmpyrePlayerService:
     """Domain service for empyre players.
 
     check_password returns a PlayerCredentials dataclass. Never
@@ -122,7 +122,7 @@ class PlayerService:
     get_coins returns the live coin balance. In bed mode it
     round-trips to bed; in local-DB mode it uses
     bbsengine6.bank.BankService.get_balance. Both raise
-    PlayerServiceUnavailable when bed is down; callers fall back to
+    EmpyrePlayerServiceUnavailable when bed is down; callers fall back to
     getattr(player, 'coins', 0).
 
     get_profile returns a small dict suitable for the player_info
@@ -218,7 +218,7 @@ class PlayerService:
         try:
             reply = asyncio.run(self._bed.auth(moniker, password))
         except BedUnavailable as exc:
-            raise PlayerServiceUnavailable(str(exc)) from exc
+            raise EmpyrePlayerServiceUnavailable(str(exc)) from exc
 
         if reply.get("type") == "error":
             code = reply.get("code", "")
@@ -229,7 +229,7 @@ class PlayerService:
                     is_sysop=bool(reply.get("is_sysop", False)),
                     password_ok=False,
                 )
-            raise PlayerServiceUnavailable(
+            raise EmpyrePlayerServiceUnavailable(
                 f"player_auth: {code}: {reply.get('message')}"
             )
 
@@ -276,7 +276,7 @@ class PlayerService:
         try:
             reply = asyncio.run(self._bed.load(moniker))
         except BedUnavailable as exc:
-            raise PlayerServiceUnavailable(str(exc)) from exc
+            raise EmpyrePlayerServiceUnavailable(str(exc)) from exc
 
         player = libplayer.Player(self.args)
         payload = reply.get("player", {})
@@ -294,20 +294,20 @@ class PlayerService:
 
     def get_coins(self, moniker: str) -> int:
         """Return the live coin balance. Raises
-        PlayerServiceUnavailable if bed is down mid-call."""
+        EmpyrePlayerServiceUnavailable if bed is down mid-call."""
         if self._bed is not None:
             import asyncio
 
             try:
                 return asyncio.run(self._bed._bank.get_balance(moniker))
             except BedUnavailable as exc:
-                raise PlayerServiceUnavailable(str(exc)) from exc
+                raise EmpyrePlayerServiceUnavailable(str(exc)) from exc
 
         try:
             service = bbs_bank.BankService(self.args)
             return int(service.get_balance(moniker))
         except Exception as exc:
-            raise PlayerServiceUnavailable(str(exc)) from exc
+            raise EmpyrePlayerServiceUnavailable(str(exc)) from exc
 
     # ----- profile -----
 
@@ -320,7 +320,7 @@ class PlayerService:
         if self._bed is not None:
             try:
                 return self._get_profile_bed(moniker)
-            except PlayerServiceUnavailable:
+            except EmpyrePlayerServiceUnavailable:
                 return None
         return self._get_profile_local(moniker)
 
@@ -354,7 +354,7 @@ class PlayerService:
             code = reply.get("code", "")
             if code in ("not_found", "player_not_found"):
                 return None
-            raise PlayerServiceUnavailable(
+            raise EmpyrePlayerServiceUnavailable(
                 f"player_info: {code}: {reply.get('message')}"
             )
         return reply.get("player")
@@ -371,7 +371,7 @@ class PlayerService:
             try:
                 return asyncio.run(self._bed.history(moniker, limit))
             except BedUnavailable as exc:
-                raise PlayerServiceUnavailable(str(exc)) from exc
+                raise EmpyrePlayerServiceUnavailable(str(exc)) from exc
 
         from bbsengine6 import database
 
@@ -392,7 +392,7 @@ class PlayerService:
                     rows = cur.fetchall()
                     return [dict(r) for r in rows]
         except Exception as exc:
-            raise PlayerServiceUnavailable(str(exc)) from exc
+            raise EmpyrePlayerServiceUnavailable(str(exc)) from exc
 
     # ----- local-DB only helpers -----
 
@@ -423,8 +423,8 @@ class PlayerService:
 
         pool = self._local_pool()
         if pool is None:
-            raise PlayerServiceUnavailable(
-                "PlayerService.create requires a DB pool"
+            raise EmpyrePlayerServiceUnavailable(
+                "EmpyrePlayerService.create requires a DB pool"
             )
         return libplayer.create(
             self.args,
