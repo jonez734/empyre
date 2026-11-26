@@ -5,6 +5,7 @@ import pytest
 from unittest.mock import Mock, AsyncMock, patch, MagicMock
 
 from empyre.api.handler import (
+    EmpyreSessionManager,
     SessionManager,
     BaseService,
     AuthService,
@@ -23,6 +24,11 @@ class TestSessionManager:
     def test_init(self):
         sm = SessionManager()
         assert sm._sessions == {}
+        # Island tracking is empyre's, on EmpyreSessionManager; the base class does not have it.
+        assert not hasattr(sm, "_islands")
+
+    def test_empyre_session_manager_tracks_islands(self):
+        sm = EmpyreSessionManager()
         assert sm._islands == {}
 
     def test_register_session(self):
@@ -43,7 +49,7 @@ class TestSessionManager:
         assert sm.get_moniker(1) is None
 
     def test_set_island_moniker(self):
-        sm = SessionManager()
+        sm = EmpyreSessionManager()
         sm.register_session(1, "testuser")
         sm.set_island_moniker(1, "test_island")
         assert sm.get_island_moniker(1) == "test_island"
@@ -63,13 +69,15 @@ class TestAuthService:
         assert auth.sessions is sm
 
     def test_handle_ping(self, test_args):
+        import asyncio
+
         sm = SessionManager()
         auth = AuthService(test_args, sm)
         server = Mock()
         websocket = Mock()
         message = {"type": "ping"}
 
-        result = AuthService.handle_message(auth, server, websocket, "", message)
+        result = asyncio.run(auth.handle_message(server, websocket, "", message))
         assert result["type"] == "pong"
         assert "timestamp" in result
 
@@ -156,27 +164,30 @@ class TestChatServiceHandler:
         assert handler.args is test_args
         assert handler.sessions is sm
 
-    @pytest.mark.asyncio
-    async def test_handle_chat_global_not_authenticated(self, test_args):
+    def test_handle_chat_global_not_authenticated(self, test_args):
+        import asyncio
+
         sm = SessionManager()
         handler = ChatServiceHandler(test_args, sm)
         server = Mock()
         websocket = Mock()
         message = {"type": "chat_global", "message": "Hello"}
 
-        result = await handler.handle_message(server, websocket, "", message)
+        result = asyncio.run(handler.handle_message(server, websocket, "", message))
         assert result["code"] == "not_authenticated"
 
-    @pytest.mark.asyncio
-    async def test_handle_chat_global_authenticated(self, test_args):
+    def test_handle_chat_global_authenticated(self, test_args):
+        import asyncio
+
         sm = SessionManager()
-        sm.register_session(1, "testuser")
-        handler = ChatServiceHandler(test_args, sm)
         server = Mock()
         websocket = Mock()
+        # Sessions are keyed by id(websocket), the same key the router uses, so register the socket that sends.
+        sm.register_session(id(websocket), "testuser")
+        handler = ChatServiceHandler(test_args, sm)
         message = {"type": "chat_global", "message": "Hello"}
 
-        result = await handler.handle_message(server, websocket, "", message)
+        result = asyncio.run(handler.handle_message(server, websocket, "", message))
         assert result["type"] == "chat_message"
         assert result["scope"] == "global"
         assert result["from_moniker"] == "testuser"
