@@ -377,9 +377,9 @@ without the full client/server rewrite.
 - [ ] **`PlayerServiceHandler` import** (`test_player_service_handler`). Never implemented. Its test describes a
   server for `empyre_player_load`/`empyre_player_info`/`empyre_player_history`, which nothing handles. Decision: implement
   the server side, or drop the test. Not started.
-- [ ] **`test_api_handler` five failures** (exposed by the restore). `SessionManager` island tests call methods that
-  exist only on `EmpyreSessionManager`; `test_handle_ping` calls an async handler synchronously; `TestChatServiceHandler`
-  two tests. Triage each.
+- [x] **`test_api_handler` five failures** (exposed by the restore). All test-side (commit `a45aced`): island tests
+  use `EmpyreSessionManager`; the ping and chat handlers are awaited through `asyncio.run`, since `pytest-asyncio` is
+  not a dependency of this repo; the authenticated chat test keys its session by the sending socket. 22/22 pass.
 - [ ] **`checkmodule` for real subcommand modules** (`test_lib` `test_returns_true_for_valid_module`,
   `test_calls_module_run_with_correct_name`). bbsengine6 `module.check` requires `buildargs(args, **kwargs)`; the
   subcommand modules take `subparser=`, so the check returns False. The fix belongs in bbsengine6 (its contract) or
