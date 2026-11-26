@@ -39,7 +39,7 @@ class TestAmbushNoble:
                 result = main(test_args, player=player, otherplayer=otherplayer)
         assert result is True
         echo_calls = [str(c) for c in mock_echo.call_args_list]
-        assert any("no soldiers" in c.lower() for c in echo_calls)
+        assert any("do not have any soldiers" in c.lower() for c in echo_calls)
 
     def test_returns_true_when_opponent_has_few_nobles(self, test_args, player, otherplayer):
         player.soldiers = 100
@@ -77,9 +77,10 @@ class TestAmbushNoble:
         otherplayer.soldiers = 100
         with patch("empyre.combat.ambushnoble.util.heading"):
             with patch("empyre.combat.ambushnoble.io.echo") as mock_echo:
+                # Foil when r1*ps < r2*os*1.7 (0.01*100 < 0.99*100*1.7); the third draw sets x.
                 with patch(
                     "empyre.combat.ambushnoble.random",
-                    side_effect=[0.99, 0.01],
+                    side_effect=[0.01, 0.99, 0.5],
                 ):
                     result = main(test_args, player=player, otherplayer=otherplayer)
 
@@ -92,9 +93,10 @@ class TestAmbushNoble:
         otherplayer.soldiers = 100
         with patch("empyre.combat.ambushnoble.util.heading"):
             with patch("empyre.combat.ambushnoble.io.echo"):
+                # Same foil draw as above; the third draw sets the soldiers lost.
                 with patch(
                     "empyre.combat.ambushnoble.random",
-                    side_effect=[0.01, 0.99],
+                    side_effect=[0.01, 0.99, 0.5],
                 ):
                     result = main(test_args, player=player, otherplayer=otherplayer)
 
