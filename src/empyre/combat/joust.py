@@ -68,6 +68,11 @@ def main(args, **kwargs):
             f"{{lightblue}}{player.moniker}{{white}} wins joust - {{lightblue}}{otherplayer.moniker}{{white}} is shamed",
             player=player,
         )
+        # Save both players before returning, or the noble swap is lost on the next load.
+        player.adjust()
+        player.save()
+        otherplayer.adjust()
+        otherplayer.save()
         return True
 
     lost = []
