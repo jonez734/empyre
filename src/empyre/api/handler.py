@@ -675,7 +675,12 @@ class ChannelServiceHandler(BaseService):
 
 
 class BankServiceHandler(BaseService):
-    """Handle bank management messages."""
+    """Handle bank management messages.
+
+    Ledger operations (balance, add, remove, history) go through bbsengine6's BankService. Every error is the
+    standard ``{type: "error", code, message, recoverable}`` envelope. Add is sysop-only; balance, remove and
+    history are owner-or-sysop. Ledger exceptions become ``database_error`` (recoverable).
+    """
 
     def __init__(self, args: Any, session_manager: SessionManager):
         super().__init__(args, session_manager)
@@ -687,141 +692,159 @@ class BankServiceHandler(BaseService):
         self, server: Any, websocket: Any, path: str, message: Dict[str, Any]
     ) -> Optional[Dict[str, Any]]:
         msg_type = message.get("type")
+        session_id = id(websocket)
 
         if msg_type == "bank_balance":
-            return await self._handle_balance(id(websocket), message)
+            return await self._handle_balance(session_id, message)
         elif msg_type == "bank_add":
-            return await self._handle_add(id(websocket), message)
+            return await self._handle_add(session_id, message)
         elif msg_type == "bank_remove":
-            return await self._handle_remove(id(websocket), message)
+            return self._handle_remove(session_id, message)
         elif msg_type == "bank_history":
-            return await self._handle_history(id(websocket), message)
+            return self._handle_history(session_id, message)
 
         return None
 
-    async def _handle_balance(
-        self, session_id: int, message: Dict[str, Any]
-    ) -> Dict[str, Any]:
-        session = self.sessions.get_session(session_id)
+    @staticmethod
+    def _error(code: str, message: str, recoverable: bool) -> Dict[str, Any]:
+        return {"type": "error", "code": code, "message": message, "recoverable": recoverable}
+
+    def _session(self, session_id: int) -> Optional[Dict[str, Any]]:
+        return self.sessions.get_session(session_id)
+
+    def _require_session(self, session_id: int) -> Any:
+        session = self._session(session_id)
         if not session:
-            return {"type": "error", "code": "not_authenticated"}
+            return self._error("not_authenticated", "Sign in first", True)
+        return session
 
-        moniker = message.get("moniker", session.get("moniker"))
+    def _is_sysop(self, session: Dict[str, Any]) -> bool:
+        return bool(session.get("is_sysop", False))
+
+    def _may_act_for(self, session: Dict[str, Any], moniker: str) -> bool:
+        """Owner-or-sysop: a session may act on its own account, or any account if it is sysop."""
+        return self._is_sysop(session) or (session.get("moniker") or "").lower() == moniker.lower()
+
+    async def _handle_balance(self, session_id: int, message: Dict[str, Any]) -> Dict[str, Any]:
+        session = self._require_session(session_id)
+        if isinstance(session, dict) and session.get("type") == "error":
+            return session
+
+        moniker = message.get("moniker") or session.get("moniker")
         if not moniker:
-            return {
-                "type": "error",
-                "code": "invalid_request",
-                "message": "moniker required",
-            }
+            return self._error("invalid_request", "moniker required", False)
+        if not self._may_act_for(session, moniker):
+            return self._error("forbidden", "Only the account owner or a sysop can read this balance", False)
 
-        balance = self.bank_service.get_balance(moniker)
+        try:
+            balance = self.bank_service.get_balance(moniker)
+        except Exception as exc:
+            return self._error("database_error", str(exc), True)
 
         return {
             "type": "bank_balance",
             "moniker": moniker,
             "balance": balance,
+            "is_sysop": self._is_sysop(session),
         }
 
-    async def _handle_add(
-        self, session_id: int, message: Dict[str, Any]
-    ) -> Dict[str, Any]:
-        session = self.sessions.get_session(session_id)
-        if not session:
-            return {"type": "error", "code": "not_authenticated"}
+    async def _handle_add(self, session_id: int, message: Dict[str, Any]) -> Dict[str, Any]:
+        session = self._require_session(session_id)
+        if isinstance(session, dict) and session.get("type") == "error":
+            return session
+        if not self._is_sysop(session):
+            return self._error("forbidden", "Only a sysop can add funds", False)
 
         moniker = message.get("moniker")
         if not moniker:
-            return {
-                "type": "error",
-                "code": "invalid_request",
-                "message": "moniker required",
-            }
+            return self._error("invalid_request", "moniker required", False)
 
         amount = message.get("amount", 0)
+        if not isinstance(amount, int) or isinstance(amount, bool) or amount <= 0:
+            return self._error("invalid_request", "amount must be a positive whole number", False)
         description = message.get("description", "deposit")
 
-        result = self.bank_service.add_funds(
-            moniker,
-            amount,
-            transaction_type="deposit",
-            description=description,
-        )
+        try:
+            result = self.bank_service.add_funds(
+                moniker,
+                amount,
+                transaction_type="deposit",
+                description=description,
+            )
+        except Exception as exc:
+            return self._error("database_error", str(exc), True)
 
-        if result.get("success"):
-            return {
-                "type": "bank_added",
-                "moniker": moniker,
-                "amount": amount,
-                "new_balance": result.get("new_balance"),
-            }
-        else:
-            return {
-                "type": "error",
-                "code": "add_failed",
-                "message": result.get("message", ""),
-            }
+        if not result.get("success"):
+            return self._error("add_failed", result.get("message", ""), True)
+        return {
+            "type": "bank_added",
+            "moniker": moniker,
+            "amount": amount,
+            "new_balance": result.get("new_balance"),
+            "is_sysop": True,
+        }
 
-    async def _handle_remove(
-        self, session_id: int, message: Dict[str, Any]
-    ) -> Dict[str, Any]:
-        session = self.sessions.get_session(session_id)
-        if not session:
-            return {"type": "error", "code": "not_authenticated"}
+    def _handle_remove(self, session_id: int, message: Dict[str, Any]) -> Dict[str, Any]:
+        session = self._require_session(session_id)
+        if isinstance(session, dict) and session.get("type") == "error":
+            return session
 
-        moniker = message.get("moniker")
+        moniker = message.get("moniker") or session.get("moniker")
         if not moniker:
-            return {
-                "type": "error",
-                "code": "invalid_request",
-                "message": "moniker required",
-            }
+            return self._error("invalid_request", "moniker required", False)
+        if not self._may_act_for(session, moniker):
+            return self._error("forbidden", "Only the account owner or a sysop can remove funds", False)
 
         amount = message.get("amount", 0)
+        if not isinstance(amount, int) or isinstance(amount, bool) or amount <= 0:
+            return self._error("invalid_request", "amount must be a positive whole number", False)
         description = message.get("description", "withdrawal")
 
-        result = self.bank_service.remove_funds(
-            moniker,
-            amount,
-            transaction_type="withdrawal",
-            description=description,
-        )
+        try:
+            result = self.bank_service.remove_funds(
+                moniker,
+                amount,
+                transaction_type="withdrawal",
+                description=description,
+            )
+        except Exception as exc:
+            return self._error("database_error", str(exc), True)
 
-        if result.get("success"):
-            return {
-                "type": "bank_removed",
-                "moniker": moniker,
-                "amount": amount,
-                "new_balance": result.get("new_balance"),
-            }
-        else:
-            return {
-                "type": "error",
-                "code": "remove_failed",
-                "message": result.get("message", ""),
-            }
+        if not result.get("success"):
+            message_text = result.get("message", "")
+            if "insufficient" in message_text.lower():
+                return self._error("insufficient_funds", message_text, True)
+            return self._error("remove_failed", message_text, True)
+        return {
+            "type": "bank_removed",
+            "moniker": moniker,
+            "amount": amount,
+            "new_balance": result.get("new_balance"),
+            "is_sysop": self._is_sysop(session),
+        }
 
-    async def _handle_history(
-        self, session_id: int, message: Dict[str, Any]
-    ) -> Dict[str, Any]:
-        session = self.sessions.get_session(session_id)
-        if not session:
-            return {"type": "error", "code": "not_authenticated"}
+    def _handle_history(self, session_id: int, message: Dict[str, Any]) -> Dict[str, Any]:
+        session = self._require_session(session_id)
+        if isinstance(session, dict) and session.get("type") == "error":
+            return session
 
-        moniker = message.get("moniker")
+        moniker = message.get("moniker") or session.get("moniker")
         if not moniker:
-            return {
-                "type": "error",
-                "code": "invalid_request",
-                "message": "moniker required",
-            }
+            return self._error("invalid_request", "moniker required", False)
+        if not self._may_act_for(session, moniker):
+            return self._error("forbidden", "Only the account owner or a sysop can read this history", False)
 
         limit = message.get("limit", 50)
-        history = self.bank_service.get_history(moniker, limit)
+        try:
+            history = self.bank_service.get_history(moniker, limit)
+        except Exception as exc:
+            return self._error("database_error", str(exc), True)
 
         return {
             "type": "bank_history",
             "moniker": moniker,
             "transactions": history,
+            "is_sysop": self._is_sysop(session),
         }
 
 

@@ -473,53 +473,43 @@ class TestBankErrorEnvelope:
 
 
 class TestBankAuthAlignment:
-    """The auth_result envelope must include is_sysop.
+    """The auth_result envelope must include is_sysop, from bed's reply.
 
-    Now that AuthService._handle_auth uses EmpyrePlayerService (Pass 3),
-    this test exercises the live code path with mocked EmpyrePlayerService
-    methods. The deeper regression guards for EmpyrePlayerService live in
-    test_auth_uses_player_service.py.
+    Login goes through EmpyrePlayerService, which talks to bed through an injected client (the seam). The
+    deeper login regression guards live in test_auth_uses_player_service.py.
     """
 
     def test_auth_result_envelope_includes_is_sysop(self, test_args):
         from empyre.api.handler import AuthService, SessionManager
-        from empyre.services import PlayerCredentials
+        from empyre.services import EmpyrePlayerService
 
-        sm = SessionManager()
-        auth = AuthService(test_args, sm)
-        creds = PlayerCredentials(
-            moniker="alice", membermoniker="m1", is_sysop=True, password_ok=True
-        )
-        player = MagicMock()
-        player.turncount = 5
-        player.land = 100
+        class FakeBed:
+            async def auth(self, moniker, password):
+                return {
+                    "type": "auth_result",
+                    "success": True,
+                    "moniker": "alice",
+                    "is_sysop": True,
+                    "owns_tables": False,
+                    "session_id": "s-1",
+                    "token": "tok-1",
+                    "expires_at": "2026-06-25T11:32:00Z",
+                    "balance": 42,
+                }
+
+        service = EmpyrePlayerService(test_args, bed=FakeBed())
+        auth = AuthService(test_args, SessionManager(), player_service=service)
 
         with patch(
-            "empyre.services.player.EmpyrePlayerService.check_password",
-            return_value=creds,
+            "bbsengine6.message.deliver_pending_on_connect",
+            return_value=[],
+        ), patch(
+            "bbsengine6.message.get_unread_count",
+            return_value=0,
         ):
-            with patch(
-                "empyre.services.player.EmpyrePlayerService.load",
-                return_value=player,
-            ):
-                with patch(
-                    "empyre.services.player.EmpyrePlayerService.get_coins",
-                    return_value=42,
-                ):
-                    with patch(
-                        "bbsengine6.message.deliver_pending_on_connect",
-                        return_value=[],
-                    ):
-                        with patch(
-                            "bbsengine6.message.get_unread_count",
-                            return_value=0,
-                        ):
-                            ws = MagicMock()
-                            result = _run(
-                                auth._handle_auth(
-                                    ws, {"moniker": "alice", "password": "x"}
-                                )
-                            )
+            ws = MagicMock()
+            result = _run(auth._handle_auth(ws, {"moniker": "alice", "password": "x"}))
+
         assert result["success"] is True
         assert result["is_sysop"] is True
         assert result["moniker"] == "alice"
