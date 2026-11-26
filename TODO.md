@@ -273,6 +273,7 @@ without the full client/server rewrite.
 - [x] Register `--bed-host` (default `localhost`), `--bed-port` (default
   `8765`), `--bed-path` (default `/`), `--bed-probe-timeout`,
   `--bed-call-timeout`, `--bed-disable` in `empyre.lib.buildargs`.
+  Note: this was marked done before the flags existed; they were added in commit `4e96908`.
 - [x] `--database*` flags are hidden from `--help` (`suppress=True`)
   but still accepted. They remain functional so the local-DB fallback
   in `BankService` / `PlayerService` works when bed is down.
@@ -285,7 +286,7 @@ without the full client/server rewrite.
   lives in `bed.client.bank` (commit `f758b01`); the shim here
   re-exports only the transport symbols.
 - [x] `empyre.lib.init` does a one-shot TCP probe and sets
-  `args.bed_reachable`; `empyre.lib.get_player_coins` and
+  `args.bed_reachable` (added in commit `4e96908`; earlier entries claimed it before it existed); `empyre.lib.get_player_coins` and
   `sync_player_coins` consult the probe via `PlayerService`.
   When `--bed-disable` is set, the probe is skipped and
   `args.bed_reachable = False` so the direct-DB bank path runs.
@@ -364,9 +365,10 @@ without the full client/server rewrite.
     draws and expectations that ignored the noble bonus or assumed an attacker loss the source never applies.
   - Open: `attackpalace` computes `soldierslost` on the success path and never uses it. Left as-is; remove or apply
     it as a separate decision.
-- [ ] **`test_bed_flags`** (20 failures) and the collection errors (`BedBankClient`, `generatename`,
-  `MemberServiceHandler`, `PlayerServiceHandler`) are not yet triaged. `generatename` was also deleted by `22b7271`;
-  decide whether to restore it.
+- [x] **`test_bed_flags`** (20 failures). The `--bed-*` flags and the `init` probe did not exist; added in commit
+  `4e96908`. 20/20 pass.
+- [ ] **Collection errors** (`BedBankClient`, `generatename`, `MemberServiceHandler`, `PlayerServiceHandler`) are not
+  yet triaged. `generatename` was also deleted by `22b7271`; decide whether to restore it.
 - [ ] **Exchange rate.** `EXCHANGE_RATIO = (2, 1)` is a placeholder. It is not confirmed.
 - [ ] **Bank promotions and VIP.** Planned in `bbsengine6/handbook/todo/bank-promotions-and-vip.md`. Not started.
 
