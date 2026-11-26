@@ -17,6 +17,26 @@ from empyre.lib import (
 )
 
 
+
+def _fragment_render(kind: str) -> str:
+    """Render one of empyre's object fragments with the current registry player and args.
+
+    The fragments moved from module functions to objects (commit 239d3ae); setbottombar hands each one the
+    player and args, and this does the same for a test.
+    """
+    from empyre import lib as empyre_lib
+
+    frag = {
+        "turns": empyre_lib._fragments.turns,
+        "player": empyre_lib._fragments.player,
+        "coins": empyre_lib._fragments.coins,
+    }[kind]
+    frag.player = empyre_lib._empyre_registry.player
+    if hasattr(frag, "args"):
+        frag.args = empyre_lib._empyre_registry.args
+    return frag.render()
+
+
 class TestGeneratename:
     def test_returns_name_from_list(self, test_args):
         with patch("empyre.lib.random.randint", return_value=0):
@@ -256,16 +276,18 @@ class TestCompleteResourceName:
 
 
 class TestSetbottombar:
-    def test_returns_none(self):
+    def test_returns_bottombar_result(self):
+        """setbottombar returns bbsengine6's bottombar.setbottombar result (True), unchanged. The old None
+        expectation predates that return and was already failing before the fragment refactor."""
         from empyre import lib as empyre_lib
 
         empyre_lib._empyre_registry.player = None
         empyre_lib._empyre_registry.args = None
         args = MagicMock()
         args.debug = False
-        with patch("bbsengine6.bottombar.setbottombar"):
+        with patch("bbsengine6.bottombar.setbottombar", return_value=True):
             result = setbottombar(args, "test message")
-            assert result is None
+            assert result is True
 
     def test_calls_bottombar_setbottombar_with_buf_only(self):
         from empyre import lib as empyre_lib
@@ -329,7 +351,7 @@ class TestSetbottombar:
         with patch("empyre.lib.libplayer.TURNSPERDAY", 10):
             empyre_lib._empyre_registry.player = mock_player
             empyre_lib._empyre_registry.args = args
-            result = empyre_lib._empyre_turns_fragment()
+            result = _fragment_render('turns')
         assert "7" in result
 
     def test_turns_fragment_empty_when_no_player(self):
@@ -337,7 +359,7 @@ class TestSetbottombar:
 
         empyre_lib._empyre_registry.player = None
         empyre_lib._empyre_registry.args = None
-        assert empyre_lib._empyre_turns_fragment() == ""
+        assert _fragment_render('turns') == ""
 
     def test_player_fragment_marks_dirty(self):
         from empyre import lib as empyre_lib
@@ -351,7 +373,7 @@ class TestSetbottombar:
         mock_player.moniker = "alice"
         empyre_lib._empyre_registry.player = mock_player
         empyre_lib._empyre_registry.args = args
-        result = empyre_lib._empyre_player_fragment()
+        result = _fragment_render('player')
         assert result == "*alice"
 
     def test_player_fragment_clean_no_marker(self):
@@ -366,7 +388,7 @@ class TestSetbottombar:
         mock_player.moniker = "alice"
         empyre_lib._empyre_registry.player = mock_player
         empyre_lib._empyre_registry.args = args
-        result = empyre_lib._empyre_player_fragment()
+        result = _fragment_render('player')
         assert result == "alice"
         assert "*" not in result
 
@@ -386,7 +408,7 @@ class TestSetbottombar:
         }
         empyre_lib._empyre_registry.player = mock_player
         empyre_lib._empyre_registry.args = args
-        result = empyre_lib._empyre_coins_fragment()
+        result = _fragment_render('coins')
         assert "debug" in result
 
     def test_coins_fragment_omits_debug_when_off(self):
@@ -405,7 +427,7 @@ class TestSetbottombar:
         }
         empyre_lib._empyre_registry.player = mock_player
         empyre_lib._empyre_registry.args = args
-        result = empyre_lib._empyre_coins_fragment()
+        result = _fragment_render('coins')
         assert "debug" not in result
 
     def test_register_and_unregister_fragments(self):
