@@ -5,6 +5,18 @@
 Primary plan: `bbsengine6/handbook/todo/bank-promotions-and-vip.md`. Empyre's `EXCHANGE_RATIO = (2, 1)` is a placeholder
 and is not decided by that plan. Changing it is a separate, reviewed step.
 
+## Menus on menu_next
+
+- [x] **Main menu.** Reads its keys through `read_menu(mode="key")`, with `X` as the exit and `Q` as its alias
+  (commit `d5f76f9`). Recorded transcripts for every key are byte-identical before and after. Seven pty
+  characterisation tests (`92e19e2`) and the option-shape tests pass. Consumer note in bbsengine6 (`eceb742`).
+- [ ] **Town menu.** Next in the sequence. `Q` stays the exit (`protected=("Q",)`), so `X` keeps "Train Serfs".
+- [ ] **Combat menu.** Keeps the "Not Yet Implemented" branch (decided). Uses `io.inputchar`, an alias of
+  `io.inputchoice`, so the reader is call-compatible.
+- [ ] **Remaining plain key menus.** One todo file each in `handbook/todo/`: `menu_next-maint.md`,
+  `menu_next-quests.md`, `menu_next-island.md`, `menu_next-ship.md`, `menu_next-colony.md`. Each has an exit-key
+  conflict to decide before conversion.
+
 ## Thin-Client / BED Conversion Plan
 
 Convert empyre from a host-driven TUI module into a thin WebSocket client
