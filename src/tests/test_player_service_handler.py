@@ -1,6 +1,6 @@
 """Server-side tests for empyre.api.handler.PlayerServiceHandler.
 
-Verifies the player_load / player_auth / player_info / player_history
+Verifies the empyre_player_load / empyre_player_info / empyre_player_history
 envelopes and the auth gates. EmpyrePlayerService methods are mocked so
 no real bed / no real DB is needed.
 """
@@ -107,7 +107,7 @@ class TestPlayerLoad:
         fake_player.coins = 50
         with _patched_svc(fake_player):
             result = _run(handler._handle_load(1, {"moniker": "alice"}))
-        assert result["type"] == "player_load_result"
+        assert result["type"] == "empyre_player_load_result"
         assert result["moniker"] == "alice"
         assert result["player"]["turncount"] == 5
         assert result["is_sysop"] is False
@@ -130,7 +130,7 @@ class TestPlayerLoad:
         fake_player.coins = 0
         with _patched_svc(fake_player):
             result = _run(handler._handle_load(1, {"moniker": "bob"}))
-        assert result["type"] == "player_load_result"
+        assert result["type"] == "empyre_player_load_result"
         assert result["is_sysop"] is True
 
     def test_load_default_to_session_moniker(self):
@@ -180,38 +180,6 @@ class TestPlayerAuth:
         assert result["code"] == "missing_credentials"
         assert result["recoverable"] is False
 
-    def test_auth_success_envelope(self):
-        from empyre.services import PlayerCredentials
-
-        handler, sessions, _ = _make_handler()
-        _register(sessions, moniker="alice")
-        creds = PlayerCredentials(
-            moniker="alice", membermoniker="m1", is_sysop=True, password_ok=True
-        )
-        with _patched_svc(creds, attr="check_password"):
-            result = _run(
-                handler._handle_auth(1, {"moniker": "alice", "password": "x"})
-            )
-        assert result["type"] == "player_auth_result"
-        assert result["success"] is True
-        assert result["is_sysop"] is True
-
-    def test_auth_failure_envelope(self):
-        from empyre.services import PlayerCredentials
-
-        handler, sessions, _ = _make_handler()
-        _register(sessions, moniker="alice")
-        creds = PlayerCredentials(
-            moniker="alice", membermoniker="m1", is_sysop=False, password_ok=False
-        )
-        with _patched_svc(creds, attr="check_password"):
-            result = _run(
-                handler._handle_auth(1, {"moniker": "alice", "password": "x"})
-            )
-        assert result["type"] == "player_auth_result"
-        assert result["success"] is False
-        assert result["is_sysop"] is False
-
     def test_auth_returns_bad_creds_for_wrong_password(self):
         from empyre.services import PlayerCredentials
 
@@ -247,7 +215,7 @@ class TestPlayerInfo:
         }
         with _patched_svc(profile, attr="get_profile"):
             result = handler._handle_info(1, {"moniker": "alice"})
-        assert result["type"] == "player_info_result"
+        assert result["type"] == "empyre_player_info_result"
         assert result["moniker"] == "alice"
         assert result["is_sysop"] is False
         assert result["player"] == profile
@@ -315,7 +283,7 @@ class TestPlayerHistory:
         ]
         with _patched_svc(history, attr="get_history"):
             result = handler._handle_history(1, {"moniker": "alice"})
-        assert result["type"] == "player_history_result"
+        assert result["type"] == "empyre_player_history_result"
         assert result["moniker"] == "alice"
         assert result["transactions"] == history
         assert result["is_sysop"] is False

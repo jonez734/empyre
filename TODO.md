@@ -310,15 +310,14 @@ without the full client/server rewrite.
   `list_towns`, `town_info`, `town_tax`, `recruit_soldiers`,
   `market_prices`, `buy_resource`, `sell_resource`,
   `chat_island`, `chat_global`, `emote`, `bank_balance`,
-  `bank_add`, `bank_remove`, `bank_history`, `player_load`,
-  `player_auth`, `player_info`, `player_history`,
+  `bank_add`, `bank_remove`, `bank_history`, `empyre_player_load`,
+  `empyre_player_info`, `empyre_player_history`,
   `subscribe_channel`, `unsubscribe_channel`, `get_subscriptions`.
 - [x] `PlayerServiceHandler` replaces the legacy
   `MemberServiceHandler` stub. Always delegates to
   `empyre.services.player.PlayerService`; wire messages
-  `player_load` -> `player_load_result`, `player_auth` ->
-  `player_auth_result`, `player_info` -> `player_info_result`,
-  `player_history` -> `player_history_result`. Tests updated
+  `empyre_player_load` -> `empyre_player_load_result`, `empyre_player_info` -> `empyre_player_info_result`,
+  `empyre_player_history` -> `empyre_player_history_result`. Login is `auth`, not a player message. Tests updated
   (`src/tests/test_api_handler.py`).
 - [x] `pyproject.toml` declares `bed` as a runtime dependency.
 
@@ -376,7 +375,7 @@ without the full client/server rewrite.
 - [x] **`generatename` import** (`test_lib`). Restored from `22b7271^` (commit `b5dc87d`); its name list matches
   the test bounds. Its deletion was the same accidental removal as `newsentry`.
 - [ ] **`PlayerServiceHandler` import** (`test_player_service_handler`). Never implemented. Its test describes a
-  server for `player_load`/`player_auth`/`player_info`/`player_history`, which nothing handles. Decision: implement
+  server for `empyre_player_load`/`empyre_player_info`/`empyre_player_history`, which nothing handles. Decision: implement
   the server side, or drop the test. Not started.
 - [ ] **`test_api_handler` five failures** (exposed by the restore). `SessionManager` island tests call methods that
   exist only on `EmpyreSessionManager`; `test_handle_ping` calls an async handler synchronously; `TestChatServiceHandler`

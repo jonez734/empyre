@@ -66,7 +66,7 @@ class _BedPlayerClient:
 
     async def load(self, moniker: str) -> Dict[str, Any]:
         reply = await self._conn.send(
-            {"type": "player_load", "moniker": moniker}
+            {"type": "empyre_player_load", "moniker": moniker}
         )
         if reply.get("type") == "error":
             raise EmpyrePlayerServiceUnavailable(
@@ -87,7 +87,7 @@ class _BedPlayerClient:
 
     async def info(self, moniker: str) -> Dict[str, Any]:
         reply = await self._conn.send(
-            {"type": "player_info", "moniker": moniker}
+            {"type": "empyre_player_info", "moniker": moniker}
         )
         if reply.get("type") == "error":
             raise EmpyrePlayerServiceUnavailable(
@@ -98,7 +98,7 @@ class _BedPlayerClient:
     async def history(self, moniker: str, limit: int) -> List[Dict[str, Any]]:
         reply = await self._conn.send(
             {
-                "type": "player_history",
+                "type": "empyre_player_history",
                 "moniker": moniker,
                 "limit": int(limit),
             }
