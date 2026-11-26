@@ -328,9 +328,10 @@ without the full client/server rewrite.
   `CasinoPlayerService`. Items above that name `PlayerService` refer to the renamed class.
 - [x] `EmpyreBankService` (`src/empyre/services/bank.py`) wraps bbsengine6 `BankService.exchange` at
   `EXCHANGE_RATIO = (2, 1)` and refuses non-positive amounts (commit `d679ff5`).
-- [ ] **Login through bed, fail closed.** Not wired yet. `AuthService._handle_auth` checks passwords with
-  `empyre_player.checkpassword` and does not call `EmpyrePlayerService`. Planned: route login through bed and
-  fail closed when bed is down. Test first. Tests that assert this wiring are the failing set below.
+- [x] **Login through bed, fail closed.** `AuthService._handle_auth` calls `EmpyrePlayerService.login`, which sends
+  bed's `auth` message and relays bed's `auth_result` or `error`. Bed unreachable returns `bed_unavailable`
+  (recoverable, empyre-local code) with no local password check (commit `32477e6`). The old `player_auth` message
+  was never handled by a server and is gone. Not yet verified against a live bed daemon.
 - [ ] **Bank handler wiring.** `BankServiceHandler` still uses `bbsengine6.bank.BankService` directly.
   Planned: route coin operations through `EmpyreBankService`.
 - [ ] **Pre-existing test failures.** `src/tests` shows 126 failed and 5 collection errors (missing
