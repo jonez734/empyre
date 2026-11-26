@@ -357,7 +357,7 @@ without the full client/server rewrite.
   other combat modules (commit `2c782ed`). `test_calls_adjust_and_save` also set every pool to zero and asserted on
   the restored methods; it now produces damage and captures its mocks.
 - [x] **Joust self-joust decline.** A decline now cancels instead of running a normal joust against yourself (commit
-  `a358705`). This is a game-rule change inferred from the prompt and the test. Confirm with the owner.
+  `a358705`). Confirmed by the owner.
 - [x] **Ambushnoble, attackpalace, attackarmy.** Commits `973fbc1`, `0b32af6`, `92311ed`.
   - Real bug: a won palace attack announced a destroyed palace but never reduced `palaces`. Fixed.
   - Test bugs: ambushnoble random draws and message wording; attackarmy capture-gate draw; attackpalace boundary
