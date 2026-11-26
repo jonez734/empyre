@@ -43,17 +43,17 @@ class TestPlayerSaveIntegration:
             moniker="update_test_player",
             membermoniker=TEST_MEMBER_MONIKER,
             conn=db_conn,
-            coins=1000,
+            turncount=1000,
         )
         p.pool = test_pool
         p.save(force=True, commit=True)
 
-        p.coins = 2000
+        p.turncount = 2000
         result = p.save(commit=True)
 
         assert result is True
         loaded = load(test_args, "update_test_player", pool=test_pool)
-        assert loaded.coins == 2000
+        assert loaded.turncount == 2000
 
     def test_save_skips_update_when_clean(
         self, test_args, test_pool, db_conn, clean_tables
@@ -121,7 +121,7 @@ class TestPlayerSaveIntegration:
             insert=False,
         )
         p.pool = test_pool
-        p.coins = 999
+        p.turncount = 999
         result = p.save(force=True, commit=False)
 
         assert result is True
@@ -143,7 +143,7 @@ class TestPlayerSaveIntegration:
         p.pool = test_pool
         p.save(force=True, commit=True)
 
-        p.coins = 5000
+        p.turncount = 5000
         p.sync()
         result = p.update(db_conn)
 
@@ -151,7 +151,7 @@ class TestPlayerSaveIntegration:
         db_conn.commit()
 
         loaded = load(test_args, "update_default", pool=test_pool)
-        assert loaded.coins == 5000
+        assert loaded.turncount == 5000
 
     def test_update_with_commit_false(
         self, test_args, test_pool, db_conn, clean_tables
@@ -164,15 +164,17 @@ class TestPlayerSaveIntegration:
             conn=db_conn,
         )
         p.pool = test_pool
+        p.turncount = 3000
         p.save(force=True, commit=True)
 
-        p.coins = 6000
+        # The uncommitted update must not survive the rollback: the committed value is still 3000.
+        p.turncount = 6000
         p.sync()
         p.update(db_conn, commit=False)
         db_conn.rollback()
 
         loaded = load(test_args, "update_nocommit", pool=test_pool)
-        assert loaded.coins == 250000
+        assert loaded.turncount == 3000
 
     def test_update_returns_false_when_conn_is_none(
         self, test_args, test_pool, db_conn, clean_tables
@@ -197,7 +199,7 @@ class TestPlayerLoadIntegration:
             moniker="load_test_player",
             membermoniker=TEST_MEMBER_MONIKER,
             conn=db_conn,
-            coins=5000,
+            turncount=5000,
             land=10000,
         )
         p.pool = test_pool
@@ -207,7 +209,7 @@ class TestPlayerLoadIntegration:
 
         assert loaded is not None
         assert loaded.moniker == "load_test_player"
-        assert loaded.coins == 5000
+        assert loaded.turncount == 5000
         assert loaded.land == 10000
 
     def test_load_returns_none_when_not_found(
@@ -321,7 +323,7 @@ class TestPlayerConsistency:
             conn=db_conn,
         )
         p.pool = test_pool
-        p.coins = 99999
+        p.turncount = 99999
         assert p.verify_consistency(verbose=False) is False
 
     def test_sync_updates_resource_values(
@@ -352,5 +354,5 @@ class TestPlayerConsistency:
         )
         p.pool = test_pool
         assert p.isdirty() is False
-        p.coins = 999999
+        p.turncount = 999999
         assert p.isdirty() is True
