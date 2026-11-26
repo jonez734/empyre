@@ -36,6 +36,9 @@ def main(args, **kwargs):
             landres = player.getresource("land")
             io.echo(f"You lost {util.pluralize(loss, **landres)}")
             return True
+        # Declining the self-joust stops here. It must not fall through to a normal joust against yourself.
+        io.echo("Wise choice. The joust is cancelled.")
+        return True
 
     libempyre.setbottombar(args, "joust", player=player)
 
