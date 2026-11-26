@@ -65,7 +65,9 @@ class TestAttackArmy:
 
         with patch("empyre.combat.attackarmy.io.echo"):
             with patch("empyre.combat.attackarmy.random.random", return_value=0.99):
-                with patch("empyre.combat.attackarmy.random.randint", return_value=1000):
+                # The capture gate is player.soldiers > randint(0, land). A draw of 0 passes it for 100 soldiers;
+                # 1000 failed the gate and the land was never taken.
+                with patch("empyre.combat.attackarmy.random.randint", return_value=0):
                     main(test_args, player=player, otherplayer=otherplayer)
 
         assert otherplayer.land == 0
