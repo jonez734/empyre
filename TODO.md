@@ -321,6 +321,24 @@ without the full client/server rewrite.
   (`src/tests/test_api_handler.py`).
 - [x] `pyproject.toml` declares `bed` as a runtime dependency.
 
+### Status after the empyre rename (2026-11)
+
+- [x] Renamed `PlayerService` to `EmpyrePlayerService` and `PlayerServiceUnavailable` to
+  `EmpyrePlayerServiceUnavailable` (commit `74f0a2d`), so it is not confused with casino's
+  `CasinoPlayerService`. Items above that name `PlayerService` refer to the renamed class.
+- [x] `EmpyreBankService` (`src/empyre/services/bank.py`) wraps bbsengine6 `BankService.exchange` at
+  `EXCHANGE_RATIO = (2, 1)` and refuses non-positive amounts (commit `d679ff5`).
+- [ ] **Login through bed, fail closed.** Not wired yet. `AuthService._handle_auth` checks passwords with
+  `empyre_player.checkpassword` and does not call `EmpyrePlayerService`. Planned: route login through bed and
+  fail closed when bed is down. Test first. Tests that assert this wiring are the failing set below.
+- [ ] **Bank handler wiring.** `BankServiceHandler` still uses `bbsengine6.bank.BankService` directly.
+  Planned: route coin operations through `EmpyreBankService`.
+- [ ] **Pre-existing test failures.** `src/tests` shows 126 failed and 5 collection errors (missing
+  `BedBankClient`, `generatename`, `MemberServiceHandler`, and `PlayerServiceHandler` imports, plus
+  combat, ship, player-save, and bed-flag tests). Triage before the wiring work.
+- [ ] **Exchange rate.** `EXCHANGE_RATIO = (2, 1)` is a placeholder. It is not confirmed.
+- [ ] **Bank promotions and VIP.** Planned in `bbsengine6/handbook/todo/bank-promotions-and-vip.md`. Not started.
+
 ### Tests added
 
 - [x] `src/tests/test_bed_flags.py` — covers every `--bed-*`
