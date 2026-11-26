@@ -89,63 +89,122 @@ class Colony(object):
         self.args = args
 
 
-# module-level state shared with the registered bottombar fragments.
-# fragments are callables invoked by bbsengine6.bottombar on every render;
-# they read the current player/args from the per-package _empyre_registry
-# (a bbsengine6.bottombar.FragmentRegistry). bbsengine6.io.screen still
-# works as a back-compat shim but is no longer the primary API.
+# Bottombar fragments. Each is an object with render() (and init()/shutdown() when it needs them), registered
+# with bbsengine6.bottombar. A fragment holds the player and args it renders from, so the bar reads state from
+# the fragment, not from module globals. See bbsengine6/handbook/specs/bottombar.md ("Object fragments").
 # @since 20260604
-_empyre_fragments = []
 _empyre_registry = bottombar.FragmentRegistry(name="empyre")
 
-# Legacy module-level aliases preserved so empyre tests (and any external
-# code) that reads `empyre.lib._current_player` / `_current_args` keep
-# working. They are kept in sync with `_empyre_registry` by setbottombar().
-_current_args = _empyre_registry.args
-_current_player = _empyre_registry.player
+
+class EmpyreTurnsFragment:
+    """How many turns remain today."""
+
+    def __init__(self) -> None:
+        self.player = None
+
+    def render(self, **kwargs) -> str:
+        if self.player is None:
+            return ""
+        if self.player.turncount >= libplayer.TURNSPERDAY:
+            self.player.turncount = libplayer.TURNSPERDAY
+        turnremain = libplayer.TURNSPERDAY - self.player.turncount
+        return util.pluralize(turnremain, "turn remains", "turns remain")
 
 
-def _empyre_turns_fragment(**kwargs) -> str:
-    if _empyre_registry.player is None:
-        return ""
-    if _empyre_registry.player.turncount >= libplayer.TURNSPERDAY:
-        _empyre_registry.player.turncount = libplayer.TURNSPERDAY
-    turnremain = libplayer.TURNSPERDAY - _empyre_registry.player.turncount
-    return util.pluralize(turnremain, "turn remains", "turns remain")
+class EmpyrePlayerFragment:
+    """The player's moniker, starred when unsaved changes are pending."""
+
+    def __init__(self) -> None:
+        self.player = None
+
+    def render(self, **kwargs) -> str:
+        if self.player is None:
+            return ""
+        isdirty = "*" if self.player.isdirty() is True else ""
+        return f"{isdirty}{self.player.moniker}"
 
 
-def _empyre_player_fragment(**kwargs) -> str:
-    if _empyre_registry.player is None:
-        return ""
-    isdirty = "*" if _empyre_registry.player.isdirty() is True else ""
-    return f"{isdirty}{_empyre_registry.player.moniker}"
+class EmpyreCoinsFragment:
+    """The player's coins, with a debug marker when args.debug is set."""
+
+    def __init__(self) -> None:
+        self.player = None
+        self.args = None
+
+    def render(self, **kwargs) -> str:
+        if self.player is None:
+            return ""
+        coinres = self.player.getresource("coins")
+        coinres["emoji"] = ""
+        debug = " | debug" if self.args is not None and self.args.debug is True else ""
+        return f"{util.pluralize(self.player.coins, **coinres)}{debug}"
 
 
-def _empyre_coins_fragment(**kwargs) -> str:
-    if _empyre_registry.player is None:
-        return ""
-    coinres = _empyre_registry.player.getresource("coins")
-    coinres["emoji"] = ""
-    debug = (
-        " | debug"
-        if _empyre_registry.args is not None
-        and _empyre_registry.args.debug is True
-        else ""
-    )
-    return f"{util.pluralize(_empyre_registry.player.coins, **coinres)}{debug}"
+class EmpyreBottombarFragments:
+    """Owns empyre's three fragments and registers them with bbsengine6.bottombar.
+
+    set_context() gives every fragment the current player and args. register() adds the objects to the
+    default registry; unregister() removes them, which calls each fragment's shutdown() if it has one.
+    """
+
+    def __init__(self) -> None:
+        self.turns = EmpyreTurnsFragment()
+        self.player = EmpyrePlayerFragment()
+        self.coins = EmpyreCoinsFragment()
+        self._registered: list = []
+
+    def items(self) -> list:
+        return [self.turns, self.player, self.coins]
+
+    def set_context(self, *, args=None, player=None, pool=None) -> None:
+        for item in self.items():
+            item.player = player
+            if hasattr(item, "args"):
+                item.args = args
+
+    def register(self) -> None:
+        for item in self.items():
+            if item not in self._registered:
+                bottombar.register_bottombar_fragment(item)
+                self._registered.append(item)
+
+    def unregister(self) -> None:
+        for item in self._registered:
+            bottombar.unregister_bottombar_fragment(item)
+        self._registered.clear()
+
+
+_fragments = EmpyreBottombarFragments()
+
+# Back-compat names. main.py, init(), and existing tests use these; they forward to the fragment objects.
+_empyre_fragments = _fragments._registered
+_current_args = None
+_current_player = None
 
 
 def _register_empyre_fragments() -> None:
-    for fn in (_empyre_turns_fragment, _empyre_player_fragment, _empyre_coins_fragment):
-        if fn not in _empyre_fragments:
-            bottombar.register_bottombar_fragment(fn)
-            _empyre_fragments.append(fn)
+    _fragments.register()
 
 
 def _unregister_empyre_fragments() -> None:
-    for fn in _empyre_fragments:
-        bottombar.unregister_bottombar_fragment(fn)
-    _empyre_fragments.clear()
+    _fragments.unregister()
+
+
+def newsentry(
+    args: object, message: str, player: object = None, otherplayer: object = None
+):
+    """Write one row to empyre.__newsentry for the player. Restored from before 22b7271, which removed it by mistake."""
+    ne = {}
+    ne["message"] = message
+    ne["playermoniker"] = player.moniker
+    ne["membermoniker"] = player.membermoniker
+    ne["datecreated"] = datetime.now(dateutil.tz.tzlocal())
+    if args.debug is True:
+        io.echo(f"{ne=}", level="debug")
+    neid = database.insert(args, "empyre.__newsentry", ne, returnid=True, commit=True)
+    if args.debug is True:
+        io.echo(f"{neid=}", level="debug")
+    return
 
 
 def setbottombar(args, buf, **kwargs) -> None:
@@ -156,8 +215,9 @@ def setbottombar(args, buf, **kwargs) -> None:
     # so any code that still reads `_current_player` / `_current_args`
     # continues to work.
     _empyre_registry.set_context(args=args, player=player, pool=pool)
-    _current_args = _empyre_registry.args
-    _current_player = _empyre_registry.player
+    _fragments.set_context(args=args, player=player, pool=pool)
+    _current_args = args
+    _current_player = player
     # Forward args/pool to bbsengine6.bottombar so the centralized shim
     # can stash them on the default registry and downstream subsystems
     # (notably bbsengine6.notify) can resolve their database connection
