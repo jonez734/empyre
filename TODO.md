@@ -342,9 +342,19 @@ without the full client/server rewrite.
   `coins` column that was dropped by design; they now use `turncount` (commit `59487fd`). The conftest dummy
   player's `getresource` lacked `singular`/`plural`, which `pluralize` needs; it now uses `RESOURCES` (commit
   `b57ea29`). Save 22/22, ship lifecycle 42/42.
-- [ ] **Remaining test failures.** `src/tests` shows 42 failed and 5 collection errors. Combat (joust, dragon,
-  ambushnoble, attackarmy, attackpalace), `test_bed_flags`, and the collection errors (`BedBankClient`,
-  `generatename`, `MemberServiceHandler`, `PlayerServiceHandler`) are not yet triaged.
+- [x] **Bottombar on object fragments.** The three bar fragments are objects with `render()` that own the
+  player and args they draw from, registered through bbsengine6.bottombar (commit `239d3ae`). Back-compat names
+  kept. Eight new tests in `test_bottombar_fragments.py`.
+- [x] **`newsentry` restored.** `22b7271` deleted `lib.newsentry` while moving the bottombar; joust and zircon still
+  call it. Restored unchanged from the parent commit (commit `239d3ae`).
+- [ ] **Combat test stubs.** Combat tests stub `getresource` as `{emoji, plural}` with no `singular`, so
+  `util.pluralize(**res)` raises TypeError (11 failures in joust, dragon, attackpalace, ambushnoble). Planned: a
+  helper in `tests/helpers.py` that builds the resource dict from `RESOURCES`, as the ship fix does.
+- [ ] **Combat assertions.** Coins, land, and save-count assertions in joust, attackpalace, ambushnoble, and
+  attackarmy fail after the stub fix. Triage each: fixture or code.
+- [ ] **`test_bed_flags`** (20 failures) and the collection errors (`BedBankClient`, `generatename`,
+  `MemberServiceHandler`, `PlayerServiceHandler`) are not yet triaged. `generatename` was also deleted by `22b7271`;
+  decide whether to restore it.
 - [ ] **Exchange rate.** `EXCHANGE_RATIO = (2, 1)` is a placeholder. It is not confirmed.
 - [ ] **Bank promotions and VIP.** Planned in `bbsengine6/handbook/todo/bank-promotions-and-vip.md`. Not started.
 
