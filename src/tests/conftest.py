@@ -92,7 +92,15 @@ def test_player(test_args, test_pool, db_conn):
 
     player.save = dummy_save
     player.adjust = lambda: True
-    player.getresource = lambda name: {"name": name, "price": 0}
+    def dummy_getresource(name, **kwargs):
+        # Match the real Player.getresource for the nouns pluralize() needs: singular and plural
+        # come from the game's resource definition, so a formatted count is never missing them.
+        from empyre.player import RESOURCES as _defs
+
+        d = dict(_defs.get(name, {}))
+        return {"name": name, "price": 0, "singular": d.get("singular", name), "plural": d.get("plural", name), **kwargs}
+
+    player.getresource = dummy_getresource
 
     rec = {
         "moniker": "test_player",
