@@ -511,6 +511,13 @@ def selectresource(args, title, resources, kind=None, **kwargs):
 def init(args, **kwargs):
     io.setvar("empyre.highlightcolor", "{highlightcolor}")
     _register_empyre_fragments()
+    # Bed is used when it is reachable. --bed-disable skips the probe and forces the direct-database path.
+    from empyre import bed_client
+
+    if getattr(args, "bed_disable", False):
+        args.bed_reachable = False
+    else:
+        args.bed_reachable = bool(bed_client.probe_bed(args))
     return True
 
 
@@ -530,10 +537,27 @@ SUBCOMMANDS = (
 DEFAULT_MODULES = SUBCOMMANDS
 
 
-def buildargs(args: argparse.Namespace, **kwargs: dict) -> argparse.ArgumentParser | None:
+def buildargs(args: argparse.Namespace | None = None, **kwargs: dict) -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser("empyre")
     parser.add_argument("--verbose", action="store_true", dest="verbose")
     parser.add_argument("--debug", action="store_true", dest="debug")
+
+    # Bed connection flags (defaults match bed's own bedping, so a local bed daemon needs no flags).
+    parser.add_argument("--bed-host", default="localhost", dest="bed_host", help="bed host (default: localhost)")
+    parser.add_argument("--bed-port", type=int, default=8765, dest="bed_port", help="bed port (default: 8765)")
+    parser.add_argument("--bed-path", default="/", dest="bed_path", help="bed WebSocket path (default: /)")
+    parser.add_argument(
+        "--bed-probe-timeout", type=float, default=0.25, dest="bed_probe_timeout",
+        help="seconds to wait for the bed probe (default: 0.25)",
+    )
+    parser.add_argument(
+        "--bed-call-timeout", type=float, default=5.0, dest="bed_call_timeout",
+        help="seconds to wait for a bed call (default: 5.0)",
+    )
+    parser.add_argument(
+        "--bed-disable", action="store_true", dest="bed_disable",
+        help="skip bed and use the direct database path",
+    )
     parser.add_argument(
         "--modules",
         nargs="+",
