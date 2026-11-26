@@ -334,9 +334,17 @@ without the full client/server rewrite.
   was never handled by a server and is gone. Not yet verified against a live bed daemon.
 - [ ] **Bank handler wiring.** `BankServiceHandler` still uses `bbsengine6.bank.BankService` directly.
   Planned: route coin operations through `EmpyreBankService`.
-- [ ] **Pre-existing test failures.** `src/tests` shows 126 failed and 5 collection errors (missing
-  `BedBankClient`, `generatename`, `MemberServiceHandler`, and `PlayerServiceHandler` imports, plus
-  combat, ship, player-save, and bed-flag tests). Triage before the wiring work.
+- [x] **Bank handler contract.** `BankServiceHandler` returns the standard error envelope, enforces owner-or-sysop,
+  and turns ledger exceptions into `database_error` (commit `abbc1ca`). `test_bank_session.py` is 39/39.
+  Ledger operations stay on bbsengine6 `BankService`; the handler does not expose exchange.
+- [x] **Player-save and ship tests.** Two causes, both in the tests. The `empyre` tables were missing from
+  `zoid6test` and were applied from `src/empyre/sql/` (test DB only, not live `zoid6`). The save tests used a
+  `coins` column that was dropped by design; they now use `turncount` (commit `59487fd`). The conftest dummy
+  player's `getresource` lacked `singular`/`plural`, which `pluralize` needs; it now uses `RESOURCES` (commit
+  `b57ea29`). Save 22/22, ship lifecycle 42/42.
+- [ ] **Remaining test failures.** `src/tests` shows 42 failed and 5 collection errors. Combat (joust, dragon,
+  ambushnoble, attackarmy, attackpalace), `test_bed_flags`, and the collection errors (`BedBankClient`,
+  `generatename`, `MemberServiceHandler`, `PlayerServiceHandler`) are not yet triaged.
 - [ ] **Exchange rate.** `EXCHANGE_RATIO = (2, 1)` is a placeholder. It is not confirmed.
 - [ ] **Bank promotions and VIP.** Planned in `bbsengine6/handbook/todo/bank-promotions-and-vip.md`. Not started.
 
