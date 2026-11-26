@@ -347,11 +347,18 @@ without the full client/server rewrite.
   kept. Eight new tests in `test_bottombar_fragments.py`.
 - [x] **`newsentry` restored.** `22b7271` deleted `lib.newsentry` while moving the bottombar; joust and zircon still
   call it. Restored unchanged from the parent commit (commit `239d3ae`).
-- [ ] **Combat test stubs.** Combat tests stub `getresource` as `{emoji, plural}` with no `singular`, so
-  `util.pluralize(**res)` raises TypeError (11 failures in joust, dragon, attackpalace, ambushnoble). Planned: a
-  helper in `tests/helpers.py` that builds the resource dict from `RESOURCES`, as the ship fix does.
-- [ ] **Combat assertions.** Coins, land, and save-count assertions in joust, attackpalace, ambushnoble, and
-  attackarmy fail after the stub fix. Triage each: fixture or code.
+- [x] **Combat test stubs.** `resource_stub()` in `tests/helpers.py` builds the `getresource` result from `RESOURCES`
+  (commit `8b63549`). The `pluralize` TypeErrors are gone.
+- [x] **Joust nobles save.** A joust won by nobles returned before saving, so the noble swap was lost. Both players
+  are now saved before the early return (commit `0ab7e1e`).
+- [x] **Joust coins through the bank.** Two stale tests asserted direct `player.coins` arithmetic. They are replaced
+  by `test_combat_joust_bank.py`, which pins the `BankService` contract (commit `dc13843`).
+- [ ] **Dragon returns `None` on the damage path.** `dragon.main` ends with saves and no `return True`, so the five
+  dragon damage tests and `test_calls_adjust_and_save` see `None`. Decide the return value before changing it.
+- [ ] **Joust self-joust contract.** `test_self_joust_decline_aborts` expects a decline to abort with no save. The
+  code pays the land penalty only on "yes" and otherwise runs a normal joust. Game-design call: which is intended?
+- [ ] **Ambushnoble, attackpalace, attackarmy** (7 failures). Not yet triaged: guard and soldier-count assertions
+  after the stub fix.
 - [ ] **`test_bed_flags`** (20 failures) and the collection errors (`BedBankClient`, `generatename`,
   `MemberServiceHandler`, `PlayerServiceHandler`) are not yet triaged. `generatename` was also deleted by `22b7271`;
   decide whether to restore it.
