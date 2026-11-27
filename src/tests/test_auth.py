@@ -31,26 +31,39 @@ def _clean_member_cache():
 def test_success_sets_the_member_for_the_run_and_returns_it():
     from bbsengine6.member import lib as member_lib
 
-    with patch("empyre.auth._bed_authenticate", return_value=("alice", "tok")) as bed:
+    with patch("empyre.auth._bed_authenticate", return_value=("ok", "tok", "alice")) as bed:
         moniker = auth.authenticate(_args())
     assert moniker == "alice"
     assert member_lib.getcurrentmoniker(object()) == "alice"
     bed.assert_called_once()
 
 
-def test_a_refusal_returns_none_and_sets_no_member():
+def test_a_refusal_prints_the_bed_status_code_and_returns_none():
     from bbsengine6.member import lib as member_lib
 
-    with patch("empyre.auth._bed_authenticate", return_value=("", "")):
-        assert auth.authenticate(_args()) is None
-    assert not hasattr(member_lib._threadlocal, "moniker")
-
-
-def test_bed_unreachable_prints_bed_unavailable_and_returns_none():
-    with patch("empyre.auth._bed_authenticate", side_effect=ConnectionError("refused")), \
+    with patch("empyre.auth._bed_authenticate", return_value=("bad_credentials", "", "alice")), \
             patch("empyre.auth.io.echo") as echo:
         assert auth.authenticate(_args()) is None
-    assert any("bed_unavailable" in c.args[0] for c in echo.call_args_list)
+    assert not hasattr(member_lib._threadlocal, "moniker")
+    assert any("sign-in refused" in c.args[0] and "bad_credentials" in c.args[0] for c in echo.call_args_list)
+
+
+def test_a_refusal_with_a_different_code_names_that_code():
+    with patch("empyre.auth._bed_authenticate", return_value=("database_error", "", "alice")), \
+            patch("empyre.auth.io.echo") as echo:
+        assert auth.authenticate(_args()) is None
+    assert any("database_error" in c.args[0] for c in echo.call_args_list)
+
+
+def test_bed_unreachable_prints_bed_unavailable_not_sign_in_refused():
+    from bed.client.exceptions import BedUnavailable
+
+    with patch("empyre.auth._bed_authenticate", side_effect=BedUnavailable("refused")), \
+            patch("empyre.auth.io.echo") as echo:
+        assert auth.authenticate(_args()) is None
+    messages = [c.args[0] for c in echo.call_args_list]
+    assert any("bed unavailable" in m for m in messages)
+    assert not any("sign-in refused" in m for m in messages)
 
 
 def test_bed_arguments_come_from_empyre_bed_flags():

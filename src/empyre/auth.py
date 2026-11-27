@@ -24,11 +24,11 @@ def _bed_auth_args(args: argparse.Namespace) -> argparse.Namespace:
     )
 
 
-def _bed_authenticate(bed_args: argparse.Namespace) -> tuple[str, str]:
-    """bed's shared prompt and login. Returns (moniker, token); token is "" on refusal."""
+def _bed_authenticate(bed_args: argparse.Namespace) -> tuple[str, str, str]:
+    """bed's shared prompt and login. Returns (status, token, moniker): status is "ok" or bed's refusal code."""
     import bed.tools.authenticate as bed_authenticate
 
-    return bed_authenticate.authenticate(
+    return bed_authenticate.authenticate_status(
         directory=bed_authenticate.token_directory(bed_args),
         title="empyre auth",
         store_token=True,
@@ -36,14 +36,21 @@ def _bed_authenticate(bed_args: argparse.Namespace) -> tuple[str, str]:
 
 
 def authenticate(args: argparse.Namespace) -> str | None:
-    """Sign the member in and set it for the run. Returns the moniker, or None (refused, or bed unreachable)."""
+    """Sign the member in and set it for the run. Returns the moniker, or None.
+
+    None is returned in two cases, and each prints its own message: bed refused the sign-in (the bed status code is
+    shown), or bed could not be reached (bed_unavailable). Either way the game does not start.
+    """
+    from bed.client.exceptions import BedUnavailable
+
     bed_args = _bed_auth_args(args)
     try:
-        moniker, token = _bed_authenticate(bed_args)
-    except (ConnectionError, TimeoutError, OSError) as exc:
-        io.echo(f"empyre: bed_unavailable: {exc}", level="error")
+        status, token, moniker = _bed_authenticate(bed_args)
+    except BedUnavailable as exc:
+        io.echo(f"empyre: bed unavailable: {exc}", level="error")
         return None
-    if not token or not moniker:
+    if status != "ok" or not token or not moniker:
+        io.echo(f"empyre: sign-in refused ({status})", level="error")
         return None
     member_lib.set_current_moniker(moniker)
     return moniker
