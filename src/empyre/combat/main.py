@@ -1,4 +1,5 @@
 from bbsengine6 import io, util
+from bbsengine6.menu_next import MenuOption, read_menu
 
 from . import lib
 
@@ -25,6 +26,36 @@ MENU = (
     {"hotkey": "4", "label": "Send Diplomat", "callback": "senddiplomat"},
     {"hotkey": "5", "label": "Joust", "callback": "joust"},
 )
+
+
+def combat_menu_options(run, quit_action=None, help_action=None):
+    """The combat menu as menu_next options. ``run(callback, label)`` runs an attack.
+
+    Q is the exit and is protected: 6 is an alias of Q (Cease Fighting). ? is help, not an option.
+    """
+    options = []
+    for m in MENU:
+        options.append(
+            MenuOption(
+                letter=m["hotkey"],
+                label=m["label"],
+                module_path=m["callback"],
+                action=(lambda _state, mm=m: run(mm["callback"], mm["label"])),
+            )
+        )
+    options.append(
+        MenuOption(
+            letter="Q",
+            label="Cease Fighting",
+            aliases=("6",),
+            action=quit_action or (lambda _state: None),
+        )
+    )
+    if help_action is not None:
+        options.append(
+            MenuOption(letter="?", label="Help", action=help_action)
+        )
+    return options
 
 
 def main(args, **kwargs):
@@ -79,32 +110,32 @@ def main(args, **kwargs):
         libempyre.setbottombar(args, "combat", player=player)
 
         # @see empire6/mdl.emp.delx3.txt#L91
-        ch = io.inputchar(
-            "{var:promptcolor}Combat Command {var:optioncolor}[1-6,?,Q]{var:promptcolor}: {var:inputcolor}",
-            "123456Q?",
-            "Q",
-            help=combathelp,
-            **kwargs,
-        )
-        i = ord(ch) - ord("1")
-        if ch in ("1", "2", "3", "4", "5"):
-            io.echo(f"{{var:inputcolor}}{MENU[i]['label']}")
-            if (
-                lib.runmodule(
-                    args, MENU[i]["callback"], otherplayer=otherplayer, **kwargs
-                )
-                is False
-            ):
+        prompt = "{var:promptcolor}Combat Command {var:optioncolor}[1-6,?,Q]{var:promptcolor}: {var:inputcolor}"
+
+        def run(callback, label):
+            io.echo(f"{{var:inputcolor}}{label}")
+            if lib.runmodule(args, callback, otherplayer=otherplayer, **kwargs) is False:
                 io.echo("attack failed (module error)", level="error")
-                continue
-        elif ch == "?" or ch == "KEY_HELP":
-            io.echo("{var:inputcolor}Help")
-            combathelp()
-        elif ch == "Q" or ch == "6":
+
+        def cease(_state=None):
+            nonlocal done
             io.echo("{var:inputcolor}Cease Fighting")
             done = True
-        else:
-            io.echo(f"{{var:inputcolor}}{ch}{{cyan}} -- Not Yet Implemented")
+
+        def showhelp(_state=None):
+            io.echo("{var:inputcolor}Help")
+            combathelp()
+
+        read_menu(
+            prompt,
+            combat_menu_options(run, quit_action=cease, help_action=showhelp),
+            state=player,
+            mode="key",
+            default="Q",
+            help=combathelp,
+            reader=io.inputchar,
+            protected=("Q",),
+        )
         io.echo("{/all}")
         otherplayer.adjust()
         otherplayer.save()
