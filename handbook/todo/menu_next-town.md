@@ -1,4 +1,4 @@
-# Town menu -> menu_next (converted in 0675a3d; follow-up pending)
+# Town menu -> menu_next (converted; X is the exit and E is Train Serfs, done)
 
 > Rule: `X` is the exit and `Q` is its alias. No other option uses either key. Until `menu_next` always protects both (a bbsengine6 change, deferred), this is kept by convention in empyre.
 

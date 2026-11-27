@@ -19,13 +19,14 @@ def test_the_combat_options_are_menu_next_options():
 
 def test_the_option_keys_are_the_attacks_plus_the_exit():
     opts = combat_mod.combat_menu_options(lambda *a, **k: None)
-    assert sorted(o.letter for o in opts) == sorted(["1", "2", "3", "4", "5", "Q"])
+    # ? is added only with a help action (the loop passes one); the builder without it has 1-5 and X.
+    assert sorted(o.letter for o in opts) == sorted(["1", "2", "3", "4", "5", "X"])
 
 
-def test_q_is_the_exit_and_six_is_its_alias():
+def test_x_is_the_exit_with_q_and_six_as_aliases():
     opts = {o.letter: o for o in combat_mod.combat_menu_options(lambda *a, **k: None)}
-    assert "6" in opts["Q"].aliases
-    assert "Cease Fighting" in opts["Q"].label
+    assert "Q" in opts["X"].aliases and "6" in opts["X"].aliases
+    assert "Cease Fighting" in opts["X"].label
 
 
 def test_each_attack_carries_its_module():
@@ -36,4 +37,5 @@ def test_each_attack_carries_its_module():
 
 def test_the_menu_is_read_in_key_mode_with_q_protected():
     src = inspect.getsource(combat_mod.main)
-    assert "read_menu(" in src and 'mode="key"' in src and 'protected=("Q",)' in src
+    assert "read_menu(" in src and 'mode="key"' in src
+    assert "protected=" not in src

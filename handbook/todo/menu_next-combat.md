@@ -1,4 +1,4 @@
-# Combat menu -> menu_next (converted in e8e90fe; follow-up pending)
+# Combat menu -> menu_next (converted; X is the exit, done)
 
 > Rule: `X` is the exit and `Q` is its alias. No other option uses either key. Until `menu_next` always protects both (a bbsengine6 change, deferred), this is kept by convention in empyre.
 

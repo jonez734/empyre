@@ -31,7 +31,7 @@ MENU = (
 def combat_menu_options(run, quit_action=None, help_action=None):
     """The combat menu as menu_next options. ``run(callback, label)`` runs an attack.
 
-    Q is the exit and is protected: 6 is an alias of Q (Cease Fighting). ? is help, not an option.
+    X is the exit, with Q and 6 as its aliases (Cease Fighting). ? is help, not an option.
     """
     options = []
     for m in MENU:
@@ -45,9 +45,9 @@ def combat_menu_options(run, quit_action=None, help_action=None):
         )
     options.append(
         MenuOption(
-            letter="Q",
+            letter="X",
             label="Cease Fighting",
-            aliases=("6",),
+            aliases=("Q", "6"),
             action=quit_action or (lambda _state: None),
         )
     )
@@ -110,7 +110,7 @@ def main(args, **kwargs):
         libempyre.setbottombar(args, "combat", player=player)
 
         # @see empire6/mdl.emp.delx3.txt#L91
-        prompt = "{var:promptcolor}Combat Command {var:optioncolor}[1-6,?,Q]{var:promptcolor}: {var:inputcolor}"
+        prompt = "{var:promptcolor}Combat Command {var:optioncolor}[1-6,?,X]{var:promptcolor}: {var:inputcolor}"
 
         def run(callback, label):
             io.echo(f"{{var:inputcolor}}{label}")
@@ -131,10 +131,9 @@ def main(args, **kwargs):
             combat_menu_options(run, quit_action=cease, help_action=showhelp),
             state=player,
             mode="key",
-            default="Q",
+            default="X",
             help=combathelp,
             reader=io.inputchar,
-            protected=("Q",),
         )
         io.echo("{/all}")
         otherplayer.adjust()
