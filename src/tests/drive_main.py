@@ -27,7 +27,9 @@ def fake_pool(args, dbname=None):
 args = argparse.Namespace(debug=False, verbose=False, databasename="zoid6test",
                           databasehost="127.0.0.1", databaseport=5432)
 
-with patch.object(empyre_main.database, "context_pool", fake_pool), \
+import empyre.startup.main as startup_main
+with patch.object(startup_main, "verify", return_value=True), \
+     patch.object(empyre_main.database, "context_pool", fake_pool), \
      patch.object(empyre_main.session, "start", return_value=True), \
      patch.object(empyre_main.member, "getcurrentmoniker", return_value="tester"), \
      patch.object(empyre_main.libplayer, "select", return_value=player), \

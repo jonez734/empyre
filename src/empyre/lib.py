@@ -594,6 +594,22 @@ def buildargs(args: argparse.Namespace | None = None, **kwargs: dict) -> argpars
     parser = argparse.ArgumentParser("empyre")
     parser.add_argument("--verbose", action="store_true", dest="verbose")
     parser.add_argument("--debug", action="store_true", dest="debug")
+    parser.add_argument(
+        "--install",
+        action="store_true",
+        default=False,
+        help=(
+            "Run empyre's database setup, then exit. Requires a superuser connection. "
+            "Run once per install as a superuser; the objects end up owned by zoid6. "
+            "The game does not run this."
+        ),
+    )
+    parser.add_argument(
+        "--startup",
+        action="store_true",
+        default=False,
+        help="Check empyre's database objects are installed and correct, then exit (0 ok, 1 failed).",
+    )
 
     # Bed connection flags (defaults match bed's own bedping, so a local bed daemon needs no flags).
     parser.add_argument("--bed-host", default="localhost", dest="bed_host", help="bed host (default: localhost)")

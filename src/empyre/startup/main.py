@@ -1,0 +1,122 @@
+"""empyre's database objects: the install (superuser, run once) and the read-only verify (run on every start).
+
+install_objects() imports the classes and moves them to zoid6, stopping at the first failure, as casino does.
+verify() changes nothing: it names every missing item and returns True only when none is missing.
+"""
+
+from bbsengine6 import database, io
+
+from . import checkempyre
+
+SCHEMA = "empyre"
+OWNER = "zoid6"
+
+# (class, sql file). Order matters: the views depend on the base tables.
+CLASSES = (
+    ("empyre.__player", "player.sql"),
+    ("empyre.__island", "island.sql"),
+    ("empyre.__ship", "ship.sql"),
+    ("empyre.__colony", "colony.sql"),
+    ("empyre.__newsentry", "newsentry.sql"),
+    ("empyre.player", None),
+    ("empyre.island", None),
+    ("empyre.colony", None),
+    ("empyre.newsentry", None),
+    ("empyre.ship", "shipview.sql"),
+)
+# Every class verify() requires. The views and base tables both count.
+REQUIRED = tuple(c for c, _ in CLASSES)
+GRANTS = (
+    ("usage", "web"), ("usage", "term"), ("usage", "sysop"),
+)
+
+
+def init(args, **kwargs):
+    io.register_emojis(
+        {
+            "dragon": "\U0001f409",  # 🐉
+            "tree": "\U0001f333",  # 🌳
+            "wood": "\U0001fab5",  # 🪵
+            "cityscape": "\U0001f3d9",  # 🏙
+            "desert": "\U0001f3dc",  # 🏜
+            "farmer": "\U0001f9d1",  # 👤
+        }
+    )
+    return True
+
+
+def access(args, op, **kwargs):
+    return True
+
+
+def buildargs(args, **kwargs):
+    return None
+
+
+def _import_class(args, conn, cls: str, sqlfile) -> bool:
+    """Create ``cls`` from its sql file if it is absent. An existing class is left as it is."""
+    if database.classexists(args, cls, conn=conn):
+        return True
+    if sqlfile is None:
+        # Views come from the file that defines them, so a view without its own file is a packaging error.
+        io.echo(f"class {cls}: no sql file", level="error")
+        return False
+    return database.importsql(args, sqlfile, conn=conn, package="empyre.sql") is not False
+
+
+def _move_to_owner(conn) -> bool:
+    """Reassign every empyre table, view and sequence to zoid6, so the service owns what the install created."""
+    with conn.cursor() as cur:
+        cur.execute(
+            "select c.relname, c.relkind from pg_class c join pg_namespace n on n.oid = c.relnamespace "
+            "where n.nspname = %s and c.relkind in ('r','v','S','p','m')",
+            (SCHEMA,),
+        )
+        rels = cur.fetchall()
+        for name, kind in rels:
+            kw = {"r": "TABLE", "p": "TABLE", "v": "VIEW", "m": "MATERIALIZED VIEW", "S": "SEQUENCE"}[kind]
+            cur.execute(f"ALTER {kw} {SCHEMA}.{name} OWNER TO {OWNER}")
+    return True
+
+
+def _grant_roles(args, conn) -> bool:
+    for priv, role in GRANTS:
+        if database.manage_schema_priv(args, "grant", priv, SCHEMA, role, conn=conn) is False:
+            return False
+    return database.manage_schema_priv(args, "grant", "create", SCHEMA, "sysop", conn=conn) is not False
+
+
+def install_objects(args, **kwargs) -> bool:
+    """Import every class, then move the objects to zoid6. Stops at the first failing class."""
+    conn = kwargs.get("conn")
+    for cls, sqlfile in CLASSES:
+        io.echo(f"{{var:labelcolor}}class {{var:valuecolor}}{cls}{{var:labelcolor}}: ", end="")
+        if _import_class(args, conn, cls, sqlfile) is False:
+            io.echo("fail", level="error")
+            return False
+        io.echo("ok", level="ok")
+    if _move_to_owner(conn) is False:
+        return False
+    return _grant_roles(args, conn)
+
+
+def _missing_items(args, conn) -> list:
+    """Each item that is not as required. Empty when the install is complete. Changes nothing."""
+    missing = []
+    if database.schemaexists(args, SCHEMA, conn=conn) is False:
+        return [f"schema {SCHEMA} is missing"]
+    if checkempyre._schema_owner(conn) != OWNER:
+        missing.append(f"schema {SCHEMA} is not owned by {OWNER}")
+    for cls in REQUIRED:
+        if database.classexists(args, cls, conn=conn) is False:
+            missing.append(f"class {cls} is missing")
+    return missing
+
+
+def verify(args, **kwargs) -> bool:
+    """Read-only check. Prints each missing item and returns True only when none is missing."""
+    conn = kwargs.get("conn")
+    missing = _missing_items(args, conn)
+    for item in missing:
+        io.echo(f"missing: {item}", level="error")
+    return not missing

@@ -1,9 +1,88 @@
 import time
 import locale
 
-from bbsengine6 import bottombar, io
+from bbsengine6 import bottombar, database, io
+from bbsengine6.backend import checksuperuser
 
 from . import lib as libempyre
+
+
+def _connect_for_gate(args):
+    """A connection for the superuser gate. Opens the pool and connection that the install runs on."""
+    pool = database.getpool(args, dbname=args.databasename)
+    return database.connect(args, pool=pool)
+
+
+def run_install(args) -> int:
+    """``empyre --install``: refuse unless the connecting role is a superuser, before any DDL.
+
+    The gate is bbsengine6's checksuperuser (the role the connection runs as must have rolsuper). A refusal
+    returns 1 and runs none of the install steps.
+    """
+    from .startup import checkempyre
+    from .startup import main as startup_main
+
+    with _connect_for_gate(args) as conn:
+        if checksuperuser.main(args, conn=conn) is not True:
+            io.echo(
+                "{level.error}empyre --install: connecting role is not a superuser",
+                level="error",
+            )
+            return 1
+
+    if checkempyre.main(args) is not True:
+        io.echo("{level.error}empyre --install failed", level="error")
+        return 1
+    if startup_main.install_objects(args) is not True:
+        io.echo("{level.error}empyre --install failed", level="error")
+        return 1
+    if startup_main.verify(args) is not True:
+        io.echo("{level.error}empyre --install failed: objects are not all present", level="error")
+        return 1
+    io.echo("{level.ok}empyre --install complete", level="ok")
+    return 0
+
+
+def run_startup_check(args) -> int:
+    """``empyre --startup``: the read-only verify. 0 when every object is installed, 1 otherwise."""
+    from .startup import main as startup_main
+
+    with _connect_for_gate(args) as conn:
+        return 0 if startup_main.verify(args, conn=conn) is True else 1
+
+
+def main_exit_code(args) -> int:
+    """A normal run verifies the install first. A failed verify aborts with 1; the game does not start."""
+    from .startup import main as startup_main
+
+    with _connect_for_gate(args) as conn:
+        if startup_main.verify(args, conn=conn) is not True:
+            io.echo(
+                "{level.error}empyre: not installed or incomplete; run 'empyre --install' as a superuser",
+                level="error",
+            )
+            return 1
+    return run_game(args)
+
+
+def run_game(args) -> int:
+    """Run the main menu. Returns the exit code."""
+    locale.setlocale(locale.LC_ALL, "")
+    time.tzset()
+    try:
+        subkwargs = {}
+        if args._subparser is not None:
+            for key in ("roll", "choice"):
+                val = getattr(args, key, None)
+                if val is not None:
+                    subkwargs[key] = val
+        return 0 if libempyre.runmodule(args, "main", **subkwargs) is not False else 1
+    except KeyboardInterrupt:
+        io.echo("{/all}*INTR*")
+        return 0
+    except EOFError:
+        io.echo("{/all}*EOF*")
+        return 0
 
 
 def main():
@@ -16,23 +95,16 @@ def main():
     bottombar.init()
     libempyre.init(args)
 
-    locale.setlocale(locale.LC_ALL, "")
-    time.tzset()
-
     try:
-        subkwargs = {}
-        if args._subparser is not None:
-            for key in ("roll", "choice"):
-                val = getattr(args, key, None)
-                if val is not None:
-                    subkwargs[key] = val
-        libempyre.runmodule(args, "main", **subkwargs)
-    except KeyboardInterrupt:
-        io.echo("{/all}*INTR*")
-    except EOFError:
-        io.echo("{/all}*EOF*")
+        if args.install:
+            code = run_install(args)
+        elif args.startup:
+            code = run_startup_check(args)
+        else:
+            code = main_exit_code(args)
     finally:
         bottombar.shutdown()
+    raise SystemExit(code)
 
 
 if __name__ == "__main__":

@@ -5,6 +5,16 @@
 Primary plan: `bbsengine6/handbook/todo/bank-promotions-and-vip.md`. Empyre's `EXCHANGE_RATIO = (2, 1)` is a placeholder
 and is not decided by that plan. Changing it is a separate, reviewed step.
 
+## Install and startup (split)
+
+- `empyre --install` (superuser only; refuses before any DDL via `checksuperuser`). Runs the owner gate
+  (schema `empyre` created or reassigned to `zoid6`), imports the classes, moves objects to `zoid6`, grants roles,
+  then verifies. Aborts at the first failing step.
+- `empyre --startup`: read-only verify. Exit 0 when installed, 1 otherwise.
+- A normal `empyre` run verifies first and exits 1 when the install is incomplete; the game does not install.
+- Install as a superuser, for example: `empyre --install --databasename zoid6` (as `jam`). Test install:
+  `--databasename zoid6test`.
+
 ## Menus on menu_next
 
 - [x] **Main menu.** Reads its keys through `read_menu(mode="key")`, with `X` as the exit and `Q` as its alias
