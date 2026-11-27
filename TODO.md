@@ -14,6 +14,9 @@ and is not decided by that plan. Changing it is a separate, reviewed step.
   `protected=("Q",)`. Plan: `handbook/todo/menu_next-town.md`.
 - [x] **Combat menu.** Converted (`e8e90fe`). Transcripts byte-identical. "Not Yet Implemented" removed (owner decision).
   Follow-up: drop `protected=("Q",)`, `Q` and `6` as aliases of `X`. Plan: `handbook/todo/menu_next-combat.md`.
+- [x] **Maintenance exit.** `X` is the exit, `Q` its alias, exchange rate on `C` (commit `9346575`). Ten pty tests.
+  Found, not fixed: sysop "Your Stats" calls `libempyre.inputplayername`, which lives in `player.py`
+  (`handbook/todo/menu_next-maint.md`).
 - [ ] **Remaining key menus.** Rule: `X` is the exit, `Q` is its alias, and no other option uses either. Until
   `menu_next` protects both (a bbsengine6 change, deferred), this holds by convention in empyre. Plans in
   `handbook/todo/`: maint (exchange rate `X` -> `C`), island, ship, quests, colony (`X` also exits), dock, juicebar,
