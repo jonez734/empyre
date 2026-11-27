@@ -1,29 +1,26 @@
 # Quests menu -> menu_next (not started)
 
-Source: `src/empyre/quests/main.py`, the `io.inputchar` loop in `main()`.
+> Rule: `X` is the exit and `Q` is its alias. No other option uses either key. Until `menu_next` always protects both (a bbsengine6 change, deferred), this is kept by convention in empyre.
+
+Source: `src/empyre/quests/main.py`.
 
 ## Today
 
-- Keys: built at run time. `options` is derived from `runnablequests` (digits `1..n`), then `?Q` is added.
-  Default `Q`. `Q` quits, `?` shows help.
-- The chosen key indexes `runnablequests[ord(ch) - ord("1")]`, so the menu depends on what is runnable.
-- The option set changes with the player, so it must be rebuilt on every pass.
+- Keys built at run time from `runnablequests` (digits `1..n`), plus `?` and `Q`. Default `Q`. `Q` exits.
 
-## Plan notes
+## Plan
 
-- Build `MenuOption`s from `runnablequests` on each pass, so the offered keys match what can run.
-- `?` is help, which key mode does not use as a key: keep it as the `help=` callable, not an option.
-- `Q` is the exit, so the protected pair needs `protected=("Q",)` or an alias arrangement. Confirm first.
-- Numbers map by position. Keep the mapping explicit when converting, so a reordered quest list
-  cannot silently change which quest a digit starts.
+- Exit is `X`, with `Q` as its alias.
+- `?` is a help option, as in combat.
+- Build the offered options from `runnablequests` on each pass, so the keys match what can run.
+- Keep the digit-to-quest mapping explicit, so a reordered list cannot silently change which quest a digit starts.
 
 ## Steps
 
-1. Transcripts for each runnable-quest count (0, 1, several) before conversion.
-2. Characterisation pty tests; failing tests for the dynamic option list.
-3. Convert, compare transcripts, full suite, commit.
+1. Transcripts for 0, 1, and several runnable quests before conversion.
+2. Characterisation tests; failing tests for the dynamic option list.
+3. Convert; compare transcripts; explain differences; full suite; commit; pointer bump.
 
 ## Open
 
-- [ ] Confirm the exit key (`Q`) and how `?` is handled.
 - [ ] Decide the behaviour when no quest is runnable.

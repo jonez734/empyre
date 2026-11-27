@@ -1,32 +1,27 @@
 # Maintenance menu -> menu_next (not started)
 
+> Rule: `X` is the exit and `Q` is its alias. No other option uses either key. Until `menu_next` always protects both (a bbsengine6 change, deferred), this is kept by convention in empyre.
+
 Source: `src/empyre/maint/main.py`, the `io.inputchar` loop in `main()`.
 
 ## Today
 
-- Keys offered: `X E L R S Y Q`. Default empty. `Q` quits; `X` is also a key in the set.
-- Help: `mainthelp()`, which prints the key list.
-- Also reads `player` and `sysop` (`member.checkflag`) before the loop.
+- Keys: `X E L R S Y Q`, plus `D` and `P` in the handlers. Default empty. `Q` quits.
+- `X` is "bbs credit / empyre coin exchange rate". Its handler only prints "not implemented", so it does nothing.
 
-## Conflict to decide first
+## Decision (made)
 
-Key mode protects `X` as the exit and makes `Q` its alias. Maintenance uses `X` as an ordinary key
-and `Q` as the exit. Either:
-1. Pass `protected=("Q",)` and keep `X` as a normal option, as the town menu plans to do; or
-2. Move the `X` option to another letter.
+- Exchange rate moves from `X` to `C` (decided: C for credit).
+- `X` becomes the exit, with `Q` as its alias.
 
-Option 1 matches the town decision, so it is the likely answer. Confirm before converting.
+## Steps
 
-## Steps (same method as the main menu, `d5f76f9`)
-
-1. Record "before" transcripts for every key with `captures/record_keys.py` (empyre `captures/`, git-ignored).
-2. Characterisation pty tests for the seven-plus keys, passing on the current code.
-3. Failing tests for the `MenuOption` shape and `protected=`.
-4. Convert; the rows come from the same table as the options.
-5. Compare the "after" transcripts byte for byte; explain any difference.
-6. Full suite; commit.
+1. Transcripts for every key before conversion.
+2. Characterisation tests on the current code.
+3. Move the exchange rate to `C`; make `X` the exit with `Q` as alias; tests for `C` (prints the rate message) and `X`/`Q` (exit).
+4. Convert the loop to `read_menu(mode="key")`, rows from the same table as the options.
+5. Compare transcripts; explain differences; full suite; commit; pointer bump.
 
 ## Open
 
-- [ ] Decide the `X`/`Q` exit conflict (above).
-- [ ] Check `D` and the other branches still dispatch after conversion.
+- [ ] Check `D`, `E`, `L`, `P`, `R`, `S`, `Y` still dispatch after conversion.

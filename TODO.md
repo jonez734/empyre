@@ -10,13 +10,14 @@ and is not decided by that plan. Changing it is a separate, reviewed step.
 - [x] **Main menu.** Reads its keys through `read_menu(mode="key")`, with `X` as the exit and `Q` as its alias
   (commit `d5f76f9`). Recorded transcripts for every key are byte-identical before and after. Seven pty
   characterisation tests (`92e19e2`) and the option-shape tests pass. Consumer note in bbsengine6 (`eceb742`).
-- [x] **Town menu.** Converted (`0675a3d`). `Q` stays the exit (`protected=("Q",)`), so `X` keeps "Train Serfs".
-  Transcripts byte-identical; plan in `handbook/todo/menu_next-town.md`.
-- [x] **Combat menu.** Converted (`e8e90fe`). Transcripts byte-identical. The "Not Yet Implemented" message is removed
-  (owner decision); unmatched keys ring the bell.
-- [ ] **Remaining plain key menus.** One todo file each in `handbook/todo/`: `menu_next-maint.md`,
-  `menu_next-quests.md`, `menu_next-island.md`, `menu_next-ship.md`, `menu_next-colony.md`. Each has an exit-key
-  conflict to decide before conversion.
+- [x] **Town menu.** Converted (`0675a3d`). Transcripts byte-identical. Follow-up: Train Serfs `X` -> `E`, and drop
+  `protected=("Q",)`. Plan: `handbook/todo/menu_next-town.md`.
+- [x] **Combat menu.** Converted (`e8e90fe`). Transcripts byte-identical. "Not Yet Implemented" removed (owner decision).
+  Follow-up: drop `protected=("Q",)`, `Q` and `6` as aliases of `X`. Plan: `handbook/todo/menu_next-combat.md`.
+- [ ] **Remaining key menus.** Rule: `X` is the exit, `Q` is its alias, and no other option uses either. Until
+  `menu_next` protects both (a bbsengine6 change, deferred), this holds by convention in empyre. Plans in
+  `handbook/todo/`: maint (exchange rate `X` -> `C`), island, ship, quests, colony (`X` also exits), dock, juicebar,
+  market, investments (both reserve `X` against an item whose initial is `X`), shipyard.
 
 ## Thin-Client / BED Conversion Plan
 

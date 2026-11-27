@@ -1,33 +1,22 @@
-# Town menu -> menu_next (converted, 0675a3d)
+# Town menu -> menu_next (converted in 0675a3d; follow-up pending)
 
-Source: `src/empyre/town/main.py`, the `io.inputchoice` loop in `main()`.
+> Rule: `X` is the exit and `Q` is its alias. No other option uses either key. Until `menu_next` always protects both (a bbsengine6 change, deferred), this is kept by convention in empyre.
+
+Source: `src/empyre/town/main.py`.
 
 ## Today
 
-- Options: `C L P R T X Y`, each dispatched to a module (or `playerstatus.main` for `Y`), plus `Q`
-  to return. `J`, `S`, `U`, `W` are commented out.
-- The exit is `Q`, and `X` is "Train Serfs to Soldiers", a real option.
-- Each row is drawn by `townhelp()` from the same table the loop uses; `menu()` prints the `Q` row.
-- Each option is dispatched with `func(args, **kwargs)` or `lib.runmodule(...)`, and only offered when
-  `lib.checkmodule` passes.
+- Converted in `0675a3d`. Keys: `C L P R T X Y`, exit `Q`. Read with `read_menu(mode="key")` and `protected=("Q",)`.
+- `X` is "Train Serfs to Soldiers". That breaks the rule: `X` must be the exit.
+- Transcripts for every key are byte-identical before and after `0675a3d`.
 
-## Decision (made)
+## Follow-up
 
-Key mode protects `X` as the exit, which would take `X` from "Train Serfs". So the town menu passes
-`protected=("Q",)`, keeping `Q` as the exit and `X` as a normal option. No hotkey changes for players.
+1. Move Train Serfs from `X` to `E` (decided: E for enlist). Update `TOWN_MENU`, the `--choice` help text, and the tests.
+2. Drop `protected=("Q",)`. The menu uses the default, with `X` as the exit and `Q` as its alias, as the main menu does.
+3. Re-record the transcripts. They will differ in the prompt (`town [(X)CLPRTEY]`-style) and the key rows. Explain each difference; do not claim byte-identical.
+4. Full empyre suite, then commit, then the meta-repo pointer bump.
 
-## Steps (same method as the main menu, `d5f76f9`)
+## Open
 
-1. Transcripts for every key (`C L P R T X Y`, `Q`, an unknown key) before conversion, via the
-   `record_keys.py` method, adapted for the town driver.
-2. Characterisation pty tests, passing on the current code.
-3. Failing tests for the `MenuOption` shape, with `protected=("Q",)`.
-4. Convert; the rows come from the same table as the options; each module is gated by `checkmodule`.
-5. Compare transcripts byte for byte; explain any difference.
-6. Full suite; commit.
-
-## Done
-
-- Converted in `0675a3d`. Transcripts for every key are byte-identical before and after.
-- The prompt keeps its old markup (`town [(Q)CLPRTXY]: `), so it matches `io.inputchoice` exactly.
-- Pty driver: `src/tests/drive_town.py`; nine characterisation tests and five option-shape tests.
+- [ ] Follow-up steps 1-4 above.

@@ -1,27 +1,20 @@
 # Island menu -> menu_next (not started)
 
-Source: `src/empyre/island/main.py`, the `io.inputchar` loop in `main()`.
+> Rule: `X` is the exit and `Q` is its alias. No other option uses either key. Until `menu_next` always protects both (a bbsengine6 change, deferred), this is kept by convention in empyre.
+
+Source: `src/empyre/island/main.py`.
 
 ## Today
 
-- Offered keys: `S Q`, but the default is `XQ`. `X` is used as a default and as an exit
-  (`if ch == "Q" or ch == "X"`), yet `X` is not in the offered set.
-- Help: `help()`, which prints `[S]et sail to mainland`.
-- The loop exits on `Q` or `X` and returns `True`.
+- Offered keys `S Q`, default `XQ`. The loop exits on `Q` or `X`, but `X` is not in the offered set, so the prompt and the exits disagree.
 
-## Conflict to decide first
+## Plan
 
-The offered keys and the accepted exit keys disagree: `X` exits, but is not offered. Key mode would
-offer exactly the options given, so the conversion makes `X` the exit, with `Q` as an alias. That
-changes the prompt from `[SQ]` to `[SX]`. Decide which is the exit before converting.
+- Exit is `X`, with `Q` as its alias. The prompt shows `X` as the exit key.
+- `S` (set sail to mainland) is the only other option.
 
 ## Steps
 
-1. Transcripts for `S`, `Q`, `X`, and an unknown key, before conversion.
-2. Characterisation pty tests, passing on the current code.
-3. Failing tests for the option shape.
-4. Convert, compare transcripts, full suite, commit.
-
-## Open
-
-- [ ] Decide the exit key and whether `X` should appear in the prompt.
+1. Transcripts for `S`, `X`, `Q`, and an unknown key before conversion.
+2. Characterisation tests; failing tests for the option shape.
+3. Convert; compare transcripts; explain the prompt change; full suite; commit; pointer bump.
