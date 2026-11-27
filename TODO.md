@@ -7,6 +7,11 @@ and is not decided by that plan. Changing it is a separate, reviewed step.
 
 ## Install and startup (split)
 
+- [x] Installed on live `zoid6` as `jam`: `empyre --install` passes; `empyre --startup` exits 0 (read-only check).
+  Fixes on the way: helper lookup by schema and name (`b4ebb3a`); owner pass skips column-owned sequences and verify
+  checks relation owners (`9ed21d2`).
+
+
 - `empyre --install` (superuser only; refuses before any DDL via `checksuperuser`). Runs the owner gate
   (schema `empyre` created or reassigned to `zoid6`), imports the classes, moves objects to `zoid6`, grants roles,
   then verifies. Aborts at the first failing step.
