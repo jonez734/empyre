@@ -1,4 +1,4 @@
-# Town menu -> menu_next (not started)
+# Town menu -> menu_next (converted, 0675a3d)
 
 Source: `src/empyre/town/main.py`, the `io.inputchoice` loop in `main()`.
 
@@ -26,6 +26,8 @@ Key mode protects `X` as the exit, which would take `X` from "Train Serfs". So t
 5. Compare transcripts byte for byte; explain any difference.
 6. Full suite; commit.
 
-## Open
+## Done
 
-- [ ] Write the town pty driver (a stubbed player, as `drive_main.py` does for main).
+- Converted in `0675a3d`. Transcripts for every key are byte-identical before and after.
+- The prompt keeps its old markup (`town [(Q)CLPRTXY]: `), so it matches `io.inputchoice` exactly.
+- Pty driver: `src/tests/drive_town.py`; nine characterisation tests and five option-shape tests.
