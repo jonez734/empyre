@@ -35,12 +35,18 @@ def _schema_owner(conn) -> str | None:
 
 
 def _helper_owners(conn) -> dict:
+    """The owner of each SECURITY DEFINER helper, looked up by schema and name (no argument list needed)."""
     owners = {}
     with conn.cursor() as cur:
-        for name in HELPERS:
-            cur.execute("select pg_get_userbyid(proowner) from pg_proc where oid = %s::regprocedure", (name,))
+        for qualified in HELPERS:
+            schema, name = qualified.split(".", 1)
+            cur.execute(
+                "select pg_get_userbyid(p.proowner) from pg_proc p join pg_namespace n on n.oid = p.pronamespace "
+                "where n.nspname = %s and p.proname = %s",
+                (schema, name),
+            )
             row = cur.fetchone()
-            owners[name] = row[0] if row else None
+            owners[qualified] = row[0] if row else None
     return owners
 
 

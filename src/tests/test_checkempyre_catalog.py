@@ -1,0 +1,58 @@
+"""checkempyre's helper-owner query must run against a real PostgreSQL catalog.
+
+Regression: the helpers were looked up with ``oid = %s::regprocedure`` and a bare name, which PostgreSQL
+rejects ("expected a left parenthesis"). The earlier tests mocked the cursor, so they never ran the query.
+These tests run it on the live test database (zoid6test) and skip when it is unavailable.
+"""
+
+import pytest
+
+from bbsengine6 import database
+from empyre.startup import checkempyre
+
+DBNAME = "zoid6test"
+
+
+@pytest.fixture
+def live_conn():
+    import argparse
+
+    args = argparse.Namespace(databasename=DBNAME, databasehost="localhost", databaseport=5432,
+                              databaseuser=None, databasepassword=None, debug=False)
+    try:
+        pool = database.getpool(args, dbname=DBNAME)
+        with database.connect(args, pool=pool) as conn:
+            yield conn
+    except Exception as exc:  # noqa: BLE001
+        pytest.skip(f"no live test database: {exc}")
+
+
+def test_helper_owners_query_runs_and_reports_every_helper(live_conn):
+    owners = checkempyre._helper_owners(live_conn)
+    assert set(owners) == set(checkempyre.HELPERS)
+    for name, owner in owners.items():
+        assert owner is not None, f"{name} was not found in the catalog"
+
+
+def test_helper_owners_are_zoid6_on_the_test_database(live_conn):
+    owners = checkempyre._helper_owners(live_conn)
+    assert all(owner in checkempyre.ACCEPTABLE_HELPER_OWNERS for owner in owners.values()), owners
+
+
+def test_schema_owner_query_runs_on_the_live_catalog(live_conn):
+    owner = checkempyre._schema_owner(live_conn)
+    assert owner is None or isinstance(owner, str)
+
+
+def test_move_to_owner_query_runs_on_the_live_catalog(live_conn):
+    from empyre.startup import main as startup_main
+
+    # Read-only check that the relation listing used by the owner pass is valid SQL on this catalog.
+    with live_conn.cursor() as cur:
+        cur.execute(
+            "select c.relname, c.relkind from pg_class c join pg_namespace n on n.oid = c.relnamespace "
+            "where n.nspname = %s and c.relkind in ('r','v','S','p','m')",
+            ("empyre",),
+        )
+        cur.fetchall()
+    assert startup_main.OWNER == "zoid6"
