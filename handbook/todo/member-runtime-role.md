@@ -49,3 +49,14 @@ per-member database privileges are needed.
   permissions change to approve, not a routine step, so it was not applied.
 - Next: decide whether option 1 means granting the game tables to `member` (broad), or a narrower group that
   only provisioned game members join.
+
+## Applied on live zoid6 (2026-11)
+
+- `empyre_member` and `casino_member` exist, with the grants from `empyre_member_role.sql` and
+  `casino_member_role.sql`. Verified: each can write its own game tables, and neither can write the other's.
+- Member of each game role on live zoid6: `opencode` only (from the grant setup). `alice` is not provisioned:
+  no database role, no `engine.pgrole` row.
+- Next: add the game-role membership to provisioning (`ensure_login_role` path in the console), so a provisioned
+  member joins `empyre_member` / `casino_member`, then provision `alice` through the console.
+- Known, not changed: zoid6 has a glibc collation version mismatch (2.42 in the database, 2.44 on the OS). Needs
+  an index rebuild and REFRESH COLLATION VERSION; a data-structure change, so it needs approval.
