@@ -94,3 +94,29 @@ def test_a_normal_run_starts_the_game_when_verify_passes():
             patch("empyre.__main__.run_game", return_value=0) as game:
         assert em.main_exit_code(args) == 0
     game.assert_called_once()
+
+
+def test_every_install_step_gets_the_same_open_connection():
+    """Regression: run_install passed no connection to the steps, so checkempyre read conn=None and crashed.
+
+    One connection serves the whole install, and every step receives it. It must be open when each step runs.
+    """
+    conn = MagicMock(name="conn")
+    args = _args("--install", "--databasename=zoid6")
+    seen = {}
+
+    def record(name):
+        def _step(a, **kw):
+            seen[name] = kw.get("conn")
+            return True
+        return _step
+
+    with patch("empyre.__main__._connect_for_gate") as gate_conn, \
+            patch("empyre.__main__.checksuperuser.main", return_value=True), \
+            patch("empyre.startup.checkempyre.main", side_effect=record("owner")), \
+            patch("empyre.startup.main.install_objects", side_effect=record("install")), \
+            patch("empyre.startup.main.verify", side_effect=record("verify")):
+        gate_conn.return_value.__enter__.return_value = conn
+        rc = em.run_install(args)
+    assert rc == 0
+    assert seen == {"owner": conn, "install": conn, "verify": conn}

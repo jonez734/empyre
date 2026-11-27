@@ -22,6 +22,7 @@ def run_install(args) -> int:
     from .startup import checkempyre
     from .startup import main as startup_main
 
+    # One connection serves the whole install, so the gate and every step run on the same session.
     with _connect_for_gate(args) as conn:
         if checksuperuser.main(args, conn=conn) is not True:
             io.echo(
@@ -29,16 +30,15 @@ def run_install(args) -> int:
                 level="error",
             )
             return 1
-
-    if checkempyre.main(args) is not True:
-        io.echo("{level.error}empyre --install failed", level="error")
-        return 1
-    if startup_main.install_objects(args) is not True:
-        io.echo("{level.error}empyre --install failed", level="error")
-        return 1
-    if startup_main.verify(args) is not True:
-        io.echo("{level.error}empyre --install failed: objects are not all present", level="error")
-        return 1
+        if checkempyre.main(args, conn=conn) is not True:
+            io.echo("{level.error}empyre --install failed", level="error")
+            return 1
+        if startup_main.install_objects(args, conn=conn) is not True:
+            io.echo("{level.error}empyre --install failed", level="error")
+            return 1
+        if startup_main.verify(args, conn=conn) is not True:
+            io.echo("{level.error}empyre --install failed: objects are not all present", level="error")
+            return 1
     io.echo("{level.ok}empyre --install complete", level="ok")
     return 0
 
