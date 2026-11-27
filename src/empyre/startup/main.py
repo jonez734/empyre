@@ -64,18 +64,29 @@ def _import_class(args, conn, cls: str, sqlfile) -> bool:
     return database.importsql(args, sqlfile, conn=conn, package="empyre.sql") is not False
 
 
-def _move_to_owner(conn) -> bool:
-    """Reassign every empyre table, view and sequence to zoid6, so the service owns what the install created."""
+def _owned_relations(conn) -> list:
+    """(name, kind) for every empyre table, view and sequence the owner pass moves.
+
+    A sequence owned by a column (a serial or bigserial) is left out: ALTER SEQUENCE ... OWNER refuses it, and
+    moving the table moves the sequence with it.
+    """
     with conn.cursor() as cur:
         cur.execute(
             "select c.relname, c.relkind from pg_class c join pg_namespace n on n.oid = c.relnamespace "
-            "where n.nspname = %s and c.relkind in ('r','v','S','p','m')",
+            "where n.nspname = %s and c.relkind in ('r','v','S','p','m') "
+            "and not (c.relkind = 'S' and exists (select 1 from pg_depend d where d.objid = c.oid "
+            "and d.classid = 'pg_class'::regclass and d.deptype = 'a'))",
             (SCHEMA,),
         )
-        rels = cur.fetchall()
-        for name, kind in rels:
-            kw = {"r": "TABLE", "p": "TABLE", "v": "VIEW", "m": "MATERIALIZED VIEW", "S": "SEQUENCE"}[kind]
-            cur.execute(f"ALTER {kw} {SCHEMA}.{name} OWNER TO {OWNER}")
+        return cur.fetchall()
+
+
+def _move_to_owner(conn) -> bool:
+    """Reassign every empyre table, view and independent sequence to zoid6, so the service owns what was created."""
+    kinds = {"r": "TABLE", "p": "TABLE", "v": "VIEW", "m": "MATERIALIZED VIEW", "S": "SEQUENCE"}
+    with conn.cursor() as cur:
+        for name, kind in _owned_relations(conn):
+            cur.execute(f"ALTER {kinds[kind]} {SCHEMA}.{name} OWNER TO {OWNER}")
     return True
 
 
@@ -100,6 +111,18 @@ def install_objects(args, **kwargs) -> bool:
     return _grant_roles(args, conn)
 
 
+def _relation_owners(conn) -> dict:
+    """Owner of each empyre table, view and sequence. Read-only."""
+    with conn.cursor() as cur:
+        cur.execute(
+            "select c.relname, pg_get_userbyid(c.relowner) from pg_class c "
+            "join pg_namespace n on n.oid = c.relnamespace "
+            "where n.nspname = %s and c.relkind in ('r','v','S','p','m')",
+            (SCHEMA,),
+        )
+        return {name: owner for name, owner in cur.fetchall()}
+
+
 def _missing_items(args, conn) -> list:
     """Each item that is not as required. Empty when the install is complete. Changes nothing."""
     missing = []
@@ -110,6 +133,9 @@ def _missing_items(args, conn) -> list:
     for cls in REQUIRED:
         if database.classexists(args, cls, conn=conn) is False:
             missing.append(f"class {cls} is missing")
+    for name, owner in sorted(_relation_owners(conn).items()):
+        if owner != OWNER:
+            missing.append(f"{SCHEMA}.{name} is owned by {owner}, not {OWNER}")
     return missing
 
 

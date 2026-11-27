@@ -97,3 +97,14 @@ def test_verify_changes_nothing(conn):
         startup_main.verify(MagicMock(), conn=conn)
     run.assert_not_called()
     imp.assert_not_called()
+
+
+def test_verify_reports_a_relation_not_owned_by_zoid6(conn):
+    """verify must fail, naming the relation, when a table or view is not owned by zoid6."""
+    with patch.object(startup_main.database, "schemaexists", return_value=True), \
+            patch.object(startup_main.checkempyre, "_schema_owner", return_value="zoid6"), \
+            patch.object(startup_main.database, "classexists", return_value=True), \
+            patch.object(startup_main, "_relation_owners", return_value={"player": "jam", "island": "zoid6"}):
+        missing = startup_main._missing_items(MagicMock(), conn)
+    assert any("empyre.player" in m and "zoid6" in m for m in missing), missing
+    assert not any("empyre.island" in m for m in missing)

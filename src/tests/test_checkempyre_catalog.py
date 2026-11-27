@@ -56,3 +56,23 @@ def test_move_to_owner_query_runs_on_the_live_catalog(live_conn):
         )
         cur.fetchall()
     assert startup_main.OWNER == "zoid6"
+
+
+def test_the_owner_pass_does_not_move_a_column_owned_sequence(live_conn):
+    """Regression: ALTER SEQUENCE ... OWNER fails for a serial's sequence ('linked to table'), and moving the
+    table moves it. The owner pass must skip sequences owned by a column (pg_depend deptype 'a').
+
+    Checks the pass's own relation list on the live catalog: no sequence it selects is column-owned.
+    """
+    from empyre.startup import main as startup_main
+
+    rels = startup_main._owned_relations(live_conn)
+    for name, kind in rels:
+        if kind == "S":
+            with live_conn.cursor() as cur:
+                cur.execute(
+                    "select count(*) from pg_depend d join pg_class c on c.oid = d.objid "
+                    "where c.relname = %s and d.deptype = 'a' and d.classid = 'pg_class'::regclass",
+                    (name,),
+                )
+                assert cur.fetchone()[0] == 0, f"{name} is owned by a column and must not be moved separately"
