@@ -39,3 +39,13 @@ per-member database privileges are needed.
 - [ ] Choose the option above, and write the grant SQL in the owning project (empyre `sql/`, casino `sql/`).
 - [ ] Test the grants on `zoid6test` first, then apply to live `zoid6` as a superuser.
 - [ ] Only then write the empyre new-player code against that role.
+
+## Build attempt (option 1), 2026-11
+
+- `ensure_login_role` (bbsengine6) creates `m_<moniker>` as NOLOGIN, grants `member`, and grants `USAGE` on
+  `engine`. It does not grant the empyre or casino game tables.
+- `member` is a NOLOGIN group with 3723 members on `zoid6test`. It has no empyre grants today.
+- Granting the empyre and casino game tables to `member` would reach every member at once. That is a
+  permissions change to approve, not a routine step, so it was not applied.
+- Next: decide whether option 1 means granting the game tables to `member` (broad), or a narrower group that
+  only provisioned game members join.
