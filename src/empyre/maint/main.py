@@ -19,13 +19,13 @@ def buildargs(args, **kwargs):
 def mainthelp(args=None, **kwargs):
     buf = """{f6}{labelcolor}Maint Options:{/all}{f6}
 {optioncolor}[D]{labelcolor} Auto-Reset
-{optioncolor}[X]{labelcolor} bbs credit / empyre coin exchange rate
+{optioncolor}[C]{labelcolor} bbs credit / empyre coin exchange rate
 {optioncolor}[E]{labelcolor} Edit Player's profile
 {optioncolor}[L]{labelcolor} List Players
 {optioncolor}[R]{labelcolor} Reset Empyre
 {optioncolor}[S]{labelcolor} Scratch News
 {optioncolor}[Y]{labelcolor} Your Stats{f6}
-{optioncolor}[Q]{labelcolor} Quit
+{optioncolor}[X]{labelcolor} Quit
 """
     io.echo(buf)
 
@@ -40,13 +40,13 @@ def main(args, **kwargs):
         mainthelp()
         ch = io.inputchar(
             "{promptcolor}maintenance: {inputcolor}",
-            "XELRSYQ",
-            "",
+            "XCELRSYQ",
+            "X",
             help=mainthelp,
             **kwargs,
         )
 
-        if ch == "Q":
+        if ch == "Q" or ch == "X":
             io.echo("Quit")
             done = True
             continue
@@ -87,7 +87,7 @@ def main(args, **kwargs):
         elif ch == "S":
             io.echo("Scratch News")
             libempyre.runmodule(args, "maint.scratchnews", **kwargs)
-        elif ch == "X":
+        elif ch == "C":
             io.echo("bbs credit -> empyre coin exchange rate, not implemented")
         elif ch == "Y":
             if sysop is True:
