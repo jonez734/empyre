@@ -1,7 +1,7 @@
-"""The town menu is built from menu_next MenuOptions in key mode, with Q as the protected exit.
+"""The town menu is built from menu_next MenuOptions in key mode.
 
-X stays "Train Serfs to Soldiers" (protected=("Q",) keeps X from being the exit). Written before the
-conversion: each assertion fails on the current town/main.py.
+X is the exit (with Q as its alias). Train Serfs to Soldiers is E (enlist). Written before the change, so each
+test fails on the current town/main.py, which still has Train Serfs on X and overrides the protected keys with ("Q",).
 """
 
 import importlib
@@ -19,21 +19,22 @@ def test_the_town_options_are_menu_next_options():
 
 def test_the_option_keys_are_the_town_keys_plus_the_exit():
     opts = town_mod.town_menu_options(lambda *a, **k: None)
-    assert sorted(o.letter for o in opts) == sorted(["C", "L", "P", "R", "T", "X", "Y", "Q"])
+    assert sorted(o.letter for o in opts) == sorted(["C", "L", "P", "R", "T", "E", "Y", "X"])
 
 
-def test_q_is_the_exit_and_x_is_train_serfs():
+def test_x_is_the_exit_and_q_its_alias():
     opts = {o.letter: o for o in town_mod.town_menu_options(lambda *a, **k: None)}
-    assert "Train Serfs" in opts["X"].label
-    assert opts["Q"].label.startswith("Return")
+    assert "Q" in opts["X"].aliases
+    assert opts["X"].label.startswith("Return")
 
 
-def test_each_town_option_carries_its_module():
+def test_e_is_train_serfs_to_soldiers():
     opts = {o.letter: o for o in town_mod.town_menu_options(lambda *a, **k: None)}
-    assert opts["C"].module_path == "naturaldisasterbank"
-    assert opts["X"].module_path == "trainsoldiers"
+    assert "Train Serfs" in opts["E"].label
+    assert opts["E"].module_path == "trainsoldiers"
 
 
-def test_the_menu_is_read_in_key_mode_with_q_protected():
+def test_the_menu_is_read_in_key_mode_without_an_override():
     src = inspect.getsource(town_mod.main)
-    assert "read_menu(" in src and 'mode="key"' in src and 'protected=("Q",)' in src
+    assert "read_menu(" in src and 'mode="key"' in src
+    assert "protected=" not in src

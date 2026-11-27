@@ -33,7 +33,7 @@ TOWN_MENU = (
     ("P", "Soldier Promotion to Noble :prince:", "soldierpromotion"),
     ("R", "Realtor's Advice :house:", "realtorsadvice"),
     ("T", "Change Tax Rate :receipt:", "changetaxrate"),
-    ("X", "Train Serfs to Soldiers :military-helmet:", "trainsoldiers"),
+    ("E", "Train Serfs to Soldiers :military-helmet:", "trainsoldiers"),
     ("Y", "Your Status", "playerstatus"),
 )
 
@@ -41,7 +41,7 @@ TOWN_MENU = (
 def town_menu_options(run, quit_action=None):
     """The town menu as menu_next options. ``run(key, title, target)`` runs the chosen entry.
 
-    Q is the exit and is protected: the menu is read with protected=("Q",), so X stays "Train Serfs".
+    X is the exit, with Q as its alias. X is reserved for exit in every empyre menu.
     """
     options = []
     for key, title, target in TOWN_MENU:
@@ -55,8 +55,9 @@ def town_menu_options(run, quit_action=None):
         )
     options.append(
         MenuOption(
-            letter="Q",
+            letter="X",
             label="Return to the Empyre",
+            aliases=("Q",),
             action=quit_action or (lambda _state: None),
         )
     )
@@ -88,7 +89,7 @@ def main(args, **kwargs):
         townhelp()
 
         io.echo(
-            "{/all}{optioncolor}[Q]{/all} {labelcolor}Return to the Empyre :door:{/all}{f6}"
+            "{/all}{optioncolor}[X]{/all} {labelcolor}Return to the Empyre :door:{/all}{f6}"
         )
 
     def run(key, title, target):
@@ -111,20 +112,19 @@ def main(args, **kwargs):
         menu()
         targets = {key: target for key, _title, target in TOWN_MENU}
         options = [o for o in town_menu_options(run, quit_action=quit_town)
-                   if o.letter == "Q" or offered(targets[o.letter])]
-        # The prompt lists the offered keys, as the old io.inputchoice prompt did: "town [(Q)CLPRTXY]: ".
-        keys = "".join(o.letter for o in options if o.letter != "Q")
-        prompt = f"{{promptcolor}}town [{{optioncolor}}(Q){keys}{{promptcolor}}]: {{inputcolor}}"
+                   if o.letter == "X" or offered(targets[o.letter])]
+        # The prompt lists the offered keys with X (the exit) as the default: "town [(X)CLPRTEY]: ".
+        keys = "".join(o.letter for o in options if o.letter != "X")
+        prompt = f"{{promptcolor}}town [{{optioncolor}}(X){keys}{{promptcolor}}]: {{inputcolor}}"
         choice = read_menu(
             prompt,
             options,
             state=player,
             mode="key",
-            default="Q",
+            default="X",
             help=townhelp,
             reader=io.inputchoice,
-            protected=("Q",),
         )
-        if choice.key == "Q":
+        if choice.key == "X":
             done = True
     return True

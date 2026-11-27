@@ -31,9 +31,9 @@ EXPECTED_ROWS = [
     "[P] Soldier Promotion to Noble",
     "[R] Realtor's Advice",
     "[T] Change Tax Rate",
-    "[X] Train Serfs to Soldiers",
+    "[E] Train Serfs to Soldiers",
     "[Y] Your Status",
-    "[Q] Return to the Empyre",
+    "[X] Return to the Empyre",
 ]
 
 
@@ -47,10 +47,10 @@ def test_town_menu_lists_every_option_and_the_return_row():
         s.child.terminate(force=True)
 
 
-def test_q_returns_from_the_town_menu():
+def test_x_returns_from_the_town_menu():
     Screen = require_screen()
     s = _start(Screen)
-    s.type("Q")
+    s.type("X")
     s.wait_exit(10)
 
 
@@ -65,7 +65,7 @@ def test_y_dispatches_your_status():
 
 @pytest.mark.parametrize("key,module", [("C", "naturaldisasterbank"), ("L", "lucifersden"),
                                         ("P", "soldierpromotion"), ("R", "realtorsadvice"),
-                                        ("T", "changetaxrate"), ("X", "trainsoldiers")])
+                                        ("T", "changetaxrate"), ("E", "trainsoldiers")])
 def test_each_key_dispatches_its_module(key, module):
     Screen = require_screen()
     s = _start(Screen)
