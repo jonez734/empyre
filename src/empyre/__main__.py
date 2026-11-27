@@ -104,6 +104,12 @@ def main():
             code = main_exit_code(args)
     finally:
         bottombar.shutdown()
+    # The outcome is written after the bar is shut down, so the bar cannot clear it on a short terminal.
+    if args.install or args.startup:
+        if code == 0:
+            io.echo("{level.ok}empyre: %s ok" % ("install" if args.install else "startup check"), level="ok")
+        else:
+            io.echo("{level.error}empyre: %s failed" % ("install" if args.install else "startup check"), level="error")
     raise SystemExit(code)
 
 
