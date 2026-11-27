@@ -986,6 +986,52 @@ def select(
     membermoniker: str = None,
     allowcreate: bool = True,
     **kwargs,
+) -> Optional[Player]:
+    """The member's player for this run, chosen by how many the member has.
+
+    0 players: a new player is created. 1 player: that player is returned with no listbox. More than 1: the
+    listbox of monikers, as before.
+    """
+    pool = kwargs.get("pool", None)
+    if pool is None:
+        io.echo(f"empyre.player.select.300: {pool=}", level="error")
+        return None
+    with database.connect(args, pool=pool) as conn:
+        if membermoniker is None:
+            membermoniker = member.getcurrentmoniker(args, conn=conn)
+    existing = count(args, membermoniker, pool=pool)
+    if existing == 0:
+        return new_player(args, membermoniker=membermoniker, pool=pool)
+    if existing == 1:
+        return _only_player(args, membermoniker=membermoniker, pool=pool)
+    return _listbox(args, title=title, prompt=prompt, membermoniker=membermoniker, allowcreate=allowcreate, **kwargs)
+
+
+def new_player(args, membermoniker: str, **kwargs) -> Optional[Player]:
+    """A member with no players: a "new player!" heading, the moniker prompt, then the player is created."""
+    util.heading("new player!")
+    return create(args, membermoniker=membermoniker, **kwargs)
+
+
+def _only_player(args, membermoniker: str, **kwargs) -> Optional[Player]:
+    """A member with exactly one player: that player, with no listbox."""
+    pool = kwargs.get("pool", None)
+    with database.connect(args, pool=pool) as conn:
+        with database.cursor(conn) as cur:
+            cur.execute("select moniker from empyre.player where membermoniker=%s", (membermoniker,))
+            row = cur.fetchone()
+    if row is None:
+        return None
+    return load(args, row["moniker"], pool=pool)
+
+
+def _listbox(
+    args,
+    title: str = "select player",
+    prompt: str = "player: ",
+    membermoniker: str = None,
+    allowcreate: bool = True,
+    **kwargs,
 ) -> Player:
     pool = kwargs.get("pool", None)
     if pool is None:

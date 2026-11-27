@@ -1,4 +1,4 @@
-from bbsengine6 import io, util, member, database, session
+from bbsengine6 import io, util, database
 from bbsengine6.menu_next import MenuOption, read_menu
 
 from . import lib
@@ -94,8 +94,12 @@ def main(args, **kwargs):
 
     try:
         with database.context_pool(args, dbname=args.databasename) as pool:
-            if session.start(args, pool=pool) is False:
-                io.echo(f"empyre.main.240: session.start() failed", level="error")
+            # bed owns the login and the session. The member is the one bed authenticated, not the OS login.
+            from . import auth
+
+            authenticated = auth.authenticate(args)
+            if authenticated is None:
+                io.echo("empyre: sign-in refused or bed unavailable", level="error")
                 return False
 
             lib.setbottombar(
@@ -105,7 +109,7 @@ def main(args, **kwargs):
                 pool=pool,
             )
 
-            currentmembermoniker = member.getcurrentmoniker(args, pool=pool)
+            currentmembermoniker = authenticated
             io.echo(f"main.300: {currentmembermoniker=}", level="debug")
             if currentmembermoniker is False:
                 io.echo("empyre.main.200: you do not exist! go away!", level="error")

@@ -30,8 +30,7 @@ args = argparse.Namespace(debug=False, verbose=False, databasename="zoid6test",
 import empyre.startup.main as startup_main
 with patch.object(startup_main, "verify", return_value=True), \
      patch.object(empyre_main.database, "context_pool", fake_pool), \
-     patch.object(empyre_main.session, "start", return_value=True), \
-     patch.object(empyre_main.member, "getcurrentmoniker", return_value="tester"), \
+     patch("empyre.auth.authenticate", return_value="tester"), \
      patch.object(empyre_main.libplayer, "select", return_value=player), \
      patch.object(empyre_main.lib, "runmodule", side_effect=fake_runmodule), \
      patch.object(empyre_main.lib, "setbottombar"), \
