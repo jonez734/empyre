@@ -12,8 +12,8 @@ and is not decided by that plan. Changing it is a separate, reviewed step.
   characterisation tests (`92e19e2`) and the option-shape tests pass. Consumer note in bbsengine6 (`eceb742`).
 - [x] **Town menu.** Converted (`0675a3d`). `Q` stays the exit (`protected=("Q",)`), so `X` keeps "Train Serfs".
   Transcripts byte-identical; plan in `handbook/todo/menu_next-town.md`.
-- [x] **Combat menu.** Converted (`e8e90fe`). Transcripts byte-identical. The "Not Yet Implemented" branch is now dead
-  code; whether to keep the message is open (`handbook/todo/menu_next-combat.md`).
+- [x] **Combat menu.** Converted (`e8e90fe`). Transcripts byte-identical. The "Not Yet Implemented" message is removed
+  (owner decision); unmatched keys ring the bell.
 - [ ] **Remaining plain key menus.** One todo file each in `handbook/todo/`: `menu_next-maint.md`,
   `menu_next-quests.md`, `menu_next-island.md`, `menu_next-ship.md`, `menu_next-colony.md`. Each has an exit-key
   conflict to decide before conversion.
