@@ -3,7 +3,7 @@ import argparse
 from bbsengine6 import io, util
 from bbsengine6.menu_next import MenuOption, read_menu
 from .. import lib as libempyre
-from .. import playerstatus
+from .. import player as libplayer
 from . import lib
 
 
@@ -27,7 +27,7 @@ TOWN_MENU = (
     ("R", "Realtor's Advice :house:", "realtorsadvice"),
     ("T", "Change Tax Rate :receipt:", "changetaxrate"),
     ("E", "Train Serfs to Soldiers :military-helmet:", "trainsoldiers"),
-    ("Y", "Your Status", "playerstatus"),
+    ("Y", "Your Status", "status"),
 )
 
 
@@ -64,8 +64,8 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
         return False
 
     def offered(target):
-        """A callable entry is always offered; a module name only when it passes checkmodule."""
-        return callable(target) or lib.checkmodule(args, target, **kwargs)
+        """A callable or "status" is always offered; a module name only when it passes checkmodule."""
+        return callable(target) or target == "status" or lib.checkmodule(args, target, **kwargs)
 
     def townhelp(**kwargs):
         # Rows come from TOWN_MENU, the table the options are built from. Entries whose module is missing are
@@ -89,7 +89,10 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
         if not offered(target):
             return
         io.echo(title)
-        if callable(target):
+        if target == "status":
+            # Your Status is shared with the main menu, so it lives in the player module.
+            libplayer.show_status(args, player, **kwargs)
+        elif callable(target):
             target(args, **kwargs)
         else:
             lib.runmodule(args, target, **kwargs)

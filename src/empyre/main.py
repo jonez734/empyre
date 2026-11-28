@@ -30,7 +30,7 @@ MAIN_MENU = (
     ("L", "List Players", "maint.listplayers", ""),
     ("P", "Play Empyre", "play", ""),
     ("T", "Town Activities", "town", ":building:"),
-    ("Y", "Your Status", "playerstatus", ""),
+    ("Y", "Your Status", "status", ""),
 )
 
 
@@ -153,13 +153,17 @@ def main(args, **kwargs):
 
                     def run(module, emoji, key, title):
                         io.echo(f"{emoji}{{optioncolor}}{key}{{normalcolor}} -- {title}{{/all}}")
-                        res = lib.runmodule(
-                            args,
-                            module,
-                            player=currentplayer,
-                            pool=pool,
-                            **kwargs,
-                        )
+                        if module == "status":
+                            # Your Status is shared with the town menu, so it lives in the player module.
+                            res = libplayer.show_status(args, currentplayer, pool=pool, **kwargs)
+                        else:
+                            res = lib.runmodule(
+                                args,
+                                module,
+                                player=currentplayer,
+                                pool=pool,
+                                **kwargs,
+                            )
                         io.echo()
                         return res
 

@@ -7,6 +7,7 @@ from typing import Any, Optional
 
 import dateutil.tz
 from bbsengine6 import database, io, member, util
+from bbsengine6.io.completemoniker import completemoniker
 from bbsengine6.listboxcursor import ListboxCursor
 from bbsengine6.listbox import ListboxItem, ListboxResult
 
@@ -852,25 +853,6 @@ class Player(object):
         return
 
 
-class completePlayerName(object):
-    def __init__(self, args, pool=None):
-        self.args = args
-        self.pool = pool
-        self.matches = []
-        self.debug = args.debug if "debug" in args else False
-
-    def complete(self: object, text: str, state: int):
-        with database.connect(self.args, pool=self.pool) as conn:
-            with database.cursor(conn) as cur:
-                sql: str = "select name from empyre.player"
-                dat: tuple = ()
-                cur.execute(sql, dat)
-                for rec in database.resultiter(cur):
-                    self.matches.append(rec["name"])
-        results = [x for x in self.matches if x.startswith(text)] + [None]
-        return results[state]
-
-
 def verifyPlayerNameFound(moniker: str, **kwargs) -> bool:
     args = kwargs.get("args", None)
     pool = kwargs.get("pool", None)
@@ -885,6 +867,33 @@ def verifyPlayerNameFound(moniker: str, **kwargs) -> bool:
             if cur.rowcount == 0:
                 return False
             return True
+
+
+def _is_sysop(args, **kwargs) -> bool:
+    return member.checkflag(args, "SYSOP", **kwargs) is True
+
+
+def show_status(args, me, **kwargs) -> bool:
+    """Your Status (Y): a player sees their own; a sysop is asked whose to show.
+
+    The sysop prompt defaults to their own moniker, and the verify rule refuses an unknown one.
+    """
+    pool = kwargs.get("pool", None)
+    if not _is_sysop(args, **kwargs):
+        me.status()
+        return True
+    moniker = inputplayername(
+        "{promptcolor}player: {inputcolor}",
+        me.moniker,
+        verify=verifyPlayerNameFound,
+        args=args,
+        pool=pool,
+    )
+    shown = load(args, moniker, pool=pool) if moniker else me
+    if shown is None:
+        return False
+    shown.status()
+    return True
 
 
 def verifyPlayerNameNotFound(moniker: str, **kwargs) -> bool:
@@ -1317,14 +1326,16 @@ def inputplayername(prompt: str = "player name: ", oldvalue: str = "", **kwargs:
     args = kwargs.get("args", argparse.Namespace())
     pool = kwargs.get("pool", None)
     verify = kwargs.pop("verify", verifyPlayerNameFound)
-    name = io.inputstring(
-        prompt,
-        oldvalue,
-        verify=verify,
-        completer=completePlayerName(args, pool=pool),
-        completerdelims="",
-        **kwargs,
-    )
+    # Tab completes existing monikers. The lookup connection serves completion only.
+    with database.connect(args, pool=pool) as lookup:
+        name = io.inputstring(
+            prompt,
+            oldvalue,
+            verify=verify,
+            completer=completemoniker(lookup, "empyre.player", ["moniker"]),
+            completerdelims="",
+            **kwargs,
+        )
     io.echo(f"inputplayername.160: {name=}", level="debug")
     return name
 

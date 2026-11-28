@@ -33,6 +33,7 @@ with patch.object(startup_main, "verify", return_value=True), \
      patch("empyre.auth.authenticate", return_value="tester"), \
      patch.object(empyre_main.libplayer, "select", return_value=player), \
      patch.object(empyre_main.lib, "runmodule", side_effect=fake_runmodule), \
+     patch.object(empyre_main.libplayer, "show_status", side_effect=lambda a, p, **k: io.echo("[ran playerstatus]")), \
      patch.object(empyre_main.lib, "setbottombar"), \
      patch.object(empyre_main.lib, "_unregister_empyre_fragments"):
     empyre_main.main(args)

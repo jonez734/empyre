@@ -17,7 +17,7 @@
   * combat
   * rank
 - [x] change place where main() calls title() so it is after the clear screen / initscreen calls.
-- [ ] inputplayername has *case sensitive* tab complete
+- [x] inputplayername tab completes monikers (case-insensitive, via bbsengine6 completemoniker)
 - [ ] completer for edit player profile attribute
   * attributes are not shortened like in player.status()
   * can this be done cleanly using readline?

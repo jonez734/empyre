@@ -24,5 +24,5 @@ args = argparse.Namespace(debug=False, verbose=False, databasename="zoid6test",
 with patch.object(town.lib, "runmodule", side_effect=fake_runmodule), \
      patch.object(town.lib, "checkmodule", return_value=True), \
      patch.object(town.libempyre, "setbottombar"), \
-     patch.object(town.playerstatus, "main", side_effect=lambda a, **k: io.echo("[ran playerstatus]")):
+     patch.object(town.libplayer, "show_status", side_effect=lambda a, p, **k: io.echo("[ran playerstatus]")):
     town.main(args, player=player)
