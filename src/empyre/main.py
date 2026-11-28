@@ -160,13 +160,8 @@ def main(args, **kwargs):
                             pool=pool,
                             **kwargs,
                         )
-                        if res is not True:
-                            reason = lib.refusal_reason(args, module, **kwargs)
-                            io.echo(
-                                lib.refusal_message(module, reason or "failed"),
-                                level="error",
-                            )
                         io.echo()
+                        return res
 
                     def quit_game(_state=None):
                         io.echo(":door: {optioncolor}Q{labelcolor} -- quit game{/all}")
@@ -179,6 +174,10 @@ def main(args, **kwargs):
                         default="X",
                         help=mainmenuhelp,
                         reader=io.inputchoice,
+                        refused=lambda module, reason: io.echo(
+                            lib.refusal_message(module, reason), level="error"
+                        ),
+                        reason_for=lambda module: lib.refusal_reason(args, module, **kwargs),
                     )
                     if choice.key == "X":
                         # quit_game already printed the quit line when X or Q was chosen.
