@@ -1,6 +1,6 @@
-# Island menu -> menu_next (not started)
+# Island menu -> menu_next (done)
 
-> Rule: `X` is the exit and `Q` is its alias. No other option uses either key. Until `menu_next` always protects both (a bbsengine6 change, deferred), this is kept by convention in empyre.
+> Rule: `X` is the exit and `Q` is its alias. No other option uses either key. `read_menu(mode="key")` enforces this: X and Q are always protected, and a spec that gives either to another option is refused.
 
 Source: `src/empyre/island/main.py`.
 

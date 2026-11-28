@@ -1,8 +1,5 @@
 from bbsengine6 import io, util
-
-# from .. import data
-# from .. import lib
-# from . import module
+from bbsengine6.menu_next import MenuOption, read_menu
 
 
 def init(args, **kwargs):
@@ -21,24 +18,53 @@ def help(**kwargs):
     io.echo("[S]et sail to mainland")
 
 
+def island_menu_options(run, quit_action=None):
+    """The island menu as menu_next options. X is the exit, with Q as its alias.
+
+    ``run(key, title)`` is called when S is chosen. S has no body yet, as before the conversion.
+    """
+    return [
+        MenuOption(
+            letter="S",
+            label="Set sail to mainland",
+            action=lambda _state: run("S", "Set sail to mainland"),
+        ),
+        MenuOption(
+            letter="X",
+            label="Exit",
+            aliases=("Q",),
+            action=quit_action or (lambda _state: None),
+        ),
+    ]
+
+
 # @see mdl.emp.delx3.txt#L337
 def main(args, **kwargs):
     _player = kwargs["player"] if "player" in kwargs else None
 
+    def run(key, title):
+        io.echo(title)
+
     done = False
+
+    def quit_island(_state=None):
+        io.echo("X -- exit")
+
     while not done:
         util.heading("island")
-        options = "SQ"
-        ch = io.inputchar(
-            f"{{promptcolor}}island {{optioncolor}}[{options}]{{promptcolor}}: {{inputcolor}}",
+        options = island_menu_options(run, quit_action=quit_island)
+        # The prompt lists the keys the menu offers, built from the same options, so it cannot drift.
+        keys = "".join(o.letter for o in options if o.letter != "X")
+        choice = read_menu(
+            f"{{promptcolor}}island {{optioncolor}}[(X){keys}]{{promptcolor}}: {{inputcolor}}",
             options,
-            "XQ",
+            state=_player,
+            mode="key",
+            default="X",
             help=help,
-            **kwargs,
+            reader=io.inputchoice,
         )
-        if ch == "Q" or ch == "X":
-            io.echo("X -- exit")
+        if choice.key == "X":
             done = True
-            break
 
     return True
