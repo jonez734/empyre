@@ -1,19 +1,14 @@
-# Dock menu -> menu_next (not started)
+# Dock menu -> menu_next (done)
 
-> Rule: `X` is the exit and `Q` is its alias. No other option uses either key. Until `menu_next` always protects both (a bbsengine6 change, deferred), this is kept by convention in empyre.
+> Rule: `X` is the exit and `Q` is its alias. No other option uses either key. `read_menu(mode="key")` enforces this: X and Q are always protected.
 
-Source: `src/empyre/dock.py`, the `io.inputchar` loop in `main()`.
+Source: `src/empyre/dock.py`.
 
-## Today
+## Done
 
-- Keys `S T Q X`, default `X`. `X` and `Q` both exit. `X` is already the exit, as the help shows.
+- Options `T`, `S`, `R`, and `X` (exit, alias `Q`), built by `dock_menu_options`. The prompt lists the keys from the same options.
+- `R` (Recruit navigator) was accepted by the old loop but never shown. It is now offered on the prompt and in help. Its body is unchanged.
 
-## Plan
+## Open (bug, not fixed by the conversion)
 
-- Already follows the rule. Convert with `X` as exit and `Q` as alias; no override.
-- `T` (Trade) and `S` (Ship) are the options; check that each still dispatches.
-
-## Steps
-
-1. Transcripts for `S`, `T`, `X`, `Q`, and an unknown key before conversion.
-2. Characterisation tests; convert; compare; full suite; commit; pointer bump.
+- [ ] `R` raises `TypeError` on every path that reaches the trade call: `libempyre.trade` takes one name argument, but the branch passes `"navigators"` twice, and `nav` is only defined in commented-out lines. Fix in its own commit, with tests.
