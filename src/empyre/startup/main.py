@@ -106,6 +106,13 @@ def install_objects(args, **kwargs) -> bool:
             io.echo("fail", level="error")
             return False
         io.echo("ok", level="ok")
+    # The EMPYRE member flag: default false, so no member has game access until a sysop sets it. on conflict makes
+    # re-running the install safe.
+    with conn.cursor() as cur:
+        cur.execute(
+            "insert into engine.member_flag(name, defaultvalue, description) "
+            "values ('EMPYRE', 'f', 'Empyre Player') on conflict (name) do nothing"
+        )
     if _move_to_owner(conn) is False:
         return False
     return _grant_roles(args, conn)
