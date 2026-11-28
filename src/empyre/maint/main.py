@@ -92,7 +92,7 @@ def main(args, **kwargs):
         elif ch == "Y":
             if sysop is True:
                 io.echo("Player Stats")
-                playermoniker = libempyre.inputplayername(
+                playermoniker = libplayer.inputplayername(
                     "{promptcolor}player: {inputcolor}",
                     player.moniker,
                     verify=libplayer.verifyPlayerNameFound,
