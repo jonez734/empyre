@@ -1,19 +1,24 @@
+import argparse
+
 from bbsengine6 import io, util, database
 
+from . import shownews_lib as lib
 
-def init(args, **kwargs):
+
+def init(args: argparse.Namespace, **kwargs) -> bool | None:
     return True
 
 
-def access(args, op, **kwargs):
+def access(args: argparse.Namespace, op: str, **kwargs) -> bool | None:
     return True
 
 
-def buildargs(args, **kwargs):
-    return None
+def buildargs(args: argparse.Namespace, **kwargs) -> argparse.ArgumentParser | None:
+    return lib.buildargs(args, **kwargs)
 
 
-def main(args: object, player: object, **kwargs):
+def main(args: argparse.Namespace, **kwargs) -> bool | None:
+    player = kwargs.get("player")
     pool = kwargs.get("pool", None)
     if pool is None:
         io.echo("empyre.shownews.100: {pool=}", level="error")

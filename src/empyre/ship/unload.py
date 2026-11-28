@@ -3,25 +3,26 @@ from typing import Any, Optional
 
 from bbsengine6 import database, io, util
 
+from . import lib as shiplib
 from . import manifest
 
 STATUS_CANCELLED = "cancelled"
 STATUS_NOITEMS = "noitems"
 
 
-def init(args: argparse.Namespace, **kwargs: Any) -> bool:
+def init(args: argparse.Namespace, **kwargs) -> bool | None:
     return True
 
 
-def access(args: argparse.Namespace, op: Any, **kwargs: Any) -> bool:
+def access(args: argparse.Namespace, op: str, **kwargs) -> bool | None:
     return True
 
 
-def buildargs(args: Optional[argparse.Namespace] = None, **kwargs: Any) -> None:
-    return None
+def buildargs(args: argparse.Namespace, **kwargs) -> argparse.ArgumentParser | None:
+    return shiplib.buildargs(args, **kwargs)
 
 
-def main(args: argparse.Namespace, **kwargs: Any) -> bool:
+def main(args: argparse.Namespace, **kwargs) -> bool | None:
     player = kwargs["player"] if "player" in kwargs else None
     ship = kwargs["ship"] if "ship" in kwargs else None
 

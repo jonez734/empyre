@@ -1,17 +1,25 @@
+import argparse
 from bbsengine6 import io, database, member, util
+
+from . import lib
 
 from .. import lib as libempyre
 
 
-def init(args, **kwargs):
+def init(args: argparse.Namespace, **kwargs) -> bool | None:
     return True
 
 
-def access(args, op, **kwargs):
+def access(args: argparse.Namespace, op: str, **kwargs) -> bool | None:
     return member.checkflag(args, "SYSOP", **kwargs)
 
 
-def main(args, player, **kwargs):
+def buildargs(args: argparse.Namespace, **kwargs) -> argparse.ArgumentParser | None:
+    return lib.buildargs(args, **kwargs)
+
+
+def main(args: argparse.Namespace, **kwargs) -> bool | None:
+    player = kwargs.get("player")
     dbh = database.connect(args)
     cur = dbh.cursor()
     sql = "select count(id) from empyre.newsentry"

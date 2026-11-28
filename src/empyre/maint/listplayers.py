@@ -1,22 +1,26 @@
+import argparse
 from bbsengine6 import database, io, member, util
+
+from . import lib
 
 from .. import player as libplayer
 
 
-def init(args, **kwargs):
+def init(args: argparse.Namespace, **kwargs) -> bool | None:
     return True
 
 
-def access(args, op, **kwargs):
+def access(args: argparse.Namespace, op: str, **kwargs) -> bool | None:
     return member.checkflag(args, "SYSOP", **kwargs)
 
 
-def buildargs(args, **kwargs):
-    return None
+def buildargs(args: argparse.Namespace, **kwargs) -> argparse.ArgumentParser | None:
+    return lib.buildargs(args, **kwargs)
 
 
 # @see https://github.com/Pinacolada64/ImageBBS/blob/master/v1.2/games/empire6/Empire6.lbl#L69
-def main(args: object, player=None, **kwargs):
+def main(args: argparse.Namespace, **kwargs) -> bool | None:
+    player = kwargs.get("player")
     def _work(conn):
         width = io.terminal.width() - 2
         sql = "select membermoniker, moniker from empyre.player order by (resources->'land'->>'value') desc"

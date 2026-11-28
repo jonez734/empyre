@@ -1,16 +1,19 @@
+import argparse
 from bbsengine6 import io, database, util as bbsutil, member
 
+from . import lib
 
-def init(args, **kwargs):
+
+def init(args: argparse.Namespace, **kwargs) -> bool | None:
     return True
 
 
-def access(args, op, **kwargs):
+def access(args: argparse.Namespace, op: str, **kwargs) -> bool | None:
     return member.checkflag(args, "SYSOP", **kwargs)
 
 
-def buildargs(args=None, **kwargs):
-    return None
+def buildargs(args: argparse.Namespace, **kwargs) -> argparse.ArgumentParser | None:
+    return lib.buildargs(args, **kwargs)
 
 
 def removeplayer(args, player, **kwargs):
@@ -89,7 +92,8 @@ def removeisland(args, player, **kwargs):
         io.echo(f"{bbsutil.pluralize(cur.rowcount, 'island', 'islands')} deleted.")
 
 
-def main(args, player, **kwargs):
+def main(args: argparse.Namespace, **kwargs) -> bool | None:
+    player = kwargs.get("player")
     if (
         io.inputboolean(
             "{promptcolor}reset empyre? {optioncolor}[yN]{promptcolor}: {inputcolor}",

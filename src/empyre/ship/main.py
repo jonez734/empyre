@@ -1,22 +1,23 @@
+import argparse
 from bbsengine6 import io, database
 
 from . import lib as libship
 from .. import lib as libempyre
 
 
-def init(args, **kwargs):
+def init(args: argparse.Namespace, **kwargs) -> bool | None:
     return True
 
 
-def access(args, op, **kwargs):
+def access(args: argparse.Namespace, op: str, **kwargs) -> bool | None:
     return True
 
 
-def buildargs(args=None, **kwargs):
-    return None
+def buildargs(args: argparse.Namespace, **kwargs) -> argparse.ArgumentParser | None:
+    return libship.buildargs(args, **kwargs)
 
 
-def main(args, **kwargs):
+def main(args: argparse.Namespace, **kwargs) -> bool | None:
     io.echo("ships")
 
     #    io.echo(f"empyre.ship.main.200: {kwargs.get('pool')=}", level="debug")

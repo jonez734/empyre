@@ -709,3 +709,8 @@ def create(args: argparse.Namespace, **kwargs: Any) -> Optional[Ship]:
 
     ship.adjust()
     return ship
+
+
+def buildargs(args: argparse.Namespace, **kwargs) -> argparse.ArgumentParser | None:
+    """The ship package adds no arguments of its own. Returns None, as the skeleton's buildargs does."""
+    return None

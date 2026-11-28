@@ -1,18 +1,21 @@
+import argparse
 import random
 
 from bbsengine6 import database, io, member, util
 
+from . import lib
 
-def init(args, **kwargs):
+
+def init(args: argparse.Namespace, **kwargs) -> bool | None:
     return True
 
 
-def access(args, op, **kwargs):
+def access(args: argparse.Namespace, op: str, **kwargs) -> bool | None:
     return member.checkflag(args, "SYSOP", **kwargs)
 
 
-def buildargs(args, **kwargs):
-    return None
+def buildargs(args: argparse.Namespace, **kwargs) -> argparse.ArgumentParser | None:
+    return lib.buildargs(args, **kwargs)
 
 
 def _merccount(cursor, **kwargs):
@@ -74,7 +77,8 @@ def generate_merc_teams_with_costs(
 #   - Each team's cost is calculated as `num_members * cost_per_member`.
 
 
-def main(args: object, player=None, **kwargs):
+def main(args: argparse.Namespace, **kwargs) -> bool | None:
+    player = kwargs.get("player")
     util.heading("mercs")
     cur = kwargs.get("cur", None)
     if cur is None:
