@@ -1,25 +1,29 @@
+import argparse
+
 from bbsengine6 import io, util, member, bank
 
 from .. import lib
+from . import lib as townlib
 
 # @since 20230106 moved from town.py
 # @since 20200816
 
 
-def init(args, **kwargs):
+def init(args: argparse.Namespace, **kwargs) -> bool | None:
     return True
 
 
-def access(args, op, **kwargs):
+def access(args: argparse.Namespace, op: str, **kwargs) -> bool | None:
     return True
 
 
-def buildargs(args, **kwargs):
-    return None
+def buildargs(args: argparse.Namespace, **kwargs) -> argparse.ArgumentParser | None:
+    return townlib.buildargs(args, **kwargs)
 
 
 # @see https://github.com/Pinacolada64/ImageBBS/blob/master/v1.2/games/empire6/plus_emp6_town.lbl#L293
-def main(args, player, **kwargs):
+def main(args: argparse.Namespace, **kwargs) -> bool | None:
+    player = kwargs.get("player")
     util.heading(
         "natural disaster bank"
     )  # , titlecolor="{bggray}{white}", hrcolor="{darkgreen}")

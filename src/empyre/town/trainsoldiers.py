@@ -1,26 +1,30 @@
+import argparse
+
 # import ttyio6 as ttyio
 # import bbsengine6 as bbsengine
 
 from .. import lib
+from . import lib as townlib
 
 from bbsengine6 import io, util
 
 
-def init(args, **kwargs):
+def init(args: argparse.Namespace, **kwargs) -> bool | None:
     return True
 
 
-def access(args, op, **kwargs):
+def access(args: argparse.Namespace, op: str, **kwargs) -> bool | None:
     return True
 
 
-def buildargs(args, **kwargs):
-    return None
+def buildargs(args: argparse.Namespace, **kwargs) -> argparse.ArgumentParser | None:
+    return townlib.buildargs(args, **kwargs)
 
 
 # @since 20200830
 # @see https://github.com/Pinacolada64/ImageBBS/blob/master/v1.2/games/empire6/plus_emp6_town.lbl#L244
-def main(args, player, **kwargs):
+def main(args: argparse.Namespace, **kwargs) -> bool | None:
+    player = kwargs.get("player")
     util.heading(": Soldier Training :")
     lib.setbottombar(args, "town -> train soldiers", **kwargs)
     io.echo()

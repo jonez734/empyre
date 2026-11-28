@@ -1,26 +1,29 @@
 import random
+import argparse
 
-# import ttyio6 as ttyio
-# import bbsengine6 as bbsengine
+
 from bbsengine6 import io, util
+
+from . import lib
 
 
 # @since 20230106 moved to empyre.town.soldierpromotion
 # @since 20200830
 # @see https://github.com/Pinacolada64/ImageBBS/blob/master/v1.2/games/empire6/plus_emp6_town.lbl#L231
-def access(args, op, **kwargs):
+def buildargs(args: argparse.Namespace, **kwargs) -> argparse.ArgumentParser | None:
+    return lib.buildargs(args, **kwargs)
+
+
+def init(args: argparse.Namespace, **kwargs) -> bool | None:
     return True
 
 
-def init(args, **kwargs):
+def access(args: argparse.Namespace, op: str, **kwargs) -> bool | None:
     return True
 
 
-def buildargs(args, **kwargs):
-    return None
-
-
-def main(args, player, **kwargs):
+def main(args: argparse.Namespace, **kwargs) -> bool | None:
+    player = kwargs.get("player")
     player.soldierpromotioncount += 1
     if player.turncount > 2:
         if player.soldierpromotioncount > 1:

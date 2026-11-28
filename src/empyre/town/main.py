@@ -1,3 +1,5 @@
+import argparse
+
 from bbsengine6 import io, util
 from bbsengine6.menu_next import MenuOption, read_menu
 from .. import lib as libempyre
@@ -5,25 +7,16 @@ from .. import playerstatus
 from . import lib
 
 
-def init(args, **kwargs):
+def init(args: argparse.Namespace, **kwargs) -> bool | None:
     return True
 
 
-def access(args, op, **kwargs):
+def access(args: argparse.Namespace, op: str, **kwargs) -> bool | None:
     return True
 
 
-def buildargs(args, **kwargs):
-    subparser = kwargs.get("subparser")
-    if subparser is not None:
-        subparser.add_argument(
-            "--choice",
-            type=str,
-            default=None,
-            help="Town menu hotkey (C/L/P/R/T/X/Y) to auto-select",
-        )
-        return None
-    return None
+def buildargs(args: argparse.Namespace, **kwargs) -> argparse.ArgumentParser | None:
+    return lib.buildargs(args, **kwargs)
 
 
 # (key, title, module-or-callable). Kept in order; the help rows and the options come from this table.
@@ -64,7 +57,7 @@ def town_menu_options(run, quit_action=None):
     return options
 
 
-def main(args, **kwargs):
+def main(args: argparse.Namespace, **kwargs) -> bool | None:
     player = kwargs.get("player", None)
     if player is None:
         io.echo("You do not exist! Go Away!", level="error")

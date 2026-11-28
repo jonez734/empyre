@@ -1,20 +1,24 @@
+import argparse
+
 from .. import lib as libempyre
+from . import lib as townlib
 from bbsengine6 import io, util, database
 
 
-def init(args, **kwargs):
+def init(args: argparse.Namespace, **kwargs) -> bool | None:
     return True
 
 
-def access(args, op, **kwargs):
+def access(args: argparse.Namespace, op: str, **kwargs) -> bool | None:
     return True
 
 
-def buildargs(args, **kwargs):
-    return None
+def buildargs(args: argparse.Namespace, **kwargs) -> argparse.ArgumentParser | None:
+    return townlib.buildargs(args, **kwargs)
 
 
-def main(args, player, **kwargs):
+def main(args: argparse.Namespace, **kwargs) -> bool | None:
+    player = kwargs.get("player")
     util.heading(": hood's real deals! :")
     libempyre.setbottombar(args, "town -> hood's real deals!", **kwargs)
 

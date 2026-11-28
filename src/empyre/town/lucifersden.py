@@ -2,6 +2,7 @@
 # @since 20200830
 # @see https://github.com/Pinacolada64/ImageBBS/blob/master/v1.2/games/empire6/plus_emp6_town.lbl#L162
 
+import argparse
 import random
 
 # import ttyio6 as ttyio
@@ -9,21 +10,22 @@ import random
 from bbsengine6 import io, util, bank
 
 from .. import lib
+from . import lib as townlib
 
 
-def init(args, **kwargs):
+def init(args: argparse.Namespace, **kwargs) -> bool | None:
     return True
 
 
-def access(args, op, **kwargs):
+def access(args: argparse.Namespace, op: str, **kwargs) -> bool | None:
     return True
 
 
-def buildargs(args, **kwargs):
-    return None
+def buildargs(args: argparse.Namespace, **kwargs) -> argparse.ArgumentParser | None:
+    return townlib.buildargs(args, **kwargs)
 
 
-def main(args, **kwargs):
+def main(args: argparse.Namespace, **kwargs) -> bool | None:
     player = kwargs["player"] if "player" in kwargs else None
     if player is None:
         io.echo("You do not exist. Go away!", level="error")

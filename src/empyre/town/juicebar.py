@@ -1,16 +1,20 @@
+import argparse
+
 from bbsengine6 import io, database, member, util
 
+from . import lib
 
-def init(args, **kwargs):
+
+def buildargs(args: argparse.Namespace, **kwargs) -> argparse.ArgumentParser | None:
+    return lib.buildargs(args, **kwargs)
+
+
+def init(args: argparse.Namespace, **kwargs) -> bool | None:
     return True
 
 
-def access(args, op, **kwargs):
+def access(args: argparse.Namespace, op: str, **kwargs) -> bool | None:
     return True
-
-
-def buildargs(args, **kwargs):
-    return None
 
 
 def checkavailable(args, **kwargs):
@@ -70,7 +74,7 @@ def juicebarhelp(**kwargs):
     io.echo("[X] Exit Juice Bar")
 
 
-def main(args, **kwargs):
+def main(args: argparse.Namespace, **kwargs) -> bool | None:
     done = False
     while not done:
         choices = "H"
