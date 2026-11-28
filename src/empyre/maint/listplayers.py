@@ -11,7 +11,8 @@ def init(args: argparse.Namespace, **kwargs) -> bool | None:
 
 
 def access(args: argparse.Namespace, op: str, **kwargs) -> bool | None:
-    return member.checkflag(args, "SYSOP", **kwargs)
+    # Every signed-in player may see the list. Sysops get the extra membermoniker column in main().
+    return True
 
 
 def buildargs(args: argparse.Namespace, **kwargs) -> argparse.ArgumentParser | None:
@@ -38,28 +39,33 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
                 )
                 io.echo(f"{{boxcolor}} {{rtee}}{{hline:{width - 2}}}{{ltee}}")
 
-                cycle = 0
-
                 sysop = member.checkflag(args, "SYSOP", conn=conn, **kwargs)
+                me = getattr(player, "moniker", None)
 
+                # Collect the rows first, so they can be printed a page at a time.
+                rows = []
                 for rec in database.resultiter(cur):
-                    if cycle == 0:
-                        color = "{white}"
-                    else:
-                        color = "{lightgray}"
-                    moniker = rec["moniker"]
-                    p = libplayer.load(args, moniker, conn=conn, **kwargs)
+                    p = libplayer.load(args, rec["moniker"], conn=conn, **kwargs)
                     if sysop is True:
                         leftbuf = f"{p.moniker} ({p.membermoniker})"
                     else:
                         leftbuf = f"{p.moniker}"
-
                     rightbuf = f"{p.land:>6n}"
-                    buf = f" {{boxcolor}}{{vline}}{color} {leftbuf}{rightbuf.rjust(width - len(leftbuf) - 4)}{{boxcolor}} {{vline}}"
-                    io.echo(buf, wordwrap=False)
+                    current = me is not None and p.moniker == me
+                    rows.append((current, leftbuf, rightbuf))
 
-                    cycle += 1
-                    cycle %= 2
+                # One page fills the terminal, less the header, footer and prompt lines.
+                pagesize = max(5, io.terminal.lines() - 6)
+                for start in range(0, len(rows), pagesize):
+                    for current, leftbuf, rightbuf in rows[start:start + pagesize]:
+                        colour = "{listbox.item.highlighted}" if current else "{listbox.item.normal}"
+                        io.setvar("cic", colour)
+                        buf = f" {{boxcolor}}{{vline}}{colour} {leftbuf}{rightbuf.rjust(width - len(leftbuf) - 4)}{{boxcolor}} {{vline}}"
+                        io.echo(buf, wordwrap=False)
+                    if start + pagesize < len(rows):
+                        io.echo("{promptcolor}[Enter] next, [Q] quit{/all}", wordwrap=False)
+                        if io.inputstring("", "", **kwargs).strip().lower() in ("q", "x"):
+                            break
 
                 io.echo(
                     f" {{boxcolor}}{{llcorner}}{{hline:{width - 2}}}{{lrcorner}}",
