@@ -1,6 +1,7 @@
 import argparse
 
 from bbsengine6 import io, database, member, util
+from bbsengine6.menu_next import MenuOption, read_menu
 
 from . import lib
 
@@ -74,24 +75,55 @@ def juicebarhelp(**kwargs):
     io.echo("[X] Exit Juice Bar")
 
 
-def main(args: argparse.Namespace, **kwargs) -> bool | None:
-    done = False
-    while not done:
-        choices = "H"
-        if member.checkflag(args, "sysop", **kwargs) is True:
-            choices += "Z"
-        ch = io.inputchoice(
-            f"{{var:promptcolor}}juicebar {{var:optioncolor}}[HX]{{var:promptcolor}}: {{var:inputcolor}}",
-            choices + "XQ",
-            "X",
-            help=juicebarhelp,
-            **kwargs,
+def juicebar_menu_options(run, quit_action=None, sysop: bool = False):
+    """The juice bar menu as menu_next options. X is the exit, with Q as its alias.
+
+    ``run(key, title)`` runs H and, for a sysop, Z. Z is not offered to anyone else.
+    """
+    options = [
+        MenuOption(letter="H", label="Hire Mercs", action=lambda _s: run("H", "Hire Mercs")),
+    ]
+    if sysop:
+        options.append(
+            MenuOption(letter="Z", label="Maint", action=lambda _s: run("Z", "Maint"))
         )
-        if ch == "X" or ch == "Q":
-            io.echo("Exit")
-            done = True
-        elif ch == "H":
+    options.append(
+        MenuOption(
+            letter="X",
+            label="Exit Juice Bar",
+            aliases=("Q",),
+            action=quit_action or (lambda _s: None),
+        )
+    )
+    return options
+
+
+def main(args: argparse.Namespace, **kwargs) -> bool | None:
+    sysop = member.checkflag(args, "sysop", **kwargs) is True
+
+    def run(key, title):
+        if key == "H":
             io.echo("hire mercs")
-        elif ch == "Z":
+        elif key == "Z":
             io.echo("maint")
             z(args)
+
+    def quit_juicebar(_state=None):
+        io.echo("Exit")
+
+    done = False
+    while not done:
+        options = juicebar_menu_options(run, quit_action=quit_juicebar, sysop=sysop)
+        # The prompt lists the keys the menu offers, built from the same options, so it cannot drift.
+        keys = "".join(o.letter for o in options if o.letter != "X")
+        choice = read_menu(
+            f"{{var:promptcolor}}juicebar {{var:optioncolor}}[(X){keys}]{{var:promptcolor}}: {{var:inputcolor}}",
+            options,
+            state=None,
+            mode="key",
+            default="X",
+            help=juicebarhelp,
+            reader=io.inputchoice,
+        )
+        if choice.key == "X":
+            done = True

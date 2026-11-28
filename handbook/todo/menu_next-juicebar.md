@@ -1,6 +1,15 @@
-# Juice bar menu -> menu_next (not started)
+# Juice bar menu -> menu_next (done)
 
-> Rule: `X` is the exit and `Q` is its alias. No other option uses either key. Until `menu_next` always protects both (a bbsengine6 change, deferred), this is kept by convention in empyre.
+> Rule: `X` is the exit and `Q` is its alias. No other option uses either key. `read_menu(mode="key")` enforces this: X and Q are always protected.
+
+## Done
+
+- Options built by `juicebar_menu_options(run, quit_action, sysop)`. `Z` is offered only to a sysop. The prompt lists the keys from the same options, so `[(X)H]` for a player and `[(X)HZ]` for a sysop.
+- `H` and `Z` bodies are unchanged placeholders (`hire mercs`, and `maint` followed by `z(args)`).
+
+## Open
+
+- [ ] `H` (hire mercs) is a placeholder that only echoes. Real hiring is not implemented.
 
 Source: `src/empyre/town/juicebar.py`.
 
