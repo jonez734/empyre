@@ -1,3 +1,4 @@
+import importlib
 import random
 import argparse
 from datetime import datetime
@@ -670,6 +671,47 @@ def checkmodule(args, modulename: str, **kwargs: dict):
     if not module.is_importable(x):
         return False
     return module.check(args, x, **kwargs)
+
+
+def _check_reason(args, modulename: str, **kwargs) -> str:
+    """Why checkmodule refused a module: "not-installed", "bad-signature", or "no-access"."""
+    x: str = f"{PACKAGENAME}.{modulename}"
+    try:
+        m = importlib.import_module(x)
+    except Exception:
+        return "not-installed"
+    try:
+        from bbsengine6.module import check_signature, _stub_init, _stub_access, _stub_buildargs, _stub_main
+    except ImportError:
+        return "bad-signature"
+    for name, stub in (("init", _stub_init), ("access", _stub_access), ("buildargs", _stub_buildargs), ("main", _stub_main)):
+        fn = getattr(m, name, None)
+        if fn is not None and callable(fn):
+            try:
+                check_signature(fn, stub, name=name)
+            except TypeError:
+                return "bad-signature"
+    return "no-access"
+
+
+def refusal_reason(args, modulename: str, **kwargs) -> str | None:
+    """None when the module may run; otherwise the reason it cannot."""
+    if checkmodule(args, modulename, **kwargs) is True:
+        return None
+    return _check_reason(args, modulename, **kwargs)
+
+
+_REFUSAL_TEXT = {
+    "no-access": "{module}: not permitted. This command is not open to your account.",
+    "not-installed": "{module}: not installed on this system. Ask the sysop to check the module.",
+    "bad-signature": "{module}: out of date. Its entry points do not match the module contract.",
+    "failed": "{module}: stopped with an error. See the log for details.",
+}
+
+
+def refusal_message(modulename: str, reason: str) -> str:
+    """The operator-facing text for a reason, naming the module."""
+    return _REFUSAL_TEXT.get(reason, _REFUSAL_TEXT["failed"]).format(module=modulename)
 
 
 def runmodule(args, modulename: str, **kwargs: dict):

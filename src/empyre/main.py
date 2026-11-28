@@ -161,8 +161,9 @@ def main(args, **kwargs):
                             **kwargs,
                         )
                         if res is not True:
+                            reason = lib.refusal_reason(args, module, **kwargs)
                             io.echo(
-                                f"error running submodule {module}, returned {res=}",
+                                lib.refusal_message(module, reason or "failed"),
                                 level="error",
                             )
                         io.echo()

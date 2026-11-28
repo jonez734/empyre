@@ -77,7 +77,8 @@ def main(args, **kwargs):
         io.echo(f"play.100: {x=} {player=}", level="debug")
         try:
             if lib.runmodule(args, x, player=player, **kwargs) is False:
-                io.echo(f"error running submodule {x}", level="error")
+                reason = lib.refusal_reason(args, x, player=player, **kwargs)
+                io.echo(lib.refusal_message(x, reason or "failed"), level="error")
         except Exception:
             io.echo_traceback("empyre.play.200:", level="error")
             break
