@@ -571,6 +571,7 @@ def init(args, **kwargs):
     return True
 
 
+# Every subcommand (empyre <name>). quests is reachable only by name: it is not a default module.
 SUBCOMMANDS = (
     "market",
     "weather",
@@ -582,9 +583,23 @@ SUBCOMMANDS = (
     "dock",
     "investments",
     "yearlyreport",
+    "quests",
 )
 
-DEFAULT_MODULES = SUBCOMMANDS
+# The modules a plain empyre run starts. Kept separate from SUBCOMMANDS so adding a subcommand does not change the
+# default run.
+DEFAULT_MODULES = (
+    "market",
+    "weather",
+    "disaster",
+    "harvest",
+    "town",
+    "combat",
+    "shipyard",
+    "dock",
+    "investments",
+    "yearlyreport",
+)
 
 
 def buildargs(args: argparse.Namespace | None = None, **kwargs: dict) -> argparse.ArgumentParser:
