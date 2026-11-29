@@ -54,4 +54,4 @@ include = ["empyre*"]
 version = { attr = "empyre._version.__version__" }
 
 [tool.setuptools.package-data]
-empyre = ["data/*.txt", "data/quests/*.txt", "sql/*.sql", "sql/Makefile"]
+empyre = ["data/*.txt", "quests/*/*.md", "sql/*.sql", "sql/Makefile"]
