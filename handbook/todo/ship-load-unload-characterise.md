@@ -1,4 +1,4 @@
-# Ship load and unload: characterise before any change (not started)
+# Ship load and unload: characterise before any change (done)
 
 Sources: `src/empyre/ship/load.py` (`main`), `src/empyre/ship/unload.py` (`main`).
 
@@ -18,3 +18,8 @@ Sources: `src/empyre/ship/load.py` (`main`), `src/empyre/ship/unload.py` (`main`
 ## Open
 
 - [ ] Stub `selectresource` and `select_item` return shapes (`op.status`, `op.item.pk`) from the real listbox.
+
+## Done
+
+- `src/tests/test_ship_load_unload_characterise.py`: 9 characterisation tests pass (load within stock, adds to an existing entry, over stock refused, zero/negative refused, aborted, cancelled selection; unload within manifest, over manifest refused, zero aborts).
+- One strict xfail: unloading a resource not on the manifest raises `TypeError` (unload.py reads `manifestentry["value"]` before the not-on-board check). Recorded for item 7.

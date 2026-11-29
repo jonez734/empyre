@@ -17,3 +17,7 @@ Source: `src/empyre/ship/unload.py`, `main`.
 ## Depends on
 
 - ship-load-unload-characterise.md (the test harness for this path).
+
+## Also found (characterisation)
+
+- Absent resource crashes: `unload.py` reads `manifestentry["value"]` before the not-on-board check, so the `You do not have any ... on board` message is unreachable. Strict xfail in `test_ship_load_unload_characterise.py`. Fix here, with the clamp order.
