@@ -93,3 +93,15 @@ def test_no_stored_session_prompts(stored):
         auth.authenticate(_args())
     wire.assert_not_called()
     prompt.assert_called_once()
+
+
+def test_an_older_installed_bed_without_stored_session_still_prompts(monkeypatch):
+    """The installed bed may predate stored_session_token. Sign-in must fall back to the prompt, not crash."""
+    import bed.tools.authenticate as bed_authenticate
+
+    monkeypatch.delattr(bed_authenticate, "stored_session_token", raising=False)
+    with patch.object(auth, "_bed_authenticate", return_value=("ok", "tok-new", "jam")) as prompt, \
+         patch.object(auth.member_lib, "set_current_moniker"):
+        moniker = auth.authenticate(_args())
+    assert moniker == "jam"
+    prompt.assert_called_once()

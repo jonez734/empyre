@@ -64,7 +64,11 @@ def _check_stored_session(bed_args: argparse.Namespace) -> tuple[str | None, str
 
     import bed.tools.authenticate as bed_authenticate
 
-    stored = bed_authenticate.stored_session_token(directory=bed_authenticate.token_directory(bed_args))
+    # An installed bed may predate stored_session_token. Without it there is nothing to reuse: prompt as before.
+    lookup = getattr(bed_authenticate, "stored_session_token", None)
+    if lookup is None:
+        return None, None
+    stored = lookup(directory=bed_authenticate.token_directory(bed_args))
     if stored is None:
         return None, None
     _moniker, token = stored
