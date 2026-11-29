@@ -40,3 +40,14 @@ def test_showing_a_quest_part_calls_echo_file_with_its_path():
     path, kwargs = calls[0]
     assert str(path).endswith("success.md")
     assert kwargs.get("page_size", 20) > 0
+
+
+def test_quest_text_pages_with_the_shared_pager_keys():
+    """Quests use io.echo_file, so they get the shared pager: space, enter, q and ? are handled by bbsengine6."""
+    import bbsengine6.io.pager as pager
+
+    assert pager.handle_key(" ") == pager.NEXT_PAGE
+    assert pager.handle_key("KEY_ENTER") == pager.NEXT_LINE
+    assert pager.handle_key("q") == pager.QUIT
+    assert pager.handle_key("?") == pager.HELP
+    assert pager.handle_key("KEY_F1") == pager.HELP
