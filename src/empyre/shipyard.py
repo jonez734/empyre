@@ -1,5 +1,22 @@
 from bbsengine6 import io, util
+from bbsengine6.menu_next import MenuOption, read_menu
 from .ship import lib as libship
+
+
+def shipyard_menu_options(run, quit_action=None):
+    """The shipyard menu as menu_next options. X is the exit, with Q as its alias.
+
+    ``run(key, title)`` is called for B (build). The exit runs ``quit_action``.
+    """
+    return [
+        MenuOption(letter="B", label="Build ship", action=lambda _s: run("B", "Build Ship")),
+        MenuOption(
+            letter="X",
+            label="Quit",
+            aliases=("Q",),
+            action=quit_action or (lambda _s: None),
+        ),
+    ]
 
 
 def init(args, **kwargs):
@@ -46,31 +63,53 @@ def main(args, **kwargs):
 
     util.heading("shipyard")
     done = False
+
+    def build():
+        io.echo(f"Build Ship")
+        coinres = currentplayer.getresource("coins")
+
+        shipres = currentplayer.getresource("ships")
+
+        if (
+            currentplayer.ships + 1
+            > currentplayer.shipyards * libship.SHIPSPERSHIPYARD
+        ):
+            io.echo(
+                f"you do not have enough shipyard capacity to build another ship"
+            )
+            return
+
+        io.echo(
+            f"A ship costs {util.pluralize(shipres['price'], **coinres)}. You have {util.pluralize(currentplayer.coins, **coinres)}"
+        )
+
+    # B leaves the menu after one build attempt, whether or not capacity allowed it (as the loop always did).
+    def run(key, title):
+        if key == "B":
+            build()
+            return True
+        return None
+
+    def quit_shipyard(_state=None):
+        return None
+
     while not done:
         help()
-        ch = io.inputchar(f"shipyard: {{inputcolor}}", "BQ", "Q", **kwargs)
-        if ch == "Q":
+        options = shipyard_menu_options(run, quit_action=quit_shipyard)
+        # The prompt lists the keys the menu offers, built from the same options, so it cannot drift.
+        keys = "".join(o.letter for o in options if o.letter != "X")
+        choice = read_menu(
+            f"shipyard [{{inputcolor}}(X){keys}]: {{inputcolor}}",
+            options,
+            state=currentplayer,
+            mode="key",
+            default="X",
+            reader=io.inputchoice,
+        )
+        if choice.key == "X":
             done = True
-            break
-        elif ch == "B":
-            io.echo(f"Build Ship")
-            coinres = currentplayer.getresource("coins")
-
-            shipres = currentplayer.getresource("ships")
-
-            if (
-                currentplayer.ships + 1
-                > currentplayer.shipyards * libship.SHIPSPERSHIPYARD
-            ):
-                io.echo(
-                    f"you do not have enough shipyard capacity to build another ship"
-                )
-                break
-
-            io.echo(
-                f"A ship costs {util.pluralize(shipres['price'], **coinres)}. You have {util.pluralize(currentplayer.coins, **coinres)}"
-            )
-            break
+        elif choice.key == "B":
+            done = True
     #        elif ch == "T":
     #            io.echo("Trade Shipyards")
     #            res = player.getresource("shipyards")

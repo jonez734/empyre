@@ -1,18 +1,16 @@
-# Shipyard menu -> menu_next (not started)
+# Shipyard menu -> menu_next (done)
 
-> Rule: `X` is the exit and `Q` is its alias. No other option uses either key. Until `menu_next` always protects both (a bbsengine6 change, deferred), this is kept by convention in empyre.
+> Rule: `X` is the exit and `Q` is its alias. No other option uses either key. `read_menu(mode="key")` enforces this: X and Q are always protected.
 
-Source: `src/empyre/shipyard.py`, the `io.inputchar` loop.
+Source: `src/empyre/shipyard.py`.
 
-## Today
+## Done
 
-- Keys `B Q`, default `Q`. `B` builds a ship.
+- Options built by `shipyard_menu_options`: `B` (build) and `X` (exit, alias `Q`). The prompt lists the keys from the same options.
+- B's build attempt ends the menu after one try, as before.
+- Three crashes on the B path were fixed first (commit a153a67): the capacity constant import, the price read, and the cost message.
 
-## Plan
+## Open
 
-- Exit moves from `Q` to `X`, with `Q` as its alias.
-
-## Steps
-
-1. Transcripts for `B`, `Q`, `X`, and an unknown key before conversion.
-2. Characterisation tests; convert; compare; full suite; commit; pointer bump.
+- [ ] The `help()` text lists `[R]` recruit and `[E]` exports, which the menu does not accept. Those lines describe options that do not exist. Remove them, or implement them, in a separate change.
+- [ ] `T` and `S` are commented out in the loop. Left as they were.
