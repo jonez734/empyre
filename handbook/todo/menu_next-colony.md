@@ -1,6 +1,16 @@
-# Colony menu -> menu_next (not started)
+# Colony menu -> menu_next (done)
 
-> Rule: `X` is the exit and `Q` is its alias. No other option uses either key. Until `menu_next` always protects both (a bbsengine6 change, deferred), this is kept by convention in empyre.
+> Rule: `X` is the exit and `Q` is its alias. No other option uses either key. `read_menu(mode="key")` enforces this: X and Q are always protected.
+
+## Done
+
+- Options built by `colony_menu_options`: `C` (continue, leaves), `1`-`4` (grain, serfs, nobles, navigators), and `X` (exit, alias `Q`). The prompt lists each key with its label from the same options.
+- The digit bodies are unchanged echoes.
+
+## Open
+
+- [ ] `1`-`4` only echo today. Real grain, serf, noble, and navigator actions are not implemented.
+- [ ] `colony.stats()` reads `player.navigator` (singular), which may not match the `navigators` column. Not touched here.
 
 Source: `src/empyre/colony/main.py`.
 

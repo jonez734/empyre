@@ -1,6 +1,7 @@
 # @since 20220729
 
 from bbsengine6 import io, util
+from bbsengine6.menu_next import MenuOption, read_menu
 
 
 def init(args, **kwargs):
@@ -56,21 +57,50 @@ def main(args, **kwargs):
         % (util.pluralize(player.colonies, "colony", "colonies", quantity=False))
     )
 
+    def run(key, title):
+        io.echo(title)
+
+    def leave_colony(_state=None):
+        io.echo("X -- exit")
+
     done = False
     while not done:
-        prompt = "{var:optioncolor}[C]{var:promptcolor} Continue {var:optioncolor}[1]{var:promptcolor} Grain {var:optioncolor}[2]{var:promptcolor} Serf {var:optioncolor}[3]{var:labelcolor} Noble {var:optioncolor}[4] Navigator{var:promptcolor}: {var:inputcolor}"
-        ch = io.inputchar(prompt, "C1234", "C", **kwargs)
-        if ch == "C":
+        options = colony_menu_options(run, quit_action=leave_colony)
+        # The prompt lists each key with its label, built from the same options, so it cannot drift.
+        shown = " ".join(
+            f"{{var:optioncolor}}[{o.letter}]{{var:promptcolor}} {o.label}"
+            for o in options
+            if o.letter != "X"
+        )
+        choice = read_menu(
+            f"{shown} {{var:optioncolor}}[X]{{var:promptcolor}} Exit{{var:promptcolor}}: {{var:inputcolor}}",
+            options,
+            state=player,
+            mode="key",
+            default="C",
+            reader=io.inputchoice,
+        )
+        if choice.key in ("C", "X"):
             done = True
-            break
-        elif ch == "1":
-            # grain
-            io.echo("grain")
-        elif ch == "2":
-            io.echo("serfs")
-        elif ch == "3":
-            io.echo("nobles")
-        elif ch == "4":
-            io.echo("navigators")
 
     return True
+
+
+def colony_menu_options(run, quit_action=None):
+    """The colony menu as menu_next options. C continues and leaves; X also exits, with Q as its alias.
+
+    ``run(key, title)`` is called for the digits 1-4. C and the exit leave the menu.
+    """
+    return [
+        MenuOption(letter="C", label="Continue", action=lambda _s: None),
+        MenuOption(letter="1", label="Grain", action=lambda _s: run("1", "grain")),
+        MenuOption(letter="2", label="Serf", action=lambda _s: run("2", "serfs")),
+        MenuOption(letter="3", label="Noble", action=lambda _s: run("3", "nobles")),
+        MenuOption(letter="4", label="Navigator", action=lambda _s: run("4", "navigators")),
+        MenuOption(
+            letter="X",
+            label="Exit",
+            aliases=("Q",),
+            action=quit_action or (lambda _s: None),
+        ),
+    ]
