@@ -1,8 +1,39 @@
 from bbsengine6 import io, util
+from bbsengine6.menu_next import MenuOption, read_menu
 
 from .. import data
 from .. import lib as libempyre
 from . import module
+
+
+def quest_menu_options(runnablequests, run, quit_action=None, help_action=None):
+    """The quests menu as menu_next options, built from the runnable quests.
+
+    Each runnable quest is a digit, mapped by its position: digit 1 is runnablequests[0], and so on.
+    ``run(index)`` starts that quest. ? is always offered as help, not a quest; ``help_action`` shows it, and does
+    nothing when none is given. X is the exit, with Q as its alias.
+    """
+    options = []
+    for index, quest in enumerate(runnablequests):
+        options.append(
+            MenuOption(
+                letter=str(index + 1),
+                label=quest["title"],
+                action=(lambda _state, i=index: run(i)),
+            )
+        )
+    options.append(
+        MenuOption(letter="?", label="Help", action=help_action or (lambda _state: None))
+    )
+    options.append(
+        MenuOption(
+            letter="X",
+            label="Quit",
+            aliases=("Q",),
+            action=quit_action or (lambda _state: None),
+        )
+    )
+    return options
 
 
 def init(args, **kwargs):
@@ -65,15 +96,11 @@ def main(args, **kwargs):
         )
 
         if util.diceroll(20) > 7:
-            #            ttyio.echo("You failed to complete the quest.")
             return False
         return True
 
     def help(**kwargs):
         util.heading("quests")
-
-        #        ttyio.echo("Quests are currently disabled pending repairs.")
-        #        return
 
         if args.debug is True:
             io.echo(f"runnablequests={runnablequests!r}", level="debug")
@@ -88,8 +115,6 @@ def main(args, **kwargs):
         return
 
     runnablequests = []
-    options = ""
-    index = 0
     for q in quests.values():
         io.echo("q=%r" % (q), level="debug")
         callback = q["callback"] if "callback" in q else None
@@ -100,35 +125,14 @@ def main(args, **kwargs):
         ) is True:
             io.echo("true")
             runnablequests.append(q)
-            options += chr(ord("1") + index)
-            index += 1
             io.echo("empyre.quests.100: added quest to list", level="debug")
 
     if args.debug is True:
         io.echo(f"{runnablequests=}" % (runnablequests), level="debug")
 
-    options += "?Q"
-
-    done = False
-    while not done:
-        libempyre.setbottombar(args, "quests", player=player)
-
-        help()
-
-        ch = io.inputchar(
-            f"{{var:promptcolor}}quest {{var:optioncolor}}[{options}]{{var:promptcolor}}: {{var:inputcolor}}",
-            options,
-            "Q",
-            help=help,
-            **kwargs,
-        )
-        if ch == "Q":
-            io.echo("Q -- quit")
-            done = True
-            break
-
-        quest = runnablequests[ord(ch) - ord("1")]
-        io.echo("%s -- %s" % (ch, quest["title"]))
+    def quest_run(index):
+        quest = runnablequests[index]
+        io.echo("%s -- %s" % (index + 1, quest["title"]))
         #        if "intro" in quest:
         #            bbsengine.filedisplay(args, bbsengine.buildfilepath(lib.QUESTDIR, quest["intro"]))
         if "intro" in quest:
@@ -153,5 +157,33 @@ def main(args, **kwargs):
                 io.echo("Quest Incomplete.")
 
         player.save()
+
+    def quit_quests(_state=None):
+        io.echo("Q -- quit")
+
+    done = False
+    while not done:
+        libempyre.setbottombar(args, "quests", player=player)
+
+        options = quest_menu_options(
+            runnablequests,
+            run=quest_run,
+            quit_action=quit_quests,
+            help_action=lambda _state: help(),
+        )
+        # The prompt lists the keys the menu offers, built from the same options, so it cannot drift.
+        keys = "".join(o.letter for o in options if o.letter not in ("X", "?"))
+        shown = f"{keys}?" if keys else "?"
+        choice = read_menu(
+            f"{{var:promptcolor}}quest {{var:optioncolor}}[(X){shown}]{{var:promptcolor}}: {{var:inputcolor}}",
+            options,
+            state=player,
+            mode="key",
+            default="X",
+            help=help,
+            reader=io.inputchoice,
+        )
+        if choice.key == "X":
+            done = True
 
     return
