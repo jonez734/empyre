@@ -65,6 +65,21 @@ def main_exit_code(args) -> int:
     return run_game(args)
 
 
+def _run_subcommand(args, module, subkwargs):
+    """Run one subcommand with the same sign-in and player the main menu gets (see empyre.session)."""
+    from . import session
+
+    with database.context_pool(args, dbname=args.databasename) as pool:
+        moniker = session.open_session(args, pool)
+        if moniker is None:
+            return False
+        player = session.load_player(args, pool, moniker)
+        if player is None:
+            io.echo("empyre: no player for this member", level="error")
+            return False
+        return libempyre.runmodule(args, module, player=player, pool=pool, **subkwargs)
+
+
 def run_game(args) -> int:
     """Run the module the command names: its subcommand, or the main menu when none is given. Returns the exit code."""
     locale.setlocale(locale.LC_ALL, "")
@@ -77,7 +92,9 @@ def run_game(args) -> int:
                 if val is not None:
                     subkwargs[key] = val
         module = args._subparser if args._subparser is not None else "main"
-        return 0 if libempyre.runmodule(args, module, **subkwargs) is not False else 1
+        if args._subparser is None:
+            return 0 if libempyre.runmodule(args, module, **subkwargs) is not False else 1
+        return 0 if _run_subcommand(args, module, subkwargs) is not False else 1
     except KeyboardInterrupt:
         io.echo("{/all}*INTR*")
         return 0

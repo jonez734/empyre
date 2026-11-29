@@ -11,11 +11,19 @@ from empyre import lib
 
 
 def _run(argv):
+    from unittest.mock import MagicMock
+
     parser = lib.buildargs()
     args = parser.parse_args(argv)
     args.modules = [args._subparser] if args._subparser else list(lib.DEFAULT_MODULES)
     calls = []
-    with patch.object(lib, "runmodule", side_effect=lambda a, m, **k: calls.append(m) or True):
+    # A subcommand signs in and loads a player first (empyre.session). Those are patched here: this test is about
+    # which module runs, and the session wiring has its own tests in test_session.py.
+    with patch.object(lib, "runmodule", side_effect=lambda a, m, **k: calls.append(m) or True), \
+         patch("empyre.session.open_session", return_value="alice"), \
+         patch("empyre.session.load_player", return_value=MagicMock()), \
+         patch("empyre.__main__.database.context_pool") as cp:
+        cp.return_value.__enter__.return_value = MagicMock()
         em.run_game(args)
     return calls
 

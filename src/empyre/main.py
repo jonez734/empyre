@@ -95,11 +95,11 @@ def main(args, **kwargs):
     try:
         with database.context_pool(args, dbname=args.databasename) as pool:
             # bed owns the login and the session. The member is the one bed authenticated, not the OS login.
-            from . import auth
+            # The same sign-in runs for subcommands (see empyre.session), so the two paths cannot drift.
+            from . import session
 
-            authenticated = auth.authenticate(args)
+            authenticated = session.open_session(args, pool)
             if authenticated is None:
-                io.echo("empyre: sign-in refused or bed unavailable", level="error")
                 return False
 
             lib.setbottombar(
