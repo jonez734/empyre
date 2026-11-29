@@ -17,6 +17,19 @@ def buildargs(args: argparse.Namespace, **kwargs) -> argparse.ArgumentParser | N
     return libship.buildargs(args, **kwargs)
 
 
+def rename(args: argparse.Namespace, ship, **kwargs) -> bool:
+    """Ask for a new moniker and save it. Returns False when the name is unchanged (nothing saved)."""
+    moniker = libship.inputshipname(
+        args, "ship's moniker:", ship.moniker, **kwargs
+    )
+    if moniker == ship.moniker:
+        io.echo("no change")
+        return False
+    ship.adjust()
+    ship.save(moniker=moniker)
+    return True
+
+
 def main(args: argparse.Namespace, **kwargs) -> bool | None:
     io.echo("ships")
 
@@ -45,14 +58,7 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
                 io.echo("Exit")
                 done = True
             elif ch == "M":
-                moniker = libship.inputshipname(
-                    args, "ship's moniker:", ship.moniker, **kwargs
-                )
-                if moniker == ship.moniker:
-                    io.echo("no change")
-                    continue
-                ship.adjust()
-                ship.save(moniker=moniker)
+                rename(args, ship, **kwargs)
             elif ch == "L":
                 libship.runmodule(args, "load", ship=ship, **kwargs)
             elif ch == "U":
