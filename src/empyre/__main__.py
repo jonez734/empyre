@@ -66,7 +66,7 @@ def main_exit_code(args) -> int:
 
 
 def run_game(args) -> int:
-    """Run the main menu. Returns the exit code."""
+    """Run the module the command names: its subcommand, or the main menu when none is given. Returns the exit code."""
     locale.setlocale(locale.LC_ALL, "")
     time.tzset()
     try:
@@ -76,7 +76,8 @@ def run_game(args) -> int:
                 val = getattr(args, key, None)
                 if val is not None:
                     subkwargs[key] = val
-        return 0 if libempyre.runmodule(args, "main", **subkwargs) is not False else 1
+        module = args._subparser if args._subparser is not None else "main"
+        return 0 if libempyre.runmodule(args, module, **subkwargs) is not False else 1
     except KeyboardInterrupt:
         io.echo("{/all}*INTR*")
         return 0
