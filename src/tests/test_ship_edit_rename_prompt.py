@@ -31,8 +31,10 @@ def test_n_prompts_with_a_fixed_label_and_the_current_name_as_value():
         return currentmoniker
 
     keys = iter(["N", "Q"])
-    with patch.object(lib, "inputshipname", side_effect=fake_inputshipname), \
-         patch.object(lib, "completeShipName", lambda *a, **k: None), \
+    connect_ctx = MagicMock()
+    connect_ctx.__enter__.return_value = object()
+    with patch.object(lib.database, "connect", return_value=connect_ctx), \
+         patch.object(lib, "inputshipname", side_effect=fake_inputshipname), \
          patch.object(lib.io, "inputchar", side_effect=lambda *a, **k: next(keys)), \
          patch.object(lib.io, "echo", lambda *a, **k: None):
         lib._edit(argparse.Namespace(debug=False), "edit", _ship("Argo"), player=MagicMock(), pool=None)

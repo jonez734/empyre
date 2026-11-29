@@ -8,6 +8,7 @@ from psycopg import sql
 
 from bbsengine6 import database, io, member, util
 from bbsengine6.database import _table_identifier
+from bbsengine6.io.completemoniker import completemoniker
 from bbsengine6.listbox import ListboxItem, ListboxResult
 from bbsengine6.listboxcursor import ListboxCursor
 from .. import lib as libempyre
@@ -253,15 +254,16 @@ def _edit(args: argparse.Namespace, mode: str, ship: Ship, **kwargs: Any) -> Shi
             io.echo("Quit")
             done = True
         elif ch == "N":
-            completer = completeShipName(args, **kwargs)
-            moniker = inputshipname(
-                args,
-                "ship's moniker:",
-                ship.moniker,
-                completer=completer,
-                verify=verifyShipNameNotFound,
-                **kwargs,
-            )
+            # The lookup connection serves completion only, for the length of this prompt.
+            with database.connect(args, pool=kwargs.get("pool")) as lookup:
+                moniker = inputshipname(
+                    args,
+                    "ship's moniker:",
+                    ship.moniker,
+                    completer=shipnamecompleter(args, conn=lookup, player=player),
+                    verify=verifyShipNameNotFound,
+                    **kwargs,
+                )
             if moniker is None or ship.moniker == "":
                 io.echo("You must enter a ship name")
                 continue
@@ -305,31 +307,13 @@ def _edit(args: argparse.Namespace, mode: str, ship: Ship, **kwargs: Any) -> Shi
     return ship
 
 
-class completeShipName:
-    def __init__(self, args: argparse.Namespace, **kwargs: Any) -> None:
-        self.args = args
-        self.player = kwargs.get("player", None)
-        self.pool = kwargs.get("pool", None)
-        self.names: list = []
+def shipnamecompleter(args: argparse.Namespace, conn: Any, player: Any) -> completemoniker:
+    """Tab completion of this player's ship names, for the ship name prompt.
 
-        if self.pool is None:
-            io.echo(f"empyre.ship.lib.completeShipName.100: {self.pool=}")
-            return
-
-        with database.connect(args, pool=self.pool) as conn:
-            with database.cursor(conn) as cur:
-                query = sql.SQL("select moniker from {} where playermoniker=%s").format(
-                    _table_identifier("empyre.ship")
-                )
-                dat = (self.player.moniker,)
-                cur.execute(query, dat)
-                if cur.rowcount > 0:
-                    for rec in cur.fetchall():
-                        self.names.append(rec["moniker"])
-
-    def complete(self, text: str, state: int) -> Optional[str]:
-        results = [x for x in self.names if x.startswith(text)] + [None]
-        return results[state]
+    ``conn`` is an open connection held by the caller for the duration of the prompt, as the console does for its
+    moniker prompts. Only ships owned by ``player`` are offered.
+    """
+    return completemoniker(conn, "empyre.ship", ["moniker"], where=("playermoniker", player.moniker))
 
 
 def _generateuniqueshipname(args: argparse.Namespace, **kwargs: Any) -> str:

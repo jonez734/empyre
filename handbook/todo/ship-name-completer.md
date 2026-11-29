@@ -1,4 +1,4 @@
-# Ship name tab completion: completeShipName has the wrong shape (not started)
+# Ship name tab completion: completeShipName has the wrong shape (done)
 
 Source: `src/empyre/ship/lib.py`, class `completeShipName`.
 
@@ -13,3 +13,8 @@ Source: `src/empyre/ship/lib.py`, class `completeShipName`.
 2. Replace the class with `bbsengine6.io.completemoniker` over `empyre.__ship` (`moniker` column, filtered to `playermoniker`). If the filter is needed, extend `completemoniker` with an optional where clause, with its own test first.
 3. Remove `completeShipName`; update `_edit` to pass the new completer.
 4. Full suite; commit; pointer bump.
+
+## Done
+
+- `completeShipName` removed. `shipnamecompleter(args, conn, player)` returns `completemoniker` over `empyre.ship.moniker`, filtered to the player's `playermoniker` (uses the optional `where` added in bbsengine6 9b7d7c5).
+- `_edit` opens a lookup connection for the length of the `N` prompt, as the console does. Test: `src/tests/test_ship_name_completer.py`.
