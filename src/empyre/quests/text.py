@@ -5,6 +5,7 @@ form util.filedisplay takes, as instructions.py passes its packaged file. read()
 Parts are the three names below and nothing else; there is no fallback to the old empyre/data text files.
 """
 
+import contextlib
 import importlib
 import importlib.resources as resources
 
@@ -37,3 +38,19 @@ def read(quest: str, part: str) -> str | None:
     _check(part)
     node = _resource(quest, part)
     return node.read_text(encoding="utf-8") if node is not None else None
+
+
+@contextlib.contextmanager
+def path_part(quest: str, part: str):
+    """Yield a real filesystem path for one part of one quest, or None when it is absent.
+
+    io.echo_file takes a path. importlib.resources.as_file gives one even when the package is inside a zip, extracting
+    it for the duration of the block.
+    """
+    _check(part)
+    node = _resource(quest, part)
+    if node is None:
+        yield None
+        return
+    with resources.as_file(node) as path:
+        yield path

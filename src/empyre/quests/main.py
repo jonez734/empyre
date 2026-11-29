@@ -60,6 +60,21 @@ QUESTS = {
 }
 
 
+QUEST_PAGE_SIZE = 20
+
+
+def show_part_path(quest_key, part):
+    """Show one part of a quest's markdown with io.echo_file, paged. A missing part shows nothing and returns False.
+
+    echo_file pages with the terminal's More? prompt.
+    """
+    with qtext.path_part(quest_key, part) as path:
+        if path is None:
+            return False
+        io.echo_file(str(path), page_size=QUEST_PAGE_SIZE, wordwrap=True)
+    return True
+
+
 def init(args, **kwargs):
     return True
 
@@ -119,25 +134,16 @@ def main(args, **kwargs):
     if args.debug is True:
         io.echo(f"{runnablequests=}" % (runnablequests), level="debug")
 
-    def show_part(quest, part):
-        """Show one part of a quest's markdown. A missing part shows nothing and returns False."""
-        handle = qtext.open_part(quest["key"], part)
-        if handle is None:
-            return False
-        with handle:
-            util.filedisplay(handle)
-        return True
-
     def quest_run(index):
         quest = runnablequests[index]
         io.echo("%s -- %s" % (index + 1, quest["title"]))
-        show_part(quest, "description")
+        show_part_path(quest["key"], "description")
 
         if module.runsubmodule(args, quest["callback"], **kwargs) is True:
-            if not show_part(quest, "success"):
+            if not show_part_path(quest["key"], "success"):
                 io.echo("Quest Completed.")
         else:
-            if not show_part(quest, "fail"):
+            if not show_part_path(quest["key"], "fail"):
                 io.echo("Quest Incomplete.")
 
         player.save()
