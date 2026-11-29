@@ -60,7 +60,7 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
                     for current, leftbuf, rightbuf in rows[start:start + pagesize]:
                         colour = "{listbox.item.highlighted}" if current else "{listbox.item.normal}"
                         io.setvar("cic", colour)
-                        buf = f" {{boxcolor}}{{vline}}{colour} {leftbuf}{rightbuf.rjust(width - len(leftbuf) - 4)} {{boxcolor}}{{/all}}{{vline}}"
+                        buf = f" {{boxcolor}}{{vline}}{colour} {leftbuf}{rightbuf.rjust(width - len(leftbuf) - 4)} {{/all}}{{boxcolor}}{{vline}}"
                         io.echo(buf, wordwrap=False)
                     if start + pagesize < len(rows):
                         io.echo("{promptcolor}[Enter] next, [Q] quit{/all}", wordwrap=False)
