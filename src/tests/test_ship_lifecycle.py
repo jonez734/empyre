@@ -861,7 +861,8 @@ class TestShipSailTUI:
         result = ship_sail.main(
             test_args, player=FakePlayer(), ship=FakeShip(), pool=None
         )
-        assert result is True
+        # Sailing is not available yet (see ship-sail-design); it reports failure rather than success.
+        assert result is False
 
     def test_sail_main_returns_false_without_player(self, test_args):
         class FakeShip:
@@ -991,4 +992,5 @@ class TestShipFullLifecycleTUI:
         result = ship_sail.main(
             test_args, player=player_with_grain, ship=after_unload, pool=test_pool
         )
-        assert result is True
+        # Sailing is not available yet (see ship-sail-design); it reports failure rather than success.
+        assert result is False

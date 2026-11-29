@@ -1,4 +1,4 @@
-# Ship sail: module is a stub (blocked on owner decision)
+# Ship sail: module is a stub (decided: not yet, say so)
 
 Source: `src/empyre/ship/sail.py`. Run by the ship menu's `S` key and by the selectship `s` key.
 
@@ -22,3 +22,14 @@ What does sailing do? Options to choose from:
 ## Interim (no decision yet)
 
 - [ ] The smallest honest change: make `sail.main` say the ship cannot sail yet, and return False so the menu does not report success. Needs owner agreement first.
+
+## Decision (owner)
+
+- "Not yet, say so": sail stays a stub. It prints `Sailing is not available yet.` and returns False. The ship's location and status are not changed.
+- Two existing lifecycle tests asserted that sail returns True. They now assert False, since that was the false success report.
+
+## Remaining gaps (not changed here)
+
+- [ ] The ship menu's `S` branch discards the result of `runmodule`, so the False return reaches no one but the error line. Fine for now, since nothing reports success.
+- [ ] The listbox `_sail_ship` (`lib.py`) returns `selected` regardless of the result, so the list closes as if sailing happened. Fix when the sail rules exist, or sooner if the list should stay open on refusal.
+- [ ] Real sailing rules (location change, or a sailing status) are an owner decision still open.

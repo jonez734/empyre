@@ -26,6 +26,8 @@ def main(args, **kwargs):
         io.echo("Your ship does not exist. Go Away!", level="error")
         return False
 
-    io.echo("sail")
+    # Sailing has no rules yet (the owner has not decided what it does). Say so, and report failure, so the menu
+    # does not tell the player the ship set sail.
     util.heading("set sail")
-    return True
+    io.echo("Sailing is not available yet.", level="error")
+    return False
