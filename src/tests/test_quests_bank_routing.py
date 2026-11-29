@@ -85,10 +85,11 @@ def test_quests_directory_exists():
 
 
 def test_all_quest_files_use_bank():
-    quest_files = list(QUESTS_DIR.glob("*.py"))
-    quest_files = [f for f in quest_files if f.name not in ("__init__.py", "lib.py", "module.py")]
-
-    assert len(quest_files) > 0, "No quest files found"
+    # Quest logic lives in each quest folder as main.py. Scan those, and require the three runnable quests so an
+    # empty scan cannot pass.
+    quest_files = sorted(QUESTS_DIR.glob("*/main.py"))
+    names = {f.parent.name for f in quest_files}
+    assert {"raidpiratecamp", "hauntedcave", "zircon"} <= names, f"runnable quests not scanned: {names}"
 
     all_violations = {}
 
@@ -107,27 +108,27 @@ def test_all_quest_files_use_bank():
 
 
 def test_raidpiratecamp_uses_bank():
-    filepath = QUESTS_DIR / "raidpiratecamp.py"
-    if not filepath.exists():
-        pytest.skip("raidpiratecamp.py not found")
+    # The logic lives in its folder. A missing file fails: it must never skip, or the bank check disappears.
+    filepath = QUESTS_DIR / "raidpiratecamp" / "main.py"
+    assert filepath.is_file(), "raidpiratecamp/main.py missing"
 
     violations = check_file_uses_bank(filepath)
-    assert not violations, f"raidpiratecamp.py violations:\n" + "\n".join(violations)
+    assert not violations, f"raidpiratecamp/main.py violations:\n" + "\n".join(violations)
 
 
 def test_zircon_uses_bank():
-    filepath = QUESTS_DIR / "zircon.py"
-    if not filepath.exists():
-        pytest.skip("zircon.py not found")
+    # The logic lives in its folder. A missing file fails: it must never skip, or the bank check disappears.
+    filepath = QUESTS_DIR / "zircon" / "main.py"
+    assert filepath.is_file(), "zircon/main.py missing"
 
     violations = check_file_uses_bank(filepath)
-    assert not violations, f"zircon.py violations:\n" + "\n".join(violations)
+    assert not violations, f"zircon/main.py violations:\n" + "\n".join(violations)
 
 
 def test_hauntedcave_uses_bank():
-    filepath = QUESTS_DIR / "hauntedcave.py"
-    if not filepath.exists():
-        pytest.skip("hauntedcave.py not found")
+    # The logic lives in its folder. A missing file fails: it must never skip, or the bank check disappears.
+    filepath = QUESTS_DIR / "hauntedcave" / "main.py"
+    assert filepath.is_file(), "hauntedcave/main.py missing"
 
     violations = check_file_uses_bank(filepath)
-    assert not violations, f"hauntedcave.py violations:\n" + "\n".join(violations)
+    assert not violations, f"hauntedcave/main.py violations:\n" + "\n".join(violations)

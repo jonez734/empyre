@@ -1,6 +1,6 @@
 from bbsengine6 import io, util, bank
 
-from .. import lib
+from ... import lib
 
 # Quest 1: 90,000 gold
 # Quest 2: 30 horses
@@ -140,6 +140,10 @@ def init(args, **kwargs):
 
 def access(args, op, **kwargs):
     return True
+
+
+def buildargs(args, **kwargs):
+    return None
 
 
 # @see https://github.com/Pinacolada64/ImageBBS/blob/e9f033af1f0b341d0d435ee23def7120821c3960/v1.2/games/empire6/mdl.emp.delx3.txt#L362
