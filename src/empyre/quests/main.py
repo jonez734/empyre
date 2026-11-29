@@ -1,9 +1,11 @@
+from io import StringIO
+
 from bbsengine6 import io, util
 from bbsengine6.menu_next import MenuOption, read_menu
 
-from .. import data
 from .. import lib as libempyre
 from . import module
+from . import text as qtext
 
 
 def quest_menu_options(runnablequests, run, quit_action=None, help_action=None):
@@ -36,6 +38,30 @@ def quest_menu_options(runnablequests, run, quit_action=None, help_action=None):
     return options
 
 
+# @see archive/empire6/emp.menu5.txt. One folder per quest, like town/. Only quests with a callback are runnable; the
+# others are listed as not yet available until they have logic (see handbook/todo/quests-folders.md).
+QUESTS = {
+    "raidpiratecamp": {
+        "title": "Raid the Pirate's Camp",
+        "callback": "raidpiratecamp.main",
+    },
+    "hauntedcave": {
+        "title": "Mystery of the Haunted Cave",
+        "callback": "hauntedcave.main",
+    },
+    "rescuemaidensister": {"title": "Rescue the Maiden's Sister", "callback": None},
+    "questofgods": {"title": "The Quest of the Gods", "callback": None},
+    "evilcult": {"title": "Eradicate the Evil Cult", "callback": None},
+    "islandofspice": {"title": "Search for the Island of Spice", "callback": None},
+    "birdcity": {"title": "Quest for the Legendary Bird City", "callback": None},
+    "mountainsideship": {"title": "Look for the Mountain-Side Ship", "callback": None},
+    "zircon": {
+        "title": "Seek Arch-Mage Zircon's Help {yellow}{f6}    Warning: Zircon's help is a gamble!{/all}",
+        "callback": "zircon.main",
+    },
+}
+
+
 def init(args, **kwargs):
     return True
 
@@ -52,43 +78,6 @@ def buildargs(args, **kwargs):
 def main(args, **kwargs):
     player = kwargs["player"] if "player" in kwargs else None
 
-    # @see empire6/emp.menu5.txt
-    quests = {
-        # Quest text lives in empyre/data. raidpiratecamp's win file is the unprefixed raidpiratecamp-win.txt; its
-        # content is a 1-byte placeholder and its fail file is empty (see quest-text-files todo).
-        "raidpiratecamp": {
-            "title": "Raid the Pirate's Camp",
-            "intro": "quest-raidpiratecamp-intro.txt",
-            "win": "raidpiratecamp-win.txt",
-            "fail": "quest-raidpiratecamp-fail.txt",
-            "callback": "raidpiratecamp",
-        },
-        "hauntedcave": {
-            "title": "Mystery of the Haunted Cave",
-            "intro": "quest-hauntedcave-intro.txt",
-            "win": "quest-hauntedcave-win.txt",
-            "callback": "hauntedcave",
-        },
-        "rescuemaindenssister": {
-            "title": "Rescue the Maiden's Sister",
-            "callback": None,
-        },
-        "questofgods": {"title": "The Quest of the Gods", "callback": None},
-        "evilcult": {"title": "Eradicate the Evil Cult", "callback": None},
-        "islandofspice": {"title": "Search for the Island of Spice", "callback": None},
-        "birdcity": {"title": "Quest for the Legendary Bird City", "callback": None},
-        "mountainsideship": {
-            "title": "Look for the Mountain-Side Ship",
-            "callback": None,
-            "win": "quest-mountainsideship-win.txt",
-        },
-        "zircon": {
-            "title": "Seek Arch-Mage Zircon's Help {yellow}{f6}    Warning: Zircon's help is a gamble!{/all}",
-            "callback": "quests.zircon",
-            "intro": "quest-zircon-intro.txt",
-            "fail": "quest-zircon-fail.txt",
-        },
-    }
 
     def isquestcompleted():
         return io.inputboolean(
@@ -117,7 +106,7 @@ def main(args, **kwargs):
         return
 
     runnablequests = []
-    for q in quests.values():
+    for key, q in QUESTS.items():
         io.echo("q=%r" % (q), level="debug")
         callback = q["callback"] if "callback" in q else None
         io.echo("empyre.quests.100: callback=%r" % (callback), level="debug")
@@ -126,33 +115,30 @@ def main(args, **kwargs):
             and module.checkmodule(args, callback, buildargs=False, **kwargs) is True
         ) is True:
             io.echo("true")
-            runnablequests.append(q)
+            runnablequests.append({**q, "key": key})
             io.echo("empyre.quests.100: added quest to list", level="debug")
 
     if args.debug is True:
         io.echo(f"{runnablequests=}" % (runnablequests), level="debug")
 
-    def show_text(name):
-        # Quest text is a packaged file in empyre/data, opened through data.get and shown with filedisplay.
-        with data.get(name) as f:
-            util.filedisplay(f)
+    def show_part(quest, part):
+        """Show one part of a quest's markdown. A missing part shows nothing and returns False."""
+        text = qtext.read(quest["key"], part)
+        if text is None:
+            return False
+        util.filedisplay(StringIO(text))
+        return True
 
     def quest_run(index):
         quest = runnablequests[index]
         io.echo("%s -- %s" % (index + 1, quest["title"]))
-        if "intro" in quest:
-            show_text(quest["intro"])
+        show_part(quest, "description")
 
         if module.runsubmodule(args, quest["callback"], **kwargs) is True:
-            if "win" in quest:
-                show_text(quest["win"])
-            else:
+            if not show_part(quest, "success"):
                 io.echo("Quest Completed.")
-
         else:
-            if "fail" in quest:
-                show_text(quest["fail"])
-            else:
+            if not show_part(quest, "fail"):
                 io.echo("Quest Incomplete.")
 
         player.save()
