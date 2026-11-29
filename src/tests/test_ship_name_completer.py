@@ -33,7 +33,7 @@ def test_the_edit_name_prompt_uses_the_ship_name_completer():
 
     keys = iter(["N", "Q"])
     with patch.object(lib, "inputshipname", side_effect=fake_inputshipname), \
-         patch.object(lib.io, "inputchar", side_effect=lambda *a, **k: next(keys)), \
+         patch.object(lib.io, "inputchoice", side_effect=lambda *a, **k: next(keys)), \
          patch.object(lib.io, "echo", lambda *a, **k: None), \
          patch.object(lib.database, "connect") as connect:
         connect.return_value.__enter__.return_value = object()

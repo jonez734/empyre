@@ -9,6 +9,7 @@ from psycopg import sql
 from bbsengine6 import database, io, member, util
 from bbsengine6.database import _table_identifier
 from bbsengine6.io.completemoniker import completemoniker
+from bbsengine6.menu_next import MenuOption, read_menu
 from bbsengine6.listbox import ListboxItem, ListboxResult
 from bbsengine6.listboxcursor import ListboxCursor
 from .. import lib as libempyre
@@ -247,13 +248,7 @@ def _edit(args: argparse.Namespace, mode: str, ship: Ship, **kwargs: Any) -> Shi
         else:
             io.echo()
 
-        ch = io.inputchar(
-            f"{{promptcolor}}{mode} ship: {{inputcolor}}", "MNOAKQ", "", **kwargs
-        )
-        if ch == "Q":
-            io.echo("Quit")
-            done = True
-        elif ch == "N":
+        def name_key():
             # The lookup connection serves completion only, for the length of this prompt.
             with database.connect(args, pool=kwargs.get("pool")) as lookup:
                 moniker = inputshipname(
@@ -266,22 +261,17 @@ def _edit(args: argparse.Namespace, mode: str, ship: Ship, **kwargs: Any) -> Shi
                 )
             if moniker is None or ship.moniker == "":
                 io.echo("You must enter a ship name")
-                continue
+                return
             ship.moniker = moniker
             if ship.status == "build":
                 ship.status = "docked"
-        elif ch == "L":
-            io.echo("Load")
-            runmodule(args, "load", ship=ship, player=player, pool=kwargs.get("pool"))
-        elif ch == "U":
-            io.echo("Unload")
-            runmodule(args, "unload", ship=ship, player=player, pool=kwargs.get("pool"))
-        elif ch == "A":
+
+        def navigator_key():
             io.echo("Navigator")
             nav = player.getresource("navigators")
             if nav is None:
                 io.echo("'navigator' is not a valid resource.", level="error")
-                continue
+                return
             if player.coins < nav["price"]:
                 nav_fmt = {
                     k: v for k, v in nav.items() if k not in ("singular", "plural")
@@ -292,7 +282,8 @@ def _edit(args: argparse.Namespace, mode: str, ship: Ship, **kwargs: Any) -> Shi
             else:
                 player.coins -= nav["price"]
                 ship.navigator = True
-        elif ch == "K":
+
+        def kind_key():
             io.echo("Kind")
             k = io.inputchoice("[C]argo [P]assenger [M]ilitary", "CPM", "C", **kwargs)
             if k == "C":
@@ -304,7 +295,44 @@ def _edit(args: argparse.Namespace, mode: str, ship: Ship, **kwargs: Any) -> Shi
             elif k == "M":
                 io.echo("military carrier")
                 ship.kind = "carrier"
+
+        def quit_edit(_state=None):
+            io.echo("Quit")
+
+        options = ship_edit_options(
+            {"N": name_key, "A": navigator_key, "K": kind_key}, quit_action=quit_edit
+        )
+        # The prompt lists the keys the loop accepts, built from the same options, so it cannot drift.
+        keys = "".join(o.letter for o in options if o.letter != "X")
+        choice = read_menu(
+            f"{{promptcolor}}{mode} ship [{{optioncolor}}(X){keys}{{promptcolor}}]: {{inputcolor}}",
+            options,
+            state=player,
+            mode="key",
+            default="X",
+            reader=io.inputchoice,
+        )
+        if choice.key == "X":
+            done = True
     return ship
+
+
+def ship_edit_options(actions: dict, quit_action=None):
+    """The ship edit loop as menu_next options. N renames, A buys a navigator, K sets the kind.
+
+    ``actions`` maps each key to its zero-argument action. X is the exit, with Q as its alias.
+    """
+    return [
+        MenuOption(letter="N", label="Name", action=lambda _s: actions["N"]()),
+        MenuOption(letter="A", label="Navigator", action=lambda _s: actions["A"]()),
+        MenuOption(letter="K", label="Kind", action=lambda _s: actions["K"]()),
+        MenuOption(
+            letter="X",
+            label="Quit",
+            aliases=("Q",),
+            action=quit_action or (lambda _s: None),
+        ),
+    ]
 
 
 def shipnamecompleter(args: argparse.Namespace, conn: Any, player: Any) -> completemoniker:
