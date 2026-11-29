@@ -1,5 +1,5 @@
 from bbsengine6 import io, util
-from . import ship as libship
+from .ship import lib as libship
 
 
 def init(args, **kwargs):
@@ -68,7 +68,7 @@ def main(args, **kwargs):
                 break
 
             io.echo(
-                f"A ship costs {shipres.price} {util.pluralize('coins', **coinres)}. You have {util.pluralize('coin', **coinres)}"
+                f"A ship costs {util.pluralize(shipres['price'], **coinres)}. You have {util.pluralize(currentplayer.coins, **coinres)}"
             )
             break
     #        elif ch == "T":
