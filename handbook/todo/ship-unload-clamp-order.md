@@ -1,0 +1,19 @@
+# Ship unload: availability message and clamp order (not started)
+
+Source: `src/empyre/ship/unload.py`, `main`.
+
+## Today
+
+- The check `if amount > manifestentryvalue` runs before `if manifestentryvalue < 0: manifestentryvalue = 0`. So a negative manifest value is compared as-is, and the availability message can show a negative count.
+- The message reads `This ship has {pluralize(manifestentryvalue, **playerres)}`, but this is a message about what the ship holds, so a negative value is wrong to show.
+- Untested: nothing drives this path.
+
+## Plan
+
+1. Failing test: a manifest value of -3 is treated as 0 when shown and when comparing; the message never shows a negative count.
+2. Clamp before the comparison (move the `< 0` clamp above the `>` check), so the order is correct.
+3. Full suite; commit; pointer bump.
+
+## Depends on
+
+- ship-load-unload-characterise.md (the test harness for this path).

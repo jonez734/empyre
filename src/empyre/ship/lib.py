@@ -256,6 +256,7 @@ def _edit(args: argparse.Namespace, mode: str, ship: Ship, **kwargs: Any) -> Shi
             completer = completeShipName(args, **kwargs)
             moniker = inputshipname(
                 args,
+                "ship's moniker:",
                 ship.moniker,
                 completer=completer,
                 verify=verifyShipNameNotFound,
