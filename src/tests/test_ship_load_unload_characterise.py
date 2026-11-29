@@ -145,14 +145,6 @@ def test_unload_zero_aborts_and_moves_nothing():
     assert "aborted." in out
 
 
-import pytest
-
-
-@pytest.mark.xfail(
-    strict=True,
-    reason="unload.py reads manifestentry['value'] before checking the resource is on the manifest, so an absent "
-    "resource raises TypeError instead of saying it is not on board. Fix in item 7 (test first).",
-)
 def test_unload_a_resource_not_on_board_says_so():
     player = _player(grain=1)
     ship = _ship({})

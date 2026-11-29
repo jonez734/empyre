@@ -36,6 +36,14 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
         return True
 
     resourcename = op.item.pk
+
+    # Check presence before reading the entry. A resource not on the manifest has no entry to read, and must not
+    # gain one here: asking to unload nothing changes nothing.
+    io.echo(f"{resourcename=}", level="debug")
+    if resourcename not in ship.manifest:
+        io.echo(f"You do not have any {resourcename} on board.")
+        return True
+
     manifestentry = manifest.get_entry(ship, resourcename)
     if type(manifestentry) is int:
         manifestentry = {"value": manifestentry}
@@ -45,15 +53,13 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
 
     playerattr = getattr(player, resourcename)
 
-    io.echo(f"{resourcename=}", level="debug")
-    if resourcename not in ship.manifest:
-        io.echo(f"You do not have any {resourcename} on board.")
-        ship.manifest[resourcename] = {"value": 0}
-        return True
+    # A negative count on the manifest is corrupt data; treat it as empty before it is shown or compared.
+    if manifestentryvalue < 0:
+        manifestentryvalue = 0
 
     amount = io.inputinteger(
         f"{{promptcolor}}unload amount of {resourcename}: {{inputcolor}}",
-        manifestentry["value"],
+        manifestentryvalue,
         **kwargs,
     )
     if amount is None or amount == 0:
@@ -68,9 +74,6 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
             f"This ship has {{valuecolor}}{util.pluralize(manifestentryvalue, **playerres)}"
         )
         return True
-
-    if manifestentryvalue < 0:
-        manifestentryvalue = 0
 
     manifestentry["value"] = manifestentryvalue - amount
     playerattr += amount

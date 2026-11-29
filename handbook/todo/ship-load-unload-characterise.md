@@ -22,4 +22,4 @@ Sources: `src/empyre/ship/load.py` (`main`), `src/empyre/ship/unload.py` (`main`
 ## Done
 
 - `src/tests/test_ship_load_unload_characterise.py`: 9 characterisation tests pass (load within stock, adds to an existing entry, over stock refused, zero/negative refused, aborted, cancelled selection; unload within manifest, over manifest refused, zero aborts).
-- One strict xfail: unloading a resource not on the manifest raises `TypeError` (unload.py reads `manifestentry["value"]` before the not-on-board check). Recorded for item 7.
+- The absent-resource case was a strict xfail, fixed in the unload clamp item and now a passing test.

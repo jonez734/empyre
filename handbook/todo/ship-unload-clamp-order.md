@@ -1,4 +1,4 @@
-# Ship unload: availability message and clamp order (not started)
+# Ship unload: availability message and clamp order (done)
 
 Source: `src/empyre/ship/unload.py`, `main`.
 
@@ -21,3 +21,9 @@ Source: `src/empyre/ship/unload.py`, `main`.
 ## Also found (characterisation)
 
 - Absent resource crashes: `unload.py` reads `manifestentry["value"]` before the not-on-board check, so the `You do not have any ... on board` message is unreachable. Strict xfail in `test_ship_load_unload_characterise.py`. Fix here, with the clamp order.
+
+## Done
+
+- Presence check moved before the entry read: an absent resource prints `You do not have any ... on board.` and returns, and is no longer added to the manifest. Previously it raised `TypeError`.
+- The negative-count clamp moved above the amount prompt and comparison, so a corrupt negative entry is shown as zero and cannot be offered or compared as-is.
+- Tests: `src/tests/test_ship_unload_clamp.py`. The strict xfail in `test_ship_load_unload_characterise.py` is removed, since the case now passes.
