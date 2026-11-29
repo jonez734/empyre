@@ -1,19 +1,7 @@
-# from bbsengine6 import io
+"""The quests package is its menu: 'empyre quests' runs quests/main.py, as 'empyre town' runs town/main.py.
 
-from .. import lib as libempyre
+Each quest is a folder with its own main.py, like town/. This package re-exports the menu's skeleton functions
+(init, access, buildargs, main), which the framework checks on the package.
+"""
 
-
-def init(args, **kwargs):
-    return True
-
-
-def access(args, op, **kwargs):
-    return True
-
-
-def buildargs(args, **kwargs):
-    return None
-
-
-def main(args, **kwargs):
-    return libempyre.runmodule(args, "main", **kwargs)
+from .main import *  # noqa: F401,F403

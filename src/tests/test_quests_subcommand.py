@@ -70,3 +70,14 @@ def test_quests_main_runs_with_a_player_and_no_menu_choice(monkeypatch):
     monkeypatch.setattr(mod.module, "checkmodule", lambda *a, **k: False)
     result = mod.main(argparse.Namespace(debug=False), player=MagicMock())
     assert result is None
+
+
+def test_the_quests_package_is_its_menu():
+    """'empyre quests' resolves to the package. It must expose the menu's main, not a wrapper that runs the main
+    menu: the package re-exports quests/main.py, as town/ does."""
+    import importlib as il
+
+    pkg = il.import_module("empyre.quests")
+    menu = il.import_module("empyre.quests.main")
+    assert pkg.main is menu.main
+    assert pkg.main.__module__ == "empyre.quests.main"
