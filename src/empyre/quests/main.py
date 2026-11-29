@@ -1,5 +1,3 @@
-from io import StringIO
-
 from bbsengine6 import io, util
 from bbsengine6.menu_next import MenuOption, read_menu
 
@@ -123,10 +121,11 @@ def main(args, **kwargs):
 
     def show_part(quest, part):
         """Show one part of a quest's markdown. A missing part shows nothing and returns False."""
-        text = qtext.read(quest["key"], part)
-        if text is None:
+        handle = qtext.open_part(quest["key"], part)
+        if handle is None:
             return False
-        util.filedisplay(StringIO(text))
+        with handle:
+            util.filedisplay(handle)
         return True
 
     def quest_run(index):

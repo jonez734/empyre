@@ -40,3 +40,28 @@ def test_only_the_three_part_names_are_accepted():
 
     with pytest.raises(ValueError):
         loader.read("hauntedcave", "intro")
+
+
+def test_open_returns_a_file_object_for_filedisplay():
+    """filedisplay takes a file object, as instructions.py passes data.get(...). The loader returns one, so the menu
+    needs no in-memory copy."""
+    handle = loader.open_part("hauntedcave", "description")
+    try:
+        assert handle is not None
+        assert hasattr(handle, "read")
+        assert "horses" in handle.read()
+    finally:
+        if handle is not None:
+            handle.close()
+
+
+def test_open_returns_none_for_a_missing_part():
+    assert loader.open_part("birdcity", "fail") is None
+
+
+def test_the_menu_does_not_build_a_stringio():
+    import inspect
+
+    import empyre.quests.main as qmain
+
+    assert "StringIO" not in inspect.getsource(qmain)
