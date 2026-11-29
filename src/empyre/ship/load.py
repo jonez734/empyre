@@ -3,7 +3,6 @@ from typing import Any, Optional
 
 from bbsengine6 import database, io, util
 from .. import lib as libempyre
-from . import manifest as ship_manifest  # noqa: F401  (kept for symmetry with unload.py)
 
 STATUS_CANCELLED = "cancelled"
 STATUS_NOITEMS = "noitems"

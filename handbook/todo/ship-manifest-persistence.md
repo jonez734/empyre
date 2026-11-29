@@ -1,4 +1,4 @@
-# Ship manifest persistence: two save paths, trace which one runs (not started)
+# Ship manifest persistence: two save paths, trace which one runs (done)
 
 Sources: `src/empyre/ship/manifest.py` (`load`, `save`) and `src/empyre/ship/lib.py` (`Ship.save`).
 
@@ -18,3 +18,10 @@ Sources: `src/empyre/ship/manifest.py` (`load`, `save`) and `src/empyre/ship/lib
 ## Open
 
 - [ ] Confirm the schema relationship before changing anything.
+
+## Done
+
+- Confirmed the schema: `empyre.ship` is a non-updatable view (`is_updatable = NO`) joined over the base table `empyre.__ship`. Writes through it cannot persist.
+- No live callers of `manifest.save` or `manifest.load`. Both were removed, with their `sql`, `database`, and `_table_identifier` imports. `load.py`'s unused `manifest` import was removed.
+- The live helpers `select_item` and `get_entry` are kept (used by unload).
+- Tests: `src/tests/test_ship_manifest_persistence.py`.

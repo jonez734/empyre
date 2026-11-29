@@ -1,10 +1,7 @@
 import argparse
 from typing import Any, Optional
 
-from psycopg import sql
-
-from bbsengine6 import database, io
-from bbsengine6.database import _table_identifier
+from bbsengine6 import io
 from bbsengine6.listbox import Listbox, ListboxItem, ListboxResult
 
 
@@ -18,46 +15,6 @@ def access(args, op, **kwargs):
 
 def buildargs(args, **kwargs):
     return None
-
-
-def load(ship) -> dict:
-    def _work(conn: Any) -> dict:
-        with database.cursor(conn) as cur:
-            query = sql.SQL("select manifest from {} where moniker=%s").format(
-                _table_identifier("empyre.ship")
-            )
-            dat = (ship.moniker,)
-            cur.execute(query, dat)
-            if cur.rowcount == 0:
-                return {}
-            rec = cur.fetchone()
-            manifest = rec.get("manifest", {})
-            ship.manifest = manifest if manifest else {}
-            return ship.manifest
-
-    pool = getattr(ship, "pool", None)
-    if pool is None:
-        io.echo(f"manifest.load.100: {pool=}", level="error")
-        return {}
-    with database.connect(ship.args, pool=pool) as conn:
-        return _work(conn)
-
-
-def save(ship) -> bool:
-    def _work(conn: Any) -> bool:
-        with database.cursor(conn) as cur:
-            query = sql.SQL("update {} set manifest=%s where moniker=%s").format(
-                _table_identifier("empyre.ship")
-            )
-            database.execute(cur, query, ship.manifest, ship.moniker)
-            return cur.rowcount > 0
-
-    pool = getattr(ship, "pool", None)
-    if pool is None:
-        io.echo(f"manifest.save.100: {pool=}", level="error")
-        return False
-    with database.connect(ship.args, pool=pool) as conn:
-        return _work(conn)
 
 
 def get_entry(ship, name: str) -> Optional[Any]:
