@@ -65,7 +65,7 @@ def _run(keys, ship=None, player=None, inputs=()):
          patch.object(ship_main.libship, "inputshipname", side_effect=fake_inputshipname), \
          patch.object(ship_main.libempyre, "setbottombar"), \
          patch.object(ship_main.libship, "SHIPSPERSHIPYARD", 5), \
-         patch.object(ship_main.io, "inputchar", side_effect=reader), \
+         patch.object(ship_main.io, "inputchoice", side_effect=reader), \
          patch.object(ship_main.io, "echo", lambda *a, **k: None):
         result = ship_main.main(argparse.Namespace(debug=False), player=player)
     return result, seen

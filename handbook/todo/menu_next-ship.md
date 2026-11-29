@@ -1,6 +1,16 @@
-# Ship menu -> menu_next (not started)
+# Ship menu -> menu_next (done)
 
-> Rule: `X` is the exit and `Q` is its alias. No other option uses either key. Until `menu_next` always protects both (a bbsengine6 change, deferred), this is kept by convention in empyre.
+> Rule: `X` is the exit and `Q` is its alias. No other option uses either key. `read_menu(mode="key")` enforces this: X and Q are always protected.
+
+## Done
+
+- The inline `M` body is `rename()`, and `L`/`U`/`S` dispatch through the menu's `run`. Both are locked by `test_ship_menu_characterise.py`.
+- Options built by `ship_menu_options`: `L`, `U`, `M`, `S`, and `X` (exit, alias `Q`). The prompt lists the keys from the same options.
+
+## Open
+
+- [ ] Characterisation covers the key paths through the menu, not a real ship's manifest. The transcript step (seeded data) is not done.
+- [ ] Seed a ship for the pty test, or stub it as the main-menu test does.
 
 Source: `src/empyre/ship/main.py`.
 
