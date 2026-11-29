@@ -90,7 +90,6 @@ def main(args, **kwargs):
             done = True
             continue
         #        elif ch == "?":
-        #            ttyio.echo("{lightgreen}? -- {cyan}Help")
         #            displayinvestmentoptions(investopts) # opts, player)
         #            continue
         elif ch == "Y":

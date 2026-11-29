@@ -827,7 +827,6 @@ class Player(object):
             value = data.get("value", data.get("default", None))
             if isinstance(value, int) is False:
                 continue
-            # ttyio.echo("player.adjust.100: name=%r" % (name), level="debug")
             if value < 0:
                 lost.append(
                     util.pluralize(
@@ -1465,5 +1464,4 @@ def calculaterank(args: object, player: Player) -> int:
 
 
 #    playerid = getplayerid(args, name)
-#    ttyio.echo("inputplayername.140: name=%r, playerid=%r" % (name, playerid), level="debug")
 #    return playerid

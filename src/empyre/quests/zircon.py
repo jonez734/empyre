@@ -148,7 +148,6 @@ def main(args, **kwargs):
     bank_service = bank.BankService(args)
 
     #    filepath = bbsengine.buildfilepath(lib.QUESTDIR, "zircon-intro.txt")
-    #    ttyio.echo("filepath=%r" % (filepath), level="debug")
     #    bbsengine.filedisplay(args, filepath)
 
     io.echo(f"{player=}", level="debug")

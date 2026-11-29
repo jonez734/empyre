@@ -1,6 +1,5 @@
 import random
 
-# import ttyio6 as ttyio
 # import bbsengine6 as bbsengine
 from bbsengine6 import io, util, bank
 
@@ -84,8 +83,6 @@ def main(args, **kwargs):
     # &"{f6:2} Soldiers Pay:"+str$(wa*(ff+2))+"{f6} Palace Rent :"
     # &str$(tr*f%(1)*10)+"{f6} Nobles Gifts:"+str$(x)
 
-    #    ttyio.echo("Receivables: %s" % "{:>6n}".format(receivables)) # (pluralize(receivables, "credit", "credits")))
-    #    ttyio.echo("Payables:    %s" % "{:>6n}".format(payables)) # (pluralize(payables, "credit", "credits")))
     peoplerequire = player.serfs * 5 + 1  # pr plus_emp6_trading.lbl
     grain = player.grain
     givenpeople = peoplerequire  # gp pr

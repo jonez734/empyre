@@ -301,7 +301,6 @@ def trade(args, player: object, name: str, **kwargs: dict):
             f"{{labelcolor}}You need {{valuecolor}}{util.pluralize(price - player.coins, **morecoinsres)}{{labelcolor}} to purchase {{valuecolor}}{plural}{{/all}}"
         )
 
-    # ttyio.echo("trade.100: admin=%r" % (bbsengine.checkflag(opts, "ADMIN")), level="debug")
 
     done = False
     while not done:
@@ -311,7 +310,6 @@ def trade(args, player: object, name: str, **kwargs: dict):
 
         # currentvalue = getattr(player, attr)
         # prompt = "You have {reverse}%s{/reverse} and {reverse}%s{/reverse}{F6}" % (pluralize(currentvalue, singular, plural), pluralize(player.coins, "coin", "coins"))
-        # ttyio.echo(prompt)
 
         resource = player.getresource(name)
         if resource is None:
@@ -319,7 +317,6 @@ def trade(args, player: object, name: str, **kwargs: dict):
             return
         value = resource.get("value", resource.get("default"))
         prompt = f"{{labelcolor}}You have {{valuecolor}}{util.pluralize(value, **resource)}{{labelcolor}} and {{valuecolor}}{util.pluralize(player.coins, 'coin', 'coins', emoji=':moneybag:')}{{F6}}{{promptcolor}}{name}: {{optioncolor}}[B]{{labelcolor}}uy {{optioncolor}}[S]{{labelcolor}}ell {{optioncolor}}(C){{labelcolor}}ontinue"
-        #        ttyio.echo("trade.120: prompt=%r" % (prompt), interpret=False)
         choices = "BSCYE"
         if member.checkflag(args, "SYSOP", **kwargs) is True:
             prompt += " {optioncolor}[E]{/all}dit"
@@ -441,7 +438,6 @@ def trade(args, player: object, name: str, **kwargs: dict):
 
 class completeResourceName(object):
     def __init__(self, args, attrs):
-        # ttyio.echo("completeAttributeName.100: called")
         self.attrs = attrs
 
     # @log_exceptions
