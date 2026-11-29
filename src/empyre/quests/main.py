@@ -54,16 +54,19 @@ def main(args, **kwargs):
 
     # @see empire6/emp.menu5.txt
     quests = {
+        # Quest text lives in empyre/data. raidpiratecamp's win file is the unprefixed raidpiratecamp-win.txt; its
+        # content is a 1-byte placeholder and its fail file is empty (see quest-text-files todo).
         "raidpiratecamp": {
             "title": "Raid the Pirate's Camp",
-            "intro": "raidpiratecamp-intro.txt",
+            "intro": "quest-raidpiratecamp-intro.txt",
             "win": "raidpiratecamp-win.txt",
-            "fail": "raidpiratecamp-fail.txt",
+            "fail": "quest-raidpiratecamp-fail.txt",
             "callback": "raidpiratecamp",
         },
         "hauntedcave": {
             "title": "Mystery of the Haunted Cave",
-            "intro": "hauntedcave-intro.txt",
+            "intro": "quest-hauntedcave-intro.txt",
+            "win": "quest-hauntedcave-win.txt",
             "callback": "hauntedcave",
         },
         "rescuemaindenssister": {
@@ -77,14 +80,13 @@ def main(args, **kwargs):
         "mountainsideship": {
             "title": "Look for the Mountain-Side Ship",
             "callback": None,
-            "win": "mountainsideship-win.txt",
+            "win": "quest-mountainsideship-win.txt",
         },
         "zircon": {
             "title": "Seek Arch-Mage Zircon's Help {yellow}{f6}    Warning: Zircon's help is a gamble!{/all}",
             "callback": "quests.zircon",
             "intro": "quest-zircon-intro.txt",
-            #            "win": "zircon-win.txt",
-            "fail": "zircon-fail.txt",
+            "fail": "quest-zircon-fail.txt",
         },
     }
 
@@ -130,29 +132,26 @@ def main(args, **kwargs):
     if args.debug is True:
         io.echo(f"{runnablequests=}" % (runnablequests), level="debug")
 
+    def show_text(name):
+        # Quest text is a packaged file in empyre/data, opened through data.get and shown with filedisplay.
+        with data.get(name) as f:
+            util.filedisplay(f)
+
     def quest_run(index):
         quest = runnablequests[index]
         io.echo("%s -- %s" % (index + 1, quest["title"]))
-        #        if "intro" in quest:
-        #            bbsengine.filedisplay(args, bbsengine.buildfilepath(lib.QUESTDIR, quest["intro"]))
         if "intro" in quest:
-            util.filedisplay(
-                args, data.get(quest["intro"])
-            )  # bbsengine.buildfilepath(lib.QUESTDIR, quest["intro"]))  # data.get(quest["intro"]))
+            show_text(quest["intro"])
 
         if module.runsubmodule(args, quest["callback"], **kwargs) is True:
             if "win" in quest:
-                util.filedisplay(
-                    args, util.buildfilepath(libempyre.QUESTDIR, quest["win"])
-                )
+                show_text(quest["win"])
             else:
                 io.echo("Quest Completed.")
 
         else:
             if "fail" in quest:
-                util.filedisplay(
-                    args, util.buildfilepath(libempyre.QUESTDIR, quest["fail"])
-                )
+                show_text(quest["fail"])
             else:
                 io.echo("Quest Incomplete.")
 

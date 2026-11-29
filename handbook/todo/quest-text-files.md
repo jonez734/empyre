@@ -1,4 +1,4 @@
-# Quests: text files and file helpers do not match (not started)
+# Quests: text files and file helpers (done for names and helpers; content open)
 
 Source: `src/empyre/quests/main.py` (`quest_run`) and `src/empyre/data/`.
 
@@ -27,3 +27,17 @@ Source: `src/empyre/quests/main.py` (`quest_run`) and `src/empyre/data/`.
 
 - [ ] Owner decision: rename files or change code names.
 - [ ] Owner decision: the location for quest text (`data/` package, or a path under the game tree).
+
+## Done
+
+- The quest table now names files that exist in `empyre/data`: `quest-*` for intro, fail, and the zircon, hauntedcave, and mountainside files; and `raidpiratecamp-win.txt` (unprefixed, which is where that file lives).
+- `quest_run` reads every intro, win, and fail through one helper, `show_text`, which opens the file with `data.get` and passes it to `util.filedisplay`. The nonexistent `util.buildfilepath` and `libempyre.QUESTDIR` are gone.
+- Tests: `src/tests/test_quest_text_files.py`.
+- Checked through the real `read_menu`: digit 1 (raidpiratecamp) shows its intro and win, and its intro and fail on the fail path.
+
+## Content still open (owner)
+
+- [ ] `quest-raidpiratecamp-fail.txt` is empty (0 bytes), so a failed raid shows nothing.
+- [ ] `raidpiratecamp-win.txt` is a 1-byte placeholder, so a won raid shows nothing.
+- [ ] `quest-zircon.txt` exists but is not named by the table. Decide whether it is used.
+- [ ] `mountainsideship` and `zircon` have no win text in the table, so they say "Quest Completed." Decide whether they need win text.
