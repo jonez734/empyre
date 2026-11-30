@@ -120,16 +120,16 @@ def main(args, **kwargs):
 
     runnablequests = []
     for key, q in QUESTS.items():
-        io.echo("q=%r" % (q), level="debug")
+#        io.echo(f"empyre.quests.140: {q=}", level="debug")
         callback = q["callback"] if "callback" in q else None
-        io.echo("empyre.quests.100: callback=%r" % (callback), level="debug")
+#        io.echo("empyre.quests.100: callback=%r" % (callback), level="debug")
         if (
             callback is not None
             and module.checkmodule(args, callback, buildargs=False, **kwargs) is True
         ) is True:
-            io.echo("true")
+#            io.echo("true")
             runnablequests.append({**q, "key": key})
-            io.echo("empyre.quests.100: added quest to list", level="debug")
+#            io.echo("empyre.quests.120: added quest to list", level="debug")
 
     if args.debug is True:
         io.echo(f"{runnablequests=}" % (runnablequests), level="debug")
