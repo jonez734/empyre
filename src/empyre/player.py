@@ -451,6 +451,7 @@ class Player(object):
                 continue
             clean_data = {k: v for k, v in data.items() if k != "type"}
             v = clean_data.get("value", clean_data.get("default"))
+#            io.echo(f"D: {v=} {name=}", level="debug")
             rec[name] = database.convert_for_jsonb(v)
         resources = copy.copy(self.resources)
         for name, data in resources.items():
