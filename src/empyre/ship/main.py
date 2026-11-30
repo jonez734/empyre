@@ -40,8 +40,11 @@ def ship_menu_options(run, quit_action=None):
 def rename(args: argparse.Namespace, ship, **kwargs) -> bool:
     """Ask for a new moniker and save it. Returns False when the name is unchanged (nothing saved)."""
     moniker = libship.inputshipname(
-        args, "ship's moniker:", ship.moniker, **kwargs
+        args, "ship's moniker:", ship.moniker, noneok=True, **kwargs
     )
+    if libship.is_blank_name(moniker):
+        io.echo("aborted")
+        return False
     if moniker == ship.moniker:
         io.echo("no change")
         return False

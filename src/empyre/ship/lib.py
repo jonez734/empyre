@@ -259,8 +259,8 @@ def _edit(args: argparse.Namespace, mode: str, ship: Ship, **kwargs: Any) -> Shi
                     verify=verifyShipNameNotFound,
                     **kwargs,
                 )
-            if moniker is None or ship.moniker == "":
-                io.echo("You must enter a ship name")
+            if is_blank_name(moniker):
+                io.echo("aborted")
                 return
             ship.moniker = moniker
             if ship.status == "build":
@@ -399,6 +399,14 @@ def verifyShipNameFound(args: argparse.Namespace, moniker: str, **kwargs: Any) -
     if _verifyshipname(args, moniker, **kwargs) is True:
         return False
     return True
+
+
+def is_blank_name(moniker: Any) -> bool:
+    """True when a ship name prompt was aborted: no answer (None), an empty Enter, or only spaces.
+
+    inputstring returns "" for an empty Enter, not None, so both are checked here. Rename and commissioning share this.
+    """
+    return moniker is None or str(moniker).strip() == ""
 
 
 def verifyShipNameNotFound(
