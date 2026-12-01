@@ -336,6 +336,9 @@ def trade(args, player: object, name: str, **kwargs: dict):
                 f"{{promptcolor}}{name}: {{inputcolor}}", value, **kwargs
             )
             io.echo("{/all}")
+            if newvalue is None:
+                # No answer (Enter or a cancelled prompt): keep the value as it is.
+                continue
             if newvalue < 0:
                 newvalue = 0
             if name not in player.resources:
@@ -380,12 +383,17 @@ def trade(args, player: object, name: str, **kwargs: dict):
             fee = int(total_cost * trade_fee / 100) if trade_fee > 0 else 0
             net_amount = total_cost - fee
 
-            bank_result = bank_service.remove_funds(
-                player.moniker,
-                net_amount,
-                transaction_type="purchase",
-                description=f"Bought {quantity} {name}",
-            )
+            try:
+                bank_result = bank_service.remove_funds(
+                    player.moniker,
+                    net_amount,
+                    transaction_type="purchase",
+                    description=f"Bought {quantity} {name}",
+                )
+            except Exception:
+                # The bank raised before taking the money: put the stock back, then let the error show.
+                setattr(player, name, int(v - quantity))
+                raise
             if not bank_result.get("success", False):
                 io.echo(f"{{var:labelcolor}}Bank transaction failed: {{var:valuecolor}}{bank_result.get('message', 'unknown error')}", level="error")
                 setattr(player, name, int(v - quantity))
@@ -404,23 +412,32 @@ def trade(args, player: object, name: str, **kwargs: dict):
             )
             if quantity is None or quantity < 1:
                 break
-            v = getattr(player, name)
-            v -= quantity
             if name not in player.resources:
                 io.echo(f"invalid resource: {name}", level="error")
                 continue
+            v = getattr(player, name)
+            if quantity > v:
+                # Refuse before anything is written: a sale cannot be more than is held.
+                io.echo(f"You only have {util.pluralize(v, **player.getresource(name))} to sell.", level="error")
+                continue
+            v -= quantity
             setattr(player, name, int(v))
 
             total_proceeds = quantity * price
             fee = int(total_proceeds * trade_fee / 100) if trade_fee > 0 else 0
             net_amount = total_proceeds - fee
 
-            bank_result = bank_service.add_funds(
-                player.moniker,
-                net_amount,
-                transaction_type="sale",
-                description=f"Sold {quantity} {name}",
-            )
+            try:
+                bank_result = bank_service.add_funds(
+                    player.moniker,
+                    net_amount,
+                    transaction_type="sale",
+                    description=f"Sold {quantity} {name}",
+                )
+            except Exception:
+                # The bank raised before paying out: put the stock back, then let the error show.
+                setattr(player, name, int(v + quantity))
+                raise
             if not bank_result.get("success", False):
                 io.echo(f"{{var:labelcolor}}Bank transaction failed: {{var:valuecolor}}{bank_result.get('message', 'unknown error')}", level="error")
                 setattr(player, name, int(v + quantity))
