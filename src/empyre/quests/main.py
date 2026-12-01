@@ -47,12 +47,24 @@ QUESTS = {
         "title": "Mystery of the Haunted Cave",
         "callback": "hauntedcave.main",
     },
-    "rescuemaidensister": {"title": "Rescue the Maiden's Sister", "callback": None},
-    "questofgods": {"title": "The Quest of the Gods", "callback": None},
-    "evilcult": {"title": "Eradicate the Evil Cult", "callback": None},
-    "islandofspice": {"title": "Search for the Island of Spice", "callback": None},
-    "birdcity": {"title": "Quest for the Legendary Bird City", "callback": None},
-    "mountainsideship": {"title": "Look for the Mountain-Side Ship", "callback": None},
+    "rescuemaidensister": {
+        "title": "Rescue the Maiden's Sister",
+        "callback": "rescuemaidensister.main",
+    },
+    "questofgods": {"title": "The Quest of the Gods", "callback": "questofgods.main"},
+    "evilcult": {"title": "Eradicate the Evil Cult", "callback": "evilcult.main"},
+    "islandofspice": {
+        "title": "Search for the Island of Spice",
+        "callback": "islandofspice.main",
+    },
+    "birdcity": {
+        "title": "Quest for the Legendary Bird City",
+        "callback": "birdcity.main",
+    },
+    "mountainsideship": {
+        "title": "Look for the Mountain-Side Ship",
+        "callback": "mountainsideship.main",
+    },
     "zircon": {
         "title": "Seek Arch-Mage Zircon's Help {yellow}{f6}    Warning: Zircon's help is a gamble!{/all}",
         "callback": "zircon.main",
@@ -91,17 +103,6 @@ def buildargs(args, **kwargs):
 def main(args, **kwargs):
     player = kwargs["player"] if "player" in kwargs else None
 
-
-    def isquestcompleted():
-        return io.inputboolean(
-            "{var:promptcolor}quest completed? {var:optioncolor}[Yn]{var:promptcolor}: {var:inputcolor}",
-            "Y",
-            **kwargs,
-        )
-
-        if util.diceroll(20) > 7:
-            return False
-        return True
 
     def help(**kwargs):
         util.heading("quests")

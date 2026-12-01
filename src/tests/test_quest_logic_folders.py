@@ -10,7 +10,17 @@ import pathlib
 
 QUESTS_DIR = pathlib.Path(__file__).resolve().parents[1] / "empyre" / "quests"
 
-RUNNABLE = ["raidpiratecamp", "hauntedcave", "zircon"]
+RUNNABLE = [
+    "raidpiratecamp",
+    "hauntedcave",
+    "rescuemaidensister",
+    "questofgods",
+    "evilcult",
+    "islandofspice",
+    "birdcity",
+    "mountainsideship",
+    "zircon",
+]
 
 
 def test_each_runnable_quest_has_a_main_entry_point_in_its_folder():

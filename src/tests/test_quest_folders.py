@@ -24,7 +24,7 @@ QUEST_FOLDERS = [
 ]
 
 # Quests with reward logic in code. Only these are runnable.
-RUNNABLE = {"raidpiratecamp", "hauntedcave", "zircon"}
+RUNNABLE = {"raidpiratecamp", "hauntedcave", "rescuemaidensister", "questofgods", "evilcult", "islandofspice", "birdcity", "mountainsideship", "zircon"}
 
 # Folders whose archive text includes a success (win) and a fail text. Zircon's fail is the archive's zircon-lose.
 HAS_SUCCESS = {"raidpiratecamp", "hauntedcave", "rescuemaidensister", "questofgods", "evilcult", "islandofspice",
