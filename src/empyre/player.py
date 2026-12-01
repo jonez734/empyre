@@ -530,7 +530,7 @@ class Player(object):
                 io.echo(f"{name=} {curval=} {oldval=}", level="debug")
             if curval != oldval:
                 io.echo(
-                    f"player.isdirty.100: {name=} {oldval=} {curval=}", level="debug"
+                    f"player.isdirty.160: {name=} {oldval=} {curval=}", level="debug"
                 )
                 dirty = True
 
