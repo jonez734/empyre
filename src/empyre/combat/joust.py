@@ -93,14 +93,15 @@ def main(args, **kwargs):
         else:
             lost.append("100 acres")
     elif x == 3:
-        bank_service.add_funds(player.moniker, 1000, transaction_type="joust_win", description="Joust winnings")
-        player.coins = bank_service.get_balance(player.moniker)
-        gained.append("1000 coins")
+        # Report the coins only when the bank accepted the credit.
+        if libempyre.bank_transact(lambda: bank_service.add_funds(player.moniker, 1000, transaction_type="joust_win", description="Joust winnings")):
+            player.coins = bank_service.get_balance(player.moniker)
+            gained.append("1000 coins")
     elif x == 4:
         if player.coins >= 1000:
-            bank_service.remove_funds(player.moniker, 1000, transaction_type="joust_loss", description="Joust loss")
-            player.coins = bank_service.get_balance(player.moniker)
-            lost.append("1000 coins")
+            if libempyre.bank_transact(lambda: bank_service.remove_funds(player.moniker, 1000, transaction_type="joust_loss", description="Joust loss")):
+                player.coins = bank_service.get_balance(player.moniker)
+                lost.append("1000 coins")
     elif x == 5:
         player.nobles += 1
         gained.append("1 noble")

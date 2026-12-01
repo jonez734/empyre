@@ -58,9 +58,9 @@ def main(args, **kwargs):
         current_balance = bank_service.get_balance(player.moniker)
         diff = x - current_balance
         if diff > 0:
-            bank_service.add_funds(player.moniker, diff, transaction_type="sysop_set", description="Sysop set coins")
+            lib.bank_transact(lambda: bank_service.add_funds(player.moniker, diff, transaction_type="sysop_set", description="Sysop set coins"))
         elif diff < 0:
-            bank_service.remove_funds(player.moniker, abs(diff), transaction_type="sysop_set", description="Sysop set coins")
+            lib.bank_transact(lambda: bank_service.remove_funds(player.moniker, abs(diff), transaction_type="sysop_set", description="Sysop set coins"))
         player.coins = bank_service.get_balance(player.moniker)
     elif x is not None:
         io.echo("coins cannot be less than zero")

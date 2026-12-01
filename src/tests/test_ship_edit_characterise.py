@@ -47,7 +47,18 @@ def _run(keys, ship=None, player=None, kinds=()):
         prompts.append(prompt)
         return feed.pop(0) if feed else "Q"
 
+    # The navigator is paid through the bank; a fake bank that accepts the debit keeps these tests off the database.
+    fake_bank = MagicMock()
+    balance = {"coins": player.coins if player else 0}
+
+    def remove(moniker, amount, **kwargs):
+        balance["coins"] -= amount
+        return {"success": True}
+
+    fake_bank.remove_funds.side_effect = remove
+    fake_bank.get_balance.side_effect = lambda moniker: balance["coins"]
     with patch.object(lib.database, "connect", return_value=ctx), \
+         patch.object(lib.bank, "BankService", return_value=fake_bank), \
          patch.object(lib.io, "inputchoice", side_effect=reader), \
          patch.object(lib.io, "echo", lambda *a, **k: echoes.append(str(a[0]) if a else "")):
         result = lib._edit(argparse.Namespace(debug=False), "edit", ship or _ship(),

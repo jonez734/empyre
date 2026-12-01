@@ -63,7 +63,11 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
         )
         return
 
-    bank_service.remove_funds(player.moniker, amount, transaction_type="exchange", description="Exchange credits for coins")
+    # Take the credits first, and only pay coins when the debit went through.
+    debit = bank_service.remove_funds(player.moniker, amount, transaction_type="exchange", description="Exchange credits for coins")
+    if not debit.get("success", False):
+        io.echo(f"{{var:labelcolor}}Bank transaction failed: {{var:valuecolor}}{debit.get('message', 'unknown error')}", level="error")
+        return
     bank_service.add_funds(player.moniker, amount * exchangerate, transaction_type="exchange", description="Exchange credits for coins")
     player.coins = bank_service.get_balance(player.moniker)
 

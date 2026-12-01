@@ -6,7 +6,7 @@ from typing import Any, Optional
 import dateutil.tz
 from psycopg import sql
 
-from bbsengine6 import database, io, member, util
+from bbsengine6 import bank, database, io, member, util
 from bbsengine6.database import _table_identifier
 from bbsengine6.io.completemoniker import completemoniker
 from bbsengine6.menu_next import MenuOption, read_menu
@@ -280,7 +280,19 @@ def _edit(args: argparse.Namespace, mode: str, ship: Ship, **kwargs: Any) -> Shi
                     f"You need {util.pluralize(nav['price'], 'coin', 'coins', **nav_fmt)} to purchase a navigator"
                 )
             else:
-                player.coins -= nav["price"]
+                # Pay through the bank, so the debit survives the next load (sync_player_coins reads the bank).
+                bank_service = bank.BankService(args)
+                price = nav["price"]
+                bank_result = bank_service.remove_funds(
+                    player.moniker,
+                    price,
+                    transaction_type="purchase",
+                    description="Bought navigator",
+                )
+                if not bank_result.get("success", False):
+                    io.echo(f"Bank transaction failed: {bank_result.get('message', 'unknown error')}", level="error")
+                    return
+                player.coins = bank_service.get_balance(player.moniker)
                 ship.navigator = True
 
         def kind_key():

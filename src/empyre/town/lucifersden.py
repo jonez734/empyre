@@ -97,15 +97,16 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
         if args.debug is True:
             io.echo(f"{dice=}", level="debug")
 
+        # The serfs are the price of the round: they change only when the bank accepts the coin movement.
         if dice == pick:
             io.echo("{green}MATCH!{/all}{F6}")
-            bank_service.add_funds(player.moniker, bet * odds, transaction_type="gambling_win", description="Lucifer's Den winnings")
-            player.coins = bank_service.get_balance(player.moniker)
-            player.serfs -= 50
+            if lib.bank_transact(lambda: bank_service.add_funds(player.moniker, bet * odds, transaction_type="gambling_win", description="Lucifer's Den winnings")):
+                player.coins = bank_service.get_balance(player.moniker)
+                player.serfs -= 50
         else:
-            bank_service.add_funds(player.moniker, bet, transaction_type="gambling_loss", description="Lucifer's Den loss (refund)")
-            player.coins = bank_service.get_balance(player.moniker)
-            player.serfs -= 10
+            if lib.bank_transact(lambda: bank_service.add_funds(player.moniker, bet, transaction_type="gambling_loss", description="Lucifer's Den loss (refund)")):
+                player.coins = bank_service.get_balance(player.moniker)
+                player.serfs -= 10
 
         # b=int(rnd(.)*(og+1)+1):on-(a=b)goto {:104}:pn=pn+x:sf=sf-10
         # &"{f6}{white}Close Enough!{f6}{pound}q1":goto {:170}

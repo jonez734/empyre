@@ -29,6 +29,23 @@ def sync_player_coins(args, player) -> None:
         pass
 
 
+def bank_transact(call) -> bool:
+    """Run one bank call (a zero-argument callable returning the bank's result dict).
+
+    True when the bank accepted it. A refusal, or an exception, is shown to the player and returns False, so the caller
+    can leave its own state alone. Every coin-changing call should go through this and check the result first.
+    """
+    try:
+        result = call()
+    except Exception as exc:
+        io.echo(f"{{var:labelcolor}}Bank transaction failed: {{var:valuecolor}}{exc}", level="error")
+        return False
+    if isinstance(result, dict) and not result.get("success", False):
+        io.echo(f"{{var:labelcolor}}Bank transaction failed: {{var:valuecolor}}{result.get('message', 'unknown error')}", level="error")
+        return False
+    return True
+
+
 class ShipKind(str, Enum):
     PASSENGER = "passenger"
     CARGO = "cargo"

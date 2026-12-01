@@ -3,6 +3,7 @@ import random
 # import bbsengine6 as bbsengine
 from bbsengine6 import io, util, bank
 
+from . import lib
 from . import player as libplayer
 
 
@@ -159,9 +160,9 @@ def main(args, **kwargs):
 
     bank_service = bank.BankService(args)
     if receivables > 0:
-        bank_service.add_funds(player.moniker, receivables, transaction_type="yearly_receivables", description="Yearly report receivables")
+        lib.bank_transact(lambda: bank_service.add_funds(player.moniker, receivables, transaction_type="yearly_receivables", description="Yearly report receivables"))
     if payables > 0:
-        bank_service.remove_funds(player.moniker, payables, transaction_type="yearly_payables", description="Yearly report payables")
+        lib.bank_transact(lambda: bank_service.remove_funds(player.moniker, payables, transaction_type="yearly_payables", description="Yearly report payables"))
     player.coins = bank_service.get_balance(player.moniker)
 
     rank = libplayer.calculaterank(args, player)
