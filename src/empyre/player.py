@@ -452,11 +452,11 @@ class Player(object):
             clean_data = {k: v for k, v in data.items() if k != "type"}
             v = clean_data.get("value", clean_data.get("default"))
 #            io.echo(f"D: {v=} {name=}", level="debug")
-            rec[name] = database.convert_for_jsonb(v)
+            rec[name] = database.convert_for_jsonb(v, label=name)
         resources = copy.copy(self.resources)
         for name, data in resources.items():
             v = data.get("value", data["default"])
-            resources[name]["value"] = database.convert_for_jsonb(v)
+            resources[name]["value"] = database.convert_for_jsonb(v, label=name)
         rec["resources"] = database.Jsonb(resources)
         return rec
 
