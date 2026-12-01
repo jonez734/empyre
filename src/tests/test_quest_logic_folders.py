@@ -38,8 +38,10 @@ def test_the_callbacks_name_the_folder_entry_points():
 
 
 def test_zircon_gift_logic_keeps_its_relative_imports_working():
+    """Zircon's gift tables follow the archive: three tiers of five faces, then the extra gifts."""
     mod = importlib.import_module("empyre.quests.zircon.main")
-    assert hasattr(mod, "zircon1") and hasattr(mod, "zircon8")
+    assert len(mod.TIER1) == len(mod.TIER2) == len(mod.TIER3) == 5
+    assert [spec[2] for spec in mod.EXTRA_GIFTS] == ["turns", "exports", "dragons"]
 
 
 def test_bank_routing_is_checked_in_the_folder_and_cannot_silently_skip():
