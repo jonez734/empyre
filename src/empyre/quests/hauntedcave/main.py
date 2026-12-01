@@ -2,6 +2,12 @@
 
 from bbsengine6 import io, util
 
+from .. import roll
+
+# Archive gate for quests 1-8: mdl.emp.delx3.txt:50419, a d20 won on 1-5.
+SPEC_DICE = [(20, 1)]
+WIN_AT_OR_BELOW = 5
+
 
 def init(args, **kwargs):
     return True
@@ -21,14 +27,7 @@ def main(args, **kwargs):
         io.echo("You do not exist! Go Away!", level="error")
         return False
 
-    def isquestcompleted():
-        return io.inputboolean(
-            "{var:promptcolor}quest completed? {var:optioncolor}[Yn]{var:promptcolor}: {var:inputcolor}",
-            "Y",
-            **kwargs,
-        )
-
-    if isquestcompleted() is True:
+    if roll.attempt(args, SPEC_DICE, WIN_AT_OR_BELOW, **kwargs) is True:
         horseres = player.getresource("horses")
         io.echo(
             f"{{labelcolor}}You gain {{valuecolor}}{util.pluralize(30, **horseres)}"

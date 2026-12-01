@@ -1,6 +1,12 @@
 from bbsengine6 import io, util, bank
 
+from .. import roll
+
 # @since 20220731 created quests.raidpiratecamp.py
+
+# Archive gate for quests 1-8: mdl.emp.delx3.txt:50419, a d20 won on 1-5.
+SPEC_DICE = [(20, 1)]
+WIN_AT_OR_BELOW = 5
 
 
 def init(args, **kwargs):
@@ -21,14 +27,7 @@ def main(args, **kwargs):
 
     io.echo(f"{player.coins=}", level="debug")
 
-    def isquestcompleted():
-        return io.inputboolean(
-            "{var:promptcolor}quest completed? {var:optioncolor}[Yn]{var:promptcolor}: {var:inputcolor}",
-            "Y",
-            **kwargs,
-        )
-
-    if isquestcompleted() is True:
+    if roll.attempt(args, SPEC_DICE, WIN_AT_OR_BELOW, **kwargs) is True:
         coinres = player.getresource("coins")
         io.echo(f"You gain {util.pluralize(30000, **coinres)}")
         bank_service.add_funds(
