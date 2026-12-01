@@ -39,6 +39,12 @@ def run_install(args) -> int:
         if startup_main.verify(args, conn=conn) is not True:
             io.echo("{level.error}empyre --install failed: objects are not all present", level="error")
             return 1
+        # Fund empyre_bank from zoid6's pool. Refused when zoid6 --install has not run; a rerun funds nothing.
+        from . import bank_install
+
+        if bank_install.fund_app(args, "empyre").get("success") is not True:
+            io.echo("{level.error}empyre --install failed: empyre_bank not funded", level="error")
+            return 1
     io.echo("{level.ok}empyre --install complete", level="ok")
     return 0
 

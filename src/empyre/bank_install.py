@@ -1,0 +1,43 @@
+"""empyre's share of zoid6's install-time bank allocation, and the step that funds empyre_bank with it.
+
+The pool and per-app amounts are zoid6's (zoid6.json, bank_accounts). empyre reads its own amount from there and
+funds empyre_bank from zoid6_bank, through bbsengine6's install_app_account, which is idempotent. The step refuses
+first when zoid6_bank has no pool, which means ``zoid6 --install`` has not run.
+"""
+
+from __future__ import annotations
+
+import argparse
+from typing import Any
+
+from bbsengine6 import bank, io
+
+APP = "empyre"
+POOL_ACCOUNT = "zoid6_bank"
+
+
+def zoid6_allocation() -> dict:
+    """zoid6's allocation (pool and per-app amounts), read from zoid6's config."""
+    from zoid6 import bank_allocation
+
+    return bank_allocation.load()
+
+
+def amount_for(app: str, allocation: dict | None = None) -> int:
+    """The amount ``app`` is given. An app missing from the allocation is an error, not a zero."""
+    alloc = allocation if allocation is not None else zoid6_allocation()
+    return int(alloc["apps"][app])
+
+
+def fund_app(args: argparse.Namespace, app: str = APP, *, allocation: dict | None = None) -> dict:
+    """Fund ``<app>_bank`` from zoid6_bank. Refuses when zoid6_bank has no pool yet."""
+    alloc = allocation if allocation is not None else zoid6_allocation()
+    svc = bank.BankService(args)
+    if svc.get_balance(POOL_ACCOUNT) <= 0:
+        io.echo(f"{app} --install: {POOL_ACCOUNT} has no pool; run 'zoid6 --install' first", level="error")
+        return {"success": False, "message": "zoid6 --install has not run"}
+    result = svc.install_app_account(app, amount_for(app, alloc), pool=POOL_ACCOUNT)
+    if not result.get("success"):
+        io.echo(f"{app} --install: bank funding failed: {result.get('message')}", level="error")
+        return {"success": False, "message": result.get("message", "funding failed")}
+    return result
