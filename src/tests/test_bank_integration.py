@@ -186,9 +186,9 @@ class TestEmpyreLucifersDenUsesBank(unittest.IsolatedAsyncioTestCase):
                 with patch("empyre.town.lucifersden.io.inputboolean", return_value=True):
                     with patch("empyre.town.lucifersden.io.echo"):
                         with patch("empyre.town.lucifersden.lib.setbottombar"):
-                            with patch("empyre.town.lucifersden.util.diceroll", return_value=3):
-                                with patch("empyre.town.lucifersden.random.randint", return_value=3):
-                                    result = main(self.test_args, player=player)
+                            with patch("empyre.town.lucifersden.util.diceroll", return_value=3), \
+                                 patch("empyre.town.lucifersden.between", return_value=3):
+                                result = main(self.test_args, player=player)
 
         mock_bank_service.add_funds.assert_called()
         call_args = mock_bank_service.add_funds.call_args

@@ -51,10 +51,10 @@ class TestAttackPalace:
         with patch("empyre.combat.attackpalace.io.echo") as mock_echo:
             # Guards thwart when r1*30 < r2*10*3; 1.0 and 1.0 sits on the boundary (30 < 30 is false).
             with patch(
-                "empyre.combat.attackpalace.random.random",
+                "empyre.combat.attackpalace.fraction_of_one",
                 side_effect=[0.5, 1.0],
             ):
-                with patch("empyre.combat.attackpalace.random.randint", return_value=2):
+                with patch("empyre.combat.attackpalace.between", return_value=2):
                     result = main(test_args, player=player, otherplayer=otherplayer)
 
         assert result is True
@@ -71,11 +71,11 @@ class TestAttackPalace:
 
         with patch("empyre.combat.attackpalace.io.echo"):
             with patch(
-                "empyre.combat.attackpalace.random.random",
+                "empyre.combat.attackpalace.fraction_of_one",
                 # Success when r1*ps >= r2*os*3: 0.99*100 >= 0.01*os*3 holds for these soldier counts.
                 side_effect=[0.99, 0.01],
             ):
-                with patch("empyre.combat.attackpalace.random.randint", return_value=5):
+                with patch("empyre.combat.attackpalace.between", return_value=5):
                     result = main(test_args, player=player, otherplayer=otherplayer)
 
         assert result is True
@@ -90,11 +90,11 @@ class TestAttackPalace:
 
         with patch("empyre.combat.attackpalace.io.echo"):
             with patch(
-                "empyre.combat.attackpalace.random.random",
+                "empyre.combat.attackpalace.fraction_of_one",
                 # Success when r1*ps >= r2*os*3: 0.99*100 >= 0.01*os*3 holds for these soldier counts.
                 side_effect=[0.99, 0.01],
             ):
-                with patch("empyre.combat.attackpalace.random.randint", return_value=5):
+                with patch("empyre.combat.attackpalace.between", return_value=5):
                     result = main(test_args, player=player, otherplayer=otherplayer)
 
         assert result is True
@@ -109,11 +109,11 @@ class TestAttackPalace:
 
         with patch("empyre.combat.attackpalace.io.echo"):
             with patch(
-                "empyre.combat.attackpalace.random.random",
+                "empyre.combat.attackpalace.fraction_of_one",
                 # Success when r1*ps >= r2*os*3: 0.99*100 >= 0.01*os*3 holds for these soldier counts.
                 side_effect=[0.99, 0.01],
             ):
-                with patch("empyre.combat.attackpalace.random.randint", return_value=50):
+                with patch("empyre.combat.attackpalace.between", return_value=50):
                     result = main(test_args, player=player, otherplayer=otherplayer)
 
         assert result is True

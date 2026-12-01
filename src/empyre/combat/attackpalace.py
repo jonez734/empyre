@@ -1,6 +1,6 @@
-import random
 
 from bbsengine6 import io, util
+from ..dice import between, fraction_of_one
 
 
 def init(args, **kwargs):
@@ -30,9 +30,9 @@ def main(args, **kwargs):
 
     # empire6/plus_emp6_combat.lbl#L108
     io.echo("{F6:2}You attack an enemy palace...")
-    if random.random() * player.soldiers < random.random() * otherplayer.soldiers * 3:
+    if fraction_of_one() * player.soldiers < fraction_of_one() * otherplayer.soldiers * 3:
         io.echo("{F6}{lightblue}Guards appear and thwart your attempt!")
-        soldierslost = random.randint(2, player.soldiers // 3)
+        soldierslost = between(2, player.soldiers // 3)
         res = player.getresource("soldiers")
         io.echo(
             "{F6:2}{white}--> {lightblue}The guards kill %s{F6}"
@@ -43,7 +43,7 @@ def main(args, **kwargs):
         return True
     io.echo("{F6}You destroyed one of their palaces!{f6}")
     otherplayer.palaces -= 1
-    soldierslost = random.randint(1, player.soldiers // 2)
+    soldierslost = between(1, player.soldiers // 2)
     if otherplayer.nobles > 0:
         otherplayer.nobles += 1
     otherplayer.soldiers = min(otherplayer.nobles * 20, otherplayer.soldiers)

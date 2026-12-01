@@ -19,7 +19,6 @@ def _run(bank, dice, serfs=2000, bet=100, pick=3):
     bets = iter([bet, None])
     picks = iter([pick])
     with patch.object(lucifer.bank, "BankService", return_value=bank), \
-         patch.object(lucifer.random, "randint", return_value=3), \
          patch.object(lucifer.util, "diceroll", return_value=dice), \
          patch.object(lucifer.io, "inputinteger", side_effect=lambda *a, **k: (
              next(bets) if "Bet" in a[0] else next(picks))), \

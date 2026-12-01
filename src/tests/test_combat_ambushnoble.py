@@ -79,7 +79,7 @@ class TestAmbushNoble:
             with patch("empyre.combat.ambushnoble.io.echo") as mock_echo:
                 # Foil when r1*ps < r2*os*1.7 (0.01*100 < 0.99*100*1.7); the third draw sets x.
                 with patch(
-                    "empyre.combat.ambushnoble.random",
+                    "empyre.combat.ambushnoble.fraction_of_one",
                     side_effect=[0.01, 0.99, 0.5],
                 ):
                     result = main(test_args, player=player, otherplayer=otherplayer)
@@ -95,7 +95,7 @@ class TestAmbushNoble:
             with patch("empyre.combat.ambushnoble.io.echo"):
                 # Same foil draw as above; the third draw sets the soldiers lost.
                 with patch(
-                    "empyre.combat.ambushnoble.random",
+                    "empyre.combat.ambushnoble.fraction_of_one",
                     side_effect=[0.01, 0.99, 0.5],
                 ):
                     result = main(test_args, player=player, otherplayer=otherplayer)
@@ -110,7 +110,7 @@ class TestAmbushNoble:
         with patch("empyre.combat.ambushnoble.util.heading"):
             with patch("empyre.combat.ambushnoble.io.echo"):
                 with patch(
-                    "empyre.combat.ambushnoble.random",
+                    "empyre.combat.ambushnoble.fraction_of_one",
                     side_effect=[0.99, 0.01],
                 ):
                     main(test_args, player=player, otherplayer=otherplayer)

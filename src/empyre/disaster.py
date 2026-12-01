@@ -1,8 +1,8 @@
-import random
 
 from bbsengine6 import io, util
 
 from . import lib
+from .dice import between
 
 
 def init(args, **kwargs):
@@ -50,19 +50,19 @@ def _handle_damage(player, resourcename, amount):
 def plague(player):
     damage = []
 
-    x = random.randint(0, player.serfs // 4)  # int(random.random()*player.serfs/4)
+    x = between(0, player.serfs // 4)  # int(random.random()*player.serfs/4)
     if x > 0:
         res = _handle_damage(player, "serfs", x)
         damage.append(res)
 
-    x = random.randint(
+    x = between(
         0, player.soldiers // 2
     )  # int(random.random()*player.soldiers/2)
     if x > 0:
         res = _handle_damage(player, "soldiers", x)
         damage.append(res)
 
-    x = random.randint(0, player.nobles // 3)  # int(random.random()*player.nobles/3)
+    x = between(0, player.nobles // 3)  # int(random.random()*player.nobles/3)
     if x > 0:
         res = _handle_damage(player, "nobles", x)
         damage.append(res)
@@ -75,7 +75,7 @@ def rats(player):
     if player.grain < 3:
         io.echo("EEEK! rats wander through but find no grain to eat!")
         return
-    x = random.randint(1, player.grain // 3)  # int(random.random()*player.grain/3)
+    x = between(1, player.grain // 3)  # int(random.random()*player.grain/3)
     res = _handle_damage(player, "grain", x)
     io.echo(f"EEEK! rats eat {res} of grain!")
 
@@ -102,17 +102,17 @@ def earthquake(player):
 def volcano(player):
     damage = []
 
-    x = random.randint(0, player.markets // 3)  # int(random.random()*player.markets/3)
+    x = between(0, player.markets // 3)  # int(random.random()*player.markets/3)
     if x > 0:
         res = _handle_damage(player, "markets", x)
         damage.append(res)
 
-    x = random.randint(0, player.mills // 4)  # int(random.random()*player.mills/4)
+    x = between(0, player.mills // 4)  # int(random.random()*player.mills/4)
     if x > 0:
         res = _handle_damage(player, "mills", x)
         damage.append(res)
 
-    x = random.randint(
+    x = between(
         0, player.foundries // 3
     )  # int(random.random()*player.foundries/3)
     if x > 0:
@@ -127,7 +127,7 @@ def volcano(player):
 
 
 def tidalwave(player):
-    x = random.randint(
+    x = between(
         0, player.shipyards // 2
     )  # int(random.random()*player.shipyards/2)
     if player.shipyards >= x:

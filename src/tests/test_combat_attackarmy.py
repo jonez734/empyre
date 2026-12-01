@@ -43,7 +43,7 @@ class TestAttackArmy:
     def test_breaks_when_player_soldiers_exhausted(self, test_args, player, otherplayer):
         player.soldiers = 0
         with patch("empyre.combat.attackarmy.io.echo") as mock_echo:
-            with patch("empyre.combat.attackarmy.random.random", return_value=0.5):
+            with patch("empyre.combat.attackarmy.fraction_of_one", return_value=0.5):
                 main(test_args, player=player, otherplayer=otherplayer)
         echo_calls = [str(c) for c in mock_echo.call_args_list]
         assert any("no soldiers" in c.lower() for c in echo_calls)
@@ -51,7 +51,7 @@ class TestAttackArmy:
     def test_breaks_when_otherplayer_soldiers_exhausted(self, test_args, player, otherplayer):
         otherplayer.soldiers = 0
         with patch("empyre.combat.attackarmy.io.echo") as mock_echo:
-            with patch("empyre.combat.attackarmy.random.random", return_value=0.5):
+            with patch("empyre.combat.attackarmy.fraction_of_one", return_value=0.5):
                 main(test_args, player=player, otherplayer=otherplayer)
         echo_calls = [str(c) for c in mock_echo.call_args_list]
         assert any("opponent" in c.lower() and "soldiers" in c.lower() for c in echo_calls)
@@ -64,10 +64,10 @@ class TestAttackArmy:
         initial_land = otherplayer.land
 
         with patch("empyre.combat.attackarmy.io.echo"):
-            with patch("empyre.combat.attackarmy.random.random", return_value=0.99):
+            with patch("empyre.combat.attackarmy.fraction_of_one", return_value=0.99):
                 # The capture gate is player.soldiers > randint(0, land). A draw of 0 passes it for 100 soldiers;
                 # 1000 failed the gate and the land was never taken.
-                with patch("empyre.combat.attackarmy.random.randint", return_value=0):
+                with patch("empyre.combat.attackarmy.fraction", return_value=0):
                     main(test_args, player=player, otherplayer=otherplayer)
 
         assert otherplayer.land == 0
@@ -81,8 +81,8 @@ class TestAttackArmy:
         otherplayer.land = 1000
 
         with patch("empyre.combat.attackarmy.io.echo"):
-            with patch("empyre.combat.attackarmy.random.random", return_value=0.01):
-                with patch("empyre.combat.attackarmy.random.randint", return_value=0):
+            with patch("empyre.combat.attackarmy.fraction_of_one", return_value=0.01):
+                with patch("empyre.combat.attackarmy.fraction", return_value=0):
                     main(test_args, player=player, otherplayer=otherplayer)
 
         assert player.soldiers == 0
@@ -91,8 +91,8 @@ class TestAttackArmy:
         player.soldiers = 1
         otherplayer.soldiers = 1
         with patch("empyre.combat.attackarmy.io.echo"):
-            with patch("empyre.combat.attackarmy.random.random", return_value=0.99):
-                with patch("empyre.combat.attackarmy.random.randint", return_value=1000):
+            with patch("empyre.combat.attackarmy.fraction_of_one", return_value=0.99):
+                with patch("empyre.combat.attackarmy.fraction", return_value=1000):
                     main(test_args, player=player, otherplayer=otherplayer)
 
         player.adjust.assert_called()

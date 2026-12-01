@@ -28,7 +28,7 @@ class TestSoldierPromotion:
     def test_declines_promotion_when_player_says_no(self, test_args):
         player = DummyPlayer(soldiers=20, turncount=1, soldierpromotioncount=0)
         with patch("empyre.town.soldierpromotion.io.inputboolean", return_value=False):
-            with patch("empyre.town.soldierpromotion.random.randint", return_value=3):
+            with patch("empyre.dice.util.diceroll", return_value=4):
                 result = soldierpromotion.main(test_args, player=player)
         assert result is None
         assert player.soldiers == 20
@@ -37,7 +37,7 @@ class TestSoldierPromotion:
     def test_returns_early_when_promotable_is_zero(self, test_args):
         player = DummyPlayer(soldiers=20, turncount=1, soldierpromotioncount=0)
         with patch("empyre.town.soldierpromotion.io.inputboolean", return_value=True):
-            with patch("empyre.town.soldierpromotion.random.randint", return_value=0):
+            with patch("empyre.dice.util.diceroll", return_value=1):
                 result = soldierpromotion.main(test_args, player=player)
         assert result is None
         assert player.soldiers == 20

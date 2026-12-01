@@ -1,8 +1,8 @@
-import random
 
 from bbsengine6 import io, util
 
 from . import lib as libempyre
+from .dice import between, fraction_of_one
 
 
 def init(args, **kwargs):
@@ -27,7 +27,7 @@ def main(args, **kwargs):
     x = int(
         (
             player.land * player.weatherconditions
-            + (random.random() * player.serfs)
+            + (fraction_of_one() * player.serfs)
             + player.grain * player.weatherconditions
         )
         / 3
@@ -103,7 +103,7 @@ def main(args, **kwargs):
         "horses", singular="horse requires", plural="horses require"
     )
     if player.horses > 0:
-        horsesrequire = random.randint(2, 7) * player.horses * 10
+        horsesrequire = between(2, 7) * player.horses * 10
         io.echo(
             f"Your {util.pluralize(player.horses, quantity=False, **horsesres)} {util.pluralize(horsesrequire, **grainres)}"
         )

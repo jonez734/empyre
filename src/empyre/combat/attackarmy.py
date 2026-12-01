@@ -1,6 +1,6 @@
-import random
 
 from bbsengine6 import io, util
+from ..dice import fraction, fraction_of_one
 
 
 def init(args, **kwargs):
@@ -85,10 +85,10 @@ def main(args, **kwargs):
         # z9 == player.training, og == otherplayer.training, and ez == otherplayer.land
         # if (rnd(1)*wz)+(rnd(1)*(300+z9*5)) > (rnd(1)*ed)+(rnd(1)*(300+og*5)) then {:combat_90} # what are "z9" and "og"?
         if (
-            (random.random() * wz) + (random.random() * (300 + player.training * 5))
+            (fraction_of_one() * wz) + (fraction_of_one() * (300 + player.training * 5))
         ) > (
-            (random.random() * ed)
-            + (random.random() * (300 + otherplayer.training * 5))
+            (fraction_of_one() * ed)
+            + (fraction_of_one() * (300 + otherplayer.training * 5))
         ):
             otherplayer.soldiers -= 1  # ew -= 1
             b2 -= 1
@@ -99,7 +99,7 @@ def main(args, **kwargs):
 
             # at this point, either otherplayer.soldiers == 0 or b2 == 0
             _bn = 1  # when > 0, shows player attributes
-            if player.soldiers > random.randint(0, otherplayer.land):
+            if player.soldiers > fraction(otherplayer.land + 1):
                 io.echo("You conquered their land!")
                 player.land += otherplayer.land
                 otherplayer.land = 0

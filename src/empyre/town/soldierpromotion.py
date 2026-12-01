@@ -1,10 +1,10 @@
-import random
 import argparse
 
 
 from bbsengine6 import io, util
 
 from . import lib
+from ..dice import fraction
 
 
 # @since 20230106 moved to empyre.town.soldierpromotion
@@ -50,7 +50,7 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
         )
         return
 
-    promotable = random.randint(0, 4)
+    promotable = fraction(5)
 
     util.heading(": Soldier Promotions :")
     io.echo(

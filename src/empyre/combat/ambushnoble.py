@@ -1,6 +1,7 @@
-from random import random
 
 from bbsengine6 import io, util
+
+from ..dice import fraction_of_one
 
 
 def init(args, **kwargs):
@@ -33,10 +34,10 @@ def main(args, **kwargs):
         io.echo("No Nobles found!")
         return True
 
-    if random() * player.soldiers < random() * otherplayer.soldiers * 1.7:
+    if fraction_of_one() * player.soldiers < fraction_of_one() * otherplayer.soldiers * 1.7:
         io.echo("Their guards foil your plans!")
         # @see mdl.emp.delx3.txt
-        x = int(random() * (player.soldiers * 0.3)) + 1
+        x = int(fraction_of_one() * (player.soldiers * 0.3)) + 1
         player.soldiers -= x
 
     player.adjust()

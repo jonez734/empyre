@@ -1,5 +1,4 @@
 import importlib
-import random
 import argparse
 from datetime import datetime
 
@@ -9,6 +8,7 @@ from enum import Enum
 from bbsengine6 import io, member, database, util, module, listbox, bank, bottombar
 
 from . import player as libplayer
+from .dice import fraction
 
 
 def get_player_coins(args, player) -> int:
@@ -258,7 +258,7 @@ def generatename(args):
         "Kathel",
         "Icell",
     )
-    return namelist[random.randint(0, len(namelist) - 1)]
+    return namelist[fraction(len(namelist))]
 
 
 def newsentry(

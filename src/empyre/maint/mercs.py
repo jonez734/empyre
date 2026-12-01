@@ -1,9 +1,9 @@
 import argparse
-import random
 
 from bbsengine6 import database, io, member, util
 
 from . import lib
+from ..dice import between
 
 
 def init(args: argparse.Namespace, **kwargs) -> bool | None:
@@ -46,13 +46,13 @@ def generate_merc_teams_with_costs(
         dict: A dictionary where keys are team names and values are dictionaries with member count and total cost.
     """
     # Generate a random number of teams
-    num_teams = random.randint(1, max_teams)
+    num_teams = between(1, max_teams)
 
     # Create teams with random members and costs
     teams = {}
     for i in range(1, num_teams + 1):
-        num_members = random.randint(min_members, max_members_per_team)
-        cost_per_member = random.randint(min_cost_per_member, max_cost_per_member)
+        num_members = between(min_members, max_members_per_team)
+        cost_per_member = between(min_cost_per_member, max_cost_per_member)
         total_cost = num_members * cost_per_member
         teams[f"Team_{i}"] = {
             "members": num_members,

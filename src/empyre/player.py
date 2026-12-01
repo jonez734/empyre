@@ -1,7 +1,6 @@
 # @since 20250226
 import argparse
 import copy
-import random
 from datetime import datetime
 from typing import Any, Optional
 
@@ -13,6 +12,7 @@ from bbsengine6.listbox import ListboxItem, ListboxResult
 
 from .ship import lib as libship
 from . import lib as libempyre
+from .dice import fraction
 
 TURNSPERDAY: int = 99
 HORSESPERSTABLE: int = 50
@@ -43,7 +43,7 @@ RESOURCES = {
         "ship": None,
     },
     "serfs": {
-        "default": SERFS + random.randint(0, 200),
+        "default": SERFS + fraction(201),
         "singular": "serf",
         "plural": "serfs",
         "ship": "passenger",

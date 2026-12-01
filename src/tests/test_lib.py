@@ -39,27 +39,26 @@ def _fragment_render(kind: str) -> str:
 
 class TestGeneratename:
     def test_returns_name_from_list(self, test_args):
-        with patch("empyre.lib.random.randint", return_value=0):
+        with patch("empyre.dice.util.diceroll", return_value=1):
             name = generatename(test_args)
             assert name == "Richye"
 
     def test_returns_last_name(self, test_args):
-        with patch("empyre.lib.random.randint", return_value=45):
+        with patch("empyre.dice.util.diceroll", return_value=46):
             name = generatename(test_args)
             assert name == "Icell"
 
     def test_returns_middle_name(self, test_args):
-        with patch("empyre.lib.random.randint", return_value=25):
+        with patch("empyre.dice.util.diceroll", return_value=26):
             name = generatename(test_args)
             assert name == "Joycie"
 
     def test_random_randint_called_within_bounds(self, test_args):
-        with patch("empyre.lib.random.randint", return_value=5) as mock_rand:
+        with patch("empyre.dice.util.diceroll", return_value=6) as mock_rand:
             generatename(test_args)
             mock_rand.assert_called_once()
             args = mock_rand.call_args[0]
-            assert args[0] == 0
-            assert args[1] == 45
+            assert args[0] == 46
 
 
 class TestBuildargs:

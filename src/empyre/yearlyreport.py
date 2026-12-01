@@ -1,10 +1,10 @@
-import random
 
 # import bbsengine6 as bbsengine
 from bbsengine6 import io, util, bank
 
 from . import lib
 from . import player as libplayer
+from .dice import fraction_of_one
 
 
 def init(args, **kwargs):
@@ -30,18 +30,18 @@ def main(args, **kwargs):
     # ff = player.combatvictorycount
     # p1 = palace percentage (up to 10 pieces)
     # p2=int(((rnd(1)*75)+sf/100)*f%(2))
-    p2 = int(((random.random() * 75) + player.serfs // 100) * player.markets)
+    p2 = int(((fraction_of_one() * 75) + player.serfs // 100) * player.markets)
     # p3=int(((rnd(1)*100)+gr/1000)*f%(3))
-    p3 = int(((random.random() * 100) + player.grain // 1000) * player.mills)
+    p3 = int(((fraction_of_one() * 100) + player.grain // 1000) * player.mills)
     # p4=((rnd(1)*175)+wa)*f%(4)/(2-ff)
     p4 = (
-        ((random.random() * 175) + player.soldiers)
+        ((fraction_of_one() * 175) + player.soldiers)
         * player.foundries
         // (2 - player.combatvictorycount)
     )
     # p5=((rnd(1)*200)+la/30)*f%(5)/(2-ff)
     p5 = (
-        ((random.random() * 200) + player.land // 30)
+        ((fraction_of_one() * 200) + player.land // 30)
         * player.shipyards
         // (2 - player.combatvictorycount)
     )
@@ -51,7 +51,7 @@ def main(args, **kwargs):
     # py=(wa*(ff+2))+(tr*f%(1)*10)/40:xx=int(tr*(rnd(0)*nb))*100/4
 
     noblegifts = (
-        int(player.taxrate * (random.random() * player.nobles)) * 100 // 4
+        int(player.taxrate * (fraction_of_one() * player.nobles)) * 100 // 4
     )  # xx
     if noblegifts < 1 and player.nobles > 67:
         a = player.nobles // 5
@@ -100,10 +100,10 @@ def main(args, **kwargs):
         )
 
     serfsstarved = 0  # j
-    newbornserfs = int(random.random() * (player.serfs // 12) + 10)  # z(3)
-    naturaldeaths = int(random.random() * (player.serfs // 10) + 30)  # z(1)
+    newbornserfs = int(fraction_of_one() * (player.serfs // 12) + 10)  # z(3)
+    naturaldeaths = int(fraction_of_one() * (player.serfs // 10) + 30)  # z(1)
     immigration = int(
-        random.random() * (player.serfs // 15) + 10
+        fraction_of_one() * (player.serfs // 15) + 10
     )  # z(5)=int(rnd(1)*(x(19)/15)+10)
 
     srf = player.getresource("serfs")

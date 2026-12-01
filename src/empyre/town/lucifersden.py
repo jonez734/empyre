@@ -3,13 +3,13 @@
 # @see https://github.com/Pinacolada64/ImageBBS/blob/master/v1.2/games/empire6/plus_emp6_town.lbl#L162
 
 import argparse
-import random
 
 # import bbsengine6 as bbsengine
 from bbsengine6 import io, util, bank
 
 from .. import lib
 from . import lib as townlib
+from ..dice import between
 
 
 def init(args: argparse.Namespace, **kwargs) -> bool | None:
@@ -59,7 +59,7 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
     done = False
     bank_service = bank.BankService(args)
     while not done:
-        odds = random.randint(2, 4)
+        odds = between(2, 4)
         io.echo("{normalcolor}Odds: {valuecolor}%s to 1{normalcolor}" % (odds))
         if player.serfs < 1000:
             io.echo(
