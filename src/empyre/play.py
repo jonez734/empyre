@@ -85,7 +85,6 @@ def main(args, **kwargs):
         player.adjust()
         player.save()
 
-    io.echo("turn complete!", level="success")
-    io.echo("{/all}")
+    io.echo(f"turn complete!{{/all}}", level="success")
 
     return True
