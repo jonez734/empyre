@@ -58,20 +58,20 @@ def combat_menu_options(run, quit_action=None, help_action=None):
     return options
 
 
+def combathelp(**kwargs):
+    """The combat help: F1 and ? both print this, so the two keys always show the same text."""
+    util.heading("Combat Menu")
+    for m in MENU:
+        io.echo(f"{{var:optioncolor}}[{m['hotkey']}]{{var:labelcolor}} {m['label']}")
+    return
+
+
 def main(args, **kwargs):
     player = kwargs["player"] if "player" in kwargs else None
     otherplayer = None
 
     def sneakattack():
         pass
-
-    def combathelp(**kwargs):
-        util.heading("Combat Menu")
-        for m in MENU:
-            io.echo(
-                f"{{var:optioncolor}}[{m['hotkey']}]{{var:labelcolor}} {m['label']}"
-            )
-        return
 
     libempyre.setbottombar(args, "combat: select opponent", player=player)
 
@@ -127,7 +127,6 @@ def main(args, **kwargs):
             done = True
 
         def showhelp(_state=None):
-            io.echo("{var:inputcolor}Help")
             combathelp()
 
         read_menu(
