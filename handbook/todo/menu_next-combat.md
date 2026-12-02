@@ -6,17 +6,18 @@ Source: `src/empyre/combat/main.py`. Menu rows are in `MENU`.
 
 ## Today
 
-- Converted in `e8e90fe`. Keys `1-5` attack, `6` and `Q` cease fighting, `?` is help. Read with `protected=("Q",)`.
+- Converted in `e8e90fe`. Keys `1-5` attack, `6` and `Q` cease fighting, `?` is help.
+- `protected=("Q",)` is removed in `d50e5ff`. `menu_next` always protects `X` and `Q`, so the keyword is not needed.
 - Transcripts for every key are byte-identical before and after `e8e90fe`.
 - The "Not Yet Implemented" message is removed (owner decision).
 
 ## Follow-up
 
-1. Drop `protected=("Q",)`. Exit is `X`, with `Q` and `6` as aliases of it.
-2. The `?` help option stays as it is.
-3. Re-record transcripts; explain each difference (the exit key shown changes, if it does).
-4. Full empyre suite, then commit, then the meta-repo pointer bump.
+1. Done in `d50e5ff`: drop `protected=("Q",)`. Exit is `X`, with `Q` and `6` as aliases of it.
+2. Done: `?` is offered through `help_action`, and F1 `help=` uses the same `combathelp`. Covered by `src/tests/test_combat_menu_options.py`.
+3. Open: re-record transcripts; explain each difference (the exit key shown changes, if it does). Not re-recorded, since that needs a live terminal session.
+4. Open: full empyre suite, then commit, then the meta-repo pointer bump. The suite cannot run in the current venv (`bcrypt` is missing).
 
 ## Open
 
-- [ ] Follow-up steps 1-4 above.
+- [ ] Follow-up steps 3-4 above.
