@@ -1332,12 +1332,21 @@ def inputplayername(prompt: str = "player name: ", oldvalue: str = "", **kwargs:
     args = kwargs.get("args", argparse.Namespace())
     pool = kwargs.get("pool", None)
     verify = kwargs.pop("verify", verifyPlayerNameFound)
+    noneok = kwargs.get("noneok", False)
+
+    def verify_unless_empty(buffer, **vkwargs):
+        # An empty entry the caller allows (noneok) is the "no selection" answer, not a moniker to look up.
+        # verifyPlayerNameFound("") finds no row and would reject it, beeping instead of returning None.
+        if noneok is True and buffer == "":
+            return True
+        return verify(buffer, **vkwargs)
+
     # Tab completes existing monikers. The lookup connection serves completion only.
     with database.connect(args, pool=pool) as lookup:
         name = io.inputstring(
             prompt,
             oldvalue,
-            verify=verify,
+            verify=verify_unless_empty,
             completer=completemoniker(lookup, "empyre.player", ["moniker"]),
             completerdelims="",
             **kwargs,
