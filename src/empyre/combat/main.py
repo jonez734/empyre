@@ -75,15 +75,19 @@ def main(args, **kwargs):
 
     libempyre.setbottombar(args, "combat: select opponent", player=player)
 
-    otherplayer = libplayer.select(
-        args, title="select opponent", prompt="opponent: ", **kwargs
+    # Any member's player may be attacked, so the opponent is named by moniker rather than picked from
+    # the attacker's own players.
+    opponentmoniker = libplayer.inputplayername(
+        "Attack Whom? >> ", noneok=True, args=args, **kwargs
     )
-    if otherplayer is False:
-        io.echo("failed to select opponent", level="error")
-        return False
-    elif otherplayer is None:
+    if not opponentmoniker:
         io.echo("no attack.", level="info")
         return None
+
+    otherplayer = libplayer.load(args, opponentmoniker, **kwargs)
+    if not otherplayer:
+        io.echo("failed to select opponent", level="error")
+        return False
 
     if player.moniker == otherplayer.moniker:
         if (
