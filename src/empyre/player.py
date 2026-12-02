@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Any, Optional
 
 import dateutil.tz
-from bbsengine6 import database, io, member, util
+from bbsengine6 import bottombar, database, io, member, util
 from bbsengine6.io.completemoniker import completemoniker
 from bbsengine6.listboxcursor import ListboxCursor
 from bbsengine6.listbox import ListboxItem, ListboxResult
@@ -239,13 +239,15 @@ class Player(object):
             ###            currentmoniker = member.getcurrentmoniker(args, conn=conn)
 
             # @see empire6/mdl.emp.delx2.txt#L25
-            self.resources = copy.copy(RESOURCES)
+            # Deep copy: each player owns its per-field dicts. A shallow copy shares them, so one player's
+            # sync() writes "value" into every other player's baseline and isdirty() reports phantom changes.
+            self.resources = copy.deepcopy(RESOURCES)
             for name, data in self.resources.items():
                 setattr(self, name, data["default"])
                 self.resources[name]["value"] = data["default"]
                 # io.echo(f"Player.__init__.100: {name=} {res=} {getattr(self, name)=}", level="debug")
 
-            self.attributes = copy.copy(ATTRIBUTES)
+            self.attributes = copy.deepcopy(ATTRIBUTES)
             for name, data in self.attributes.items():
                 setattr(self, name, data["default"])
                 self.attributes[name]["value"] = data["default"]
@@ -453,7 +455,8 @@ class Player(object):
             v = clean_data.get("value", clean_data.get("default"))
 #            io.echo(f"D: {v=} {name=}", level="debug")
             rec[name] = database.convert_for_jsonb(v, label=name)
-        resources = copy.copy(self.resources)
+        # Deep copy: the loop below writes into each resource dict, which must not be the live baseline.
+        resources = copy.deepcopy(self.resources)
         for name, data in resources.items():
             v = data.get("value", data["default"])
             resources[name]["value"] = database.convert_for_jsonb(v, label=name)
@@ -529,9 +532,7 @@ class Player(object):
             if self.debug is True:
                 io.echo(f"{name=} {curval=} {oldval=}", level="debug")
             if curval != oldval:
-                io.echo(
-                    f"player.isdirty.160: {name=} {oldval=} {curval=}", level="debug"
-                )
+                ### io.echo(f"player.isdirty.160: {name=} {oldval=} {curval=}", level="debug")
                 dirty = True
 
         ###        io.echo(f"Player.isdirty.140: {dirty=}", level="debug")
@@ -556,7 +557,12 @@ class Player(object):
                 self.sync()
                 self.update(conn, commit=commit)
             io.echo(" ok ", level="ok")
+            self._repaintbottombar()
             return True
+
+    def _repaintbottombar(self):
+        """Redraw the bottom bar so the player fragment drops its unsaved-changes star after a save."""
+        bottombar.repaint()
 
     def status(self):
         MAX_LABEL_WIDTH = 12
