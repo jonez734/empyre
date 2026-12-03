@@ -256,7 +256,7 @@ def _edit(args: argparse.Namespace, mode: str, ship: Ship, **kwargs: Any) -> Shi
                     "ship's moniker:",
                     ship.moniker,
                     completer=shipnamecompleter(args, conn=lookup, player=player),
-                    verify=verifyShipNameNotFound,
+                    verify=_prompt_verify_ship_name_not_found,
                     **kwargs,
                 )
             if is_blank_name(moniker):
@@ -405,6 +405,7 @@ def _verifyshipname(args: argparse.Namespace, moniker: str, **kwargs: Any) -> bo
             return False
         with database.connect(args, pool=pool) as conn:
             return _work(conn)
+    return _work(conn)
 
 
 def verifyShipNameFound(args: argparse.Namespace, moniker: str, **kwargs: Any) -> bool:
@@ -427,6 +428,13 @@ def verifyShipNameNotFound(
     if _verifyshipname(args, moniker, **kwargs) is False:
         return True
     return False
+
+
+def _prompt_verify_ship_name_not_found(moniker: str, **kwargs: Any) -> bool:
+    # inputstring's handle_key_enter calls verify(buffer, args=..., **kw), so the
+    # buffer is the first positional argument. Adapt that to verifyShipNameNotFound(args, moniker).
+    args = kwargs.pop("args")
+    return verifyShipNameNotFound(args, moniker, **kwargs)
 
 
 def inputshipname(
