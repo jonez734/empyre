@@ -61,5 +61,9 @@ def test_bank_routing_is_checked_in_the_folder_and_cannot_silently_skip():
     """
     for name in RUNNABLE:
         assert (QUESTS_DIR / name / "main.py").is_file(), f"{name}/main.py missing: the bank check must not skip"
-    for name in ("raidpiratecamp", "zircon"):
-        assert "bank" in (QUESTS_DIR / name / "main.py").read_text(encoding="utf-8"), f"{name} pays coins without the bank"
+    # raidpiratecamp pays through reward.grant, which routes coins via the bank; zircon uses the bank directly.
+    reward_src = (QUESTS_DIR / "reward.py").read_text(encoding="utf-8")
+    assert "bank.BankService" in reward_src, "reward.grant must route coins through the bank"
+    raid_src = (QUESTS_DIR / "raidpiratecamp" / "main.py").read_text(encoding="utf-8")
+    assert "reward.grant" in raid_src and '"coins"' in raid_src, "raidpiratecamp must pay coins via reward.grant"
+    assert "bank" in (QUESTS_DIR / "zircon" / "main.py").read_text(encoding="utf-8"), "zircon pays coins without the bank"
