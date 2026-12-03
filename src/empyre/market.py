@@ -49,7 +49,7 @@ def main(args, **kwargs):
         io.echo("You do not exist! Go Away!", level="error")
         return False
 
-    util.heading(": corn exchange :")
+    util.heading(": coin exchange :")
     libempyre.setbottombar(args, "market", player=player)
 
     trades = [
