@@ -1,3 +1,5 @@
+import psycopg
+
 from bbsengine6 import io, util
 from bbsengine6.menu_next import MenuOption, read_menu
 
@@ -140,7 +142,15 @@ def main(args, **kwargs):
         io.echo("%s -- %s" % (index + 1, quest["title"]))
         show_part_path(quest["key"], "description")
 
-        if module.runsubmodule(args, quest["callback"], **kwargs) is True:
+        try:
+            won = module.runsubmodule(args, quest["callback"], **kwargs) is True
+        except (ValueError, RuntimeError, psycopg.Error) as e:
+            # A bad reward, a refused bank credit, or a failed save (database error): report it and return to the menu
+            # instead of crashing. reward.grant has already reversed any coin credit at this point.
+            io.echo(f"Quest could not be completed: {e}", level="error")
+            return
+
+        if won:
             if not show_part_path(quest["key"], "success"):
                 io.echo("Quest Completed.")
         else:
