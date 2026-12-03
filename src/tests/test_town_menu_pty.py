@@ -33,7 +33,7 @@ EXPECTED_ROWS = [
     "[T] Change Tax Rate",
     "[E] Train Serfs to Soldiers",
     "[Y] Your Status",
-    "[X] Return to the Empyre",
+    "[X] Exit Town",
 ]
 
 

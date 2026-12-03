@@ -25,7 +25,7 @@ def test_the_option_keys_are_the_town_keys_plus_the_exit():
 def test_x_is_the_exit_and_q_its_alias():
     opts = {o.letter: o for o in town_mod.town_menu_options(lambda *a, **k: None)}
     assert "Q" in opts["X"].aliases
-    assert opts["X"].label.startswith("Return")
+    assert opts["X"].label == "Exit Town"
 
 
 def test_e_is_train_serfs_to_soldiers():

@@ -49,7 +49,7 @@ def town_menu_options(run, quit_action=None):
     options.append(
         MenuOption(
             letter="X",
-            label="Return to the Empyre",
+            label="Exit Town",
             aliases=("Q",),
             action=quit_action or (lambda _state: None),
         )
@@ -98,7 +98,7 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
             lib.runmodule(args, target, **kwargs)
 
     def quit_town(_state=None):
-        io.echo(":door: {green}Return to the Empyre{/all}")
+        io.echo(":door: {green}Leaving town{/all}")
 
     done = False
     while not done:
