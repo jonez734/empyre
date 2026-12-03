@@ -762,7 +762,7 @@ def refusal_message(modulename: str, reason: str) -> str:
 def runmodule(args, modulename: str, **kwargs: dict):
     x: str = f"{PACKAGENAME}.{modulename}"
 
-    io.echo(f"empyre.lib.runmodule.120: {x=} {modulename=} {kwargs=}", level="debug")
+#    io.echo(f"empyre.lib.runmodule.120: {x=} {modulename=} {kwargs=}", level="debug")
 
     if checkmodule(args, modulename, **kwargs) is False:
         # io.echo(f"empyre.lib.runmodule.120: check of module {x!r} failed.", level="error")
