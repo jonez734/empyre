@@ -82,7 +82,7 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
         townhelp()
 
         io.echo(
-            "{/all}{optioncolor}[X]{/all} {labelcolor}Return to the Empyre :door:{/all}{f6}"
+            "{/all}{optioncolor}[X]{/all} {labelcolor}Exit Town :door:{/all}{f6}"
         )
 
     def run(key, title, target):
