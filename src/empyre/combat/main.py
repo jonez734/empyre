@@ -78,7 +78,7 @@ def main(args, **kwargs):
     # Any member's player may be attacked, so the opponent is named by moniker rather than picked from
     # the attacker's own players.
     opponentmoniker = libplayer.inputplayername(
-        "Attack Whom? >> ", noneok=True, args=args, **kwargs
+        f"{{var:promptcolor}}Attack Whom? >> {{var:inputcolor}}", noneok=True, args=args, **kwargs
     )
     if not opponentmoniker:
         io.echo("no attack.", level="info")
