@@ -1,6 +1,48 @@
 from bbsengine6 import io, util
+from bbsengine6.menu_next import MenuOption, read_menu
 
 from . import lib as libempyre
+
+TRADES = [
+    ("grain", 12, 50),
+    ("land", 15, 100),
+    ("horses", 80, 20),
+    ("timber", 25, 50),
+    ("spices", 150, 10),
+]
+
+
+def market_menu_options(run, quit_action=None):
+    """The market menu as menu_next options. X is the exit, with Q as its alias.
+
+    Each trade is keyed by the first letter of its resource, and Y shows the player's stats.
+    ``run(name, base_price, divisor)`` is called for a trade, and ``run(None, None, None)`` for Y.
+    A trade keyed X would clash with the exit, so it is refused at build time.
+    """
+    options = []
+    for name, base_price, divisor in TRADES:
+        letter = name[0].upper()
+        if letter == "X":
+            raise ValueError(f"market trade {name!r} keyed 'X' clashes with the exit")
+        options.append(
+            MenuOption(
+                letter=letter,
+                label=name.capitalize(),
+                action=lambda _s, n=name, b=base_price, d=divisor: run(n, b, d),
+            )
+        )
+    options.append(
+        MenuOption(letter="Y", label="Your stats", action=lambda _s: run(None, None, None))
+    )
+    options.append(
+        MenuOption(
+            letter="X",
+            label="Exit",
+            aliases=("Q",),
+            action=quit_action or (lambda _s: None),
+        )
+    )
+    return options
 
 
 def init(args, **kwargs):
@@ -21,24 +63,16 @@ def markethelp(**kwargs):
     if player is None:
         return False
 
-    trades = [
-        ("grain", 12, 50),
-        ("land", 15, 100),
-        ("horses", 80, 20),
-        ("timber", 25, 50),
-        ("spices", 150, 10),
-    ]
+    maxlen = max(len(name) for name, _, _ in TRADES)
 
-    maxlen = max(len(name) for name, _, _ in trades)
-
-    for name, base_price, divisor in trades:
+    for name, base_price, divisor in TRADES:
         current = player.getresource(name).get("value", 0)
         price = base_price + current // divisor
         label = f"[{name[0].upper()}] {name.capitalize().ljust(maxlen + 2, '-')}: {price:>6n}"
         io.echo(f"{{optioncolor}}{label}{{valuecolor}}")
 
     io.echo(
-        "{f6}{optioncolor}[Y]{labelcolor} Your stats{f6}{optioncolor}[Q]{labelcolor} Quit{/all}"
+        "{f6}{optioncolor}[Y]{labelcolor} Your stats{f6}{optioncolor}[X]{labelcolor} Exit{/all}"
     )
     return True
 
@@ -52,57 +86,46 @@ def main(args, **kwargs):
     util.heading(": coin exchange :")
     libempyre.setbottombar(args, "market", player=player)
 
-    trades = [
-        ("grain", 12, 50),
-        ("land", 15, 100),
-        ("horses", 80, 20),
-        ("timber", 25, 50),
-        ("spices", 150, 10),
-    ]
-
-    options = ""
-    for name, _, _ in trades:
-        options += name[0].upper()
-
-    options += "YQ?"
-
     done = False
+
+    def run(name, base_price, divisor):
+        if name is None:
+            io.echo("{optioncolor}Y{labelcolor} -- Your Stats")
+            player.status()
+            return
+        res = player.getresource(name)
+        current = res.get("value", 0)
+        res["price"] = base_price + current // divisor
+        io.echo(
+            f"{{optioncolor}}{name[0].upper()}{{labelcolor}} -- {name.capitalize()} {util.pluralize(res['price'], 'coin', 'coins', emoji=':moneybag:')} each"
+        )
+        libempyre.trade(args, player, name, **res)
+        player.adjust()
+        player.save()
+
+    def quit_market(_state=None):
+        nonlocal done
+        io.echo("{optioncolor}Q{labelcolor} -- Quit")
+        done = True
+
+    options = market_menu_options(run, quit_action=quit_market)
+    # The prompt lists the keys the menu offers, built from the same options, so it cannot drift.
+    keys = "".join(o.letter for o in options if o.letter != "X")
+
     while not done:
         markethelp(player=player)
 
-        prompt = f"{{promptcolor}}{util.pluralize(player.coins, 'coin', 'coins', emoji=':moneybag:')}{{f6}}Market {{optioncolor}}[{options}]{{promptcolor}}: {{inputcolor}}"
-        ch = io.inputchar(
+        prompt = f"{{promptcolor}}{util.pluralize(player.coins, 'coin', 'coins', emoji=':moneybag:')}{{f6}}Market {{optioncolor}}[(X){keys}{{promptcolor}}]: {{inputcolor}}"
+        choice = read_menu(
             prompt,
             options,
-            "Q",
+            state=player,
+            mode="key",
+            default="X",
             help=markethelp,
-            args=args,
-            **kwargs,
+            reader=io.inputchoice,
         )
-
-        if ch == "Q":
-            io.echo("{optioncolor}Q{labelcolor} -- Quit")
+        if choice.key == "X":
             done = True
-            continue
-        elif ch == "Y":
-            io.echo("{optioncolor}Y{labelcolor} -- Your Stats")
-            player.status()
-            continue
-
-        for name, base_price, divisor in trades:
-            if ch == name[0].upper():
-                res = player.getresource(name)
-                current = res.get("value", 0)
-                res["price"] = base_price + current // divisor
-                io.echo(
-                    f"{{optioncolor}}{ch}{{labelcolor}} -- {name.capitalize()} {util.pluralize(res['price'], 'coin', 'coins', emoji=':moneybag:')} each"
-                )
-                libempyre.trade(args, player, name, **res)
-                player.adjust()
-                player.save()
-                break
-        else:
-            io.echo("{optioncolor}%r{labelcolor} -- not implemented yet" % (ch))
-            continue
 
     return True

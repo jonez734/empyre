@@ -3,6 +3,16 @@ from unittest.mock import patch
 from empyre import market
 
 
+def _keys(*keys):
+    """Stand-in for io.inputchoice: returns the keys in order, which menu_next key mode reads one at a time."""
+    seq = list(keys)
+
+    def reader(prompt, offered, default, help=None, **_kw):
+        return seq.pop(0) if seq else "X"
+
+    return reader
+
+
 class DummyPlayer:
     """Minimal player stand-in for market.main().
 
@@ -66,7 +76,7 @@ class TestMainRejectsMissingPlayer:
 
 
 class TestMainRegressionPlayerKwargs:
-    """Regression: market.main must not pass `player` twice to io.inputchar.
+    """Regression: market.main must not pass `player` twice to io.inputchoice.
 
     play.py calls runmodule(args, x, player=player, **kwargs), so when
     market.main receives **kwargs it already contains player. Previously
@@ -81,35 +91,32 @@ class TestMainRegressionPlayerKwargs:
             patch("empyre.market.io.echo"),
             patch("empyre.lib.io.echo"),
             patch("empyre.market.libempyre.setbottombar"),
-            patch("empyre.market.io.inputchar", return_value="Q") as mock_inputchar,
+            patch("empyre.market.io.inputchoice", side_effect=_keys("X")),
+            patch("empyre.market.read_menu", wraps=market.read_menu) as mock_read,
         ):
             result = market.main(test_args, player=player)
 
         assert result is True
-        # inputchar must have been called exactly once with player in kwargs
-        mock_inputchar.assert_called_once()
-        call_kwargs = mock_inputchar.call_args.kwargs
-        assert "player" in call_kwargs
-        assert call_kwargs["player"] is player
+        mock_read.assert_called_once()
+        assert mock_read.call_args.kwargs["state"] is player
 
-    def test_inputchar_receives_kwargs_without_duplicate_player(self, test_args):
-        """When **kwargs already carries player, inputchar must get it once."""
+    def test_player_is_passed_once_when_kwargs_carries_it(self, test_args):
+        """When **kwargs already carries player, the menu still receives it exactly once, via state=."""
         player = DummyPlayer()
 
         with (
             patch("empyre.market.io.echo"),
             patch("empyre.lib.io.echo"),
             patch("empyre.market.libempyre.setbottombar"),
-            patch("empyre.market.io.inputchar", return_value="Q") as mock_inputchar,
+            patch("empyre.market.io.inputchoice", side_effect=_keys("X")),
+            patch("empyre.market.read_menu", wraps=market.read_menu) as mock_read,
         ):
             market.main(test_args, player=player, pool="ignored-conn-pool")
 
-        call_kwargs = mock_inputchar.call_args.kwargs
-        # No duplicate-key TypeError: player appears exactly once in kwargs.
-        assert list(call_kwargs.values()).count(player) == 1
-        # Other kwargs flow through unchanged.
-        assert call_kwargs.get("pool") == "ignored-conn-pool"
-        assert call_kwargs.get("args") is test_args
+        kw = mock_read.call_args.kwargs
+        assert kw["state"] is player
+        assert "player" not in kw
+        assert list(kw.values()).count(player) == 1
 
 
 class TestMainQuitFlow:
@@ -120,7 +127,7 @@ class TestMainQuitFlow:
             patch("empyre.market.io.echo"),
             patch("empyre.lib.io.echo"),
             patch("empyre.market.libempyre.setbottombar"),
-            patch("empyre.market.io.inputchar", return_value="Q") as mock_inputchar,
+            patch("empyre.market.io.inputchoice", side_effect=_keys("X")) as mock_inputchar,
         ):
             result = market.main(test_args, player=player)
 
@@ -138,7 +145,7 @@ class TestMainYourStatsFlow:
             patch("empyre.market.io.echo"),
             patch("empyre.lib.io.echo"),
             patch("empyre.market.libempyre.setbottombar"),
-            patch("empyre.market.io.inputchar", side_effect=["Y", "Q"]),
+            patch("empyre.market.io.inputchoice", side_effect=_keys("Y", "X")),
         ):
             result = market.main(test_args, player=player)
 
@@ -152,7 +159,7 @@ class TestMainYourStatsFlow:
             patch("empyre.market.io.echo"),
             patch("empyre.lib.io.echo"),
             patch("empyre.market.libempyre.setbottombar"),
-            patch("empyre.market.io.inputchar", side_effect=["Y", "Y", "Q"]),
+            patch("empyre.market.io.inputchoice", side_effect=_keys("Y", "Y", "X")),
         ):
             result = market.main(test_args, player=player)
 
@@ -169,7 +176,7 @@ class TestMainTradeFlow:
             patch("empyre.lib.io.echo"),
             patch("empyre.market.libempyre.setbottombar"),
             patch("empyre.market.libempyre.trade") as mock_trade,
-            patch("empyre.market.io.inputchar", side_effect=["G", "Q"]),
+            patch("empyre.market.io.inputchoice", side_effect=_keys("G", "X")),
         ):
             result = market.main(test_args, player=player)
 
@@ -198,7 +205,7 @@ class TestMainTradeFlow:
                 patch("empyre.lib.io.echo"),
                 patch("empyre.market.libempyre.setbottombar"),
                 patch("empyre.market.libempyre.trade") as mock_trade,
-                patch("empyre.market.io.inputchar", side_effect=[letter, "Q"]),
+                patch("empyre.market.io.inputchoice", side_effect=_keys(letter, "X")),
             ):
                 result = market.main(test_args, player=player)
 
@@ -217,7 +224,7 @@ class TestMainUnknownInput:
             patch("empyre.market.io.echo"),
             patch("empyre.lib.io.echo"),
             patch("empyre.market.libempyre.setbottombar"),
-            patch("empyre.market.io.inputchar", side_effect=["X", "Q"]),
+            patch("empyre.market.io.inputchoice", side_effect=_keys("Z", "X")),
         ):
             result = market.main(test_args, player=player)
 
@@ -234,11 +241,11 @@ class TestMainHeadingAndBottomBar:
             patch("empyre.lib.io.echo"),
             patch("empyre.market.util.heading") as mock_heading,
             patch("empyre.market.libempyre.setbottombar") as mock_sbb,
-            patch("empyre.market.io.inputchar", return_value="Q"),
+            patch("empyre.market.io.inputchoice", side_effect=_keys("X")),
         ):
             market.main(test_args, player=player)
 
-        mock_heading.assert_called_once_with(": corn exchange :")
+        mock_heading.assert_called_once_with(": coin exchange :")
         mock_sbb.assert_called_once()
         # setbottombar is called with (args, "market", player=player)
         assert mock_sbb.call_args.args[0] is test_args
