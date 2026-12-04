@@ -17,6 +17,12 @@ from .. import lib as libempyre
 MAXSHIPYARDS: int = 10
 SHIPSPERSHIPYARD: int = 10
 
+
+def excess_ships(ships: int, shipyards: int) -> int:
+    """Ships over the shipyard cap, which must be decommissioned. The cap is SHIPSPERSHIPYARD per shipyard."""
+    cap = max(shipyards, 0) * SHIPSPERSHIPYARD
+    return max(ships - cap, 0)
+
 ATTRIBUTES: dict = {
     "moniker": {"default": None},
     "navigator": {"default": False},
