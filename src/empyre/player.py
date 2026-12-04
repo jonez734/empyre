@@ -855,6 +855,15 @@ class Player(object):
             io.echo(
                 "{normalcolor}You haven't enough serfs to maintain the empyre! It's turned over to King George and you are {highlightcolor}beheaded{normalcolor}.{/all}"
             )
+        # Island serfs come from empyre.__island.resources, summed over every island this player owns.
+        # Without a pool there is no database to read, so the value stays at its last known figure.
+        if getattr(self, "pool", None) is not None and self.moniker:
+            from .island import lib as islandlib
+
+            self.islandserfs = islandlib.getislandserfs(self.args, self.moniker, pool=self.pool)
+
+        self.points = calculatepoints(self)
+
 
         return
 
