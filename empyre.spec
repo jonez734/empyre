@@ -68,7 +68,7 @@ empyre/src/empyre/
 │   └── manifest.py      # Ship manifest (stub)
 ├── combat/                # Combat submodule
 │   ├── __init__.py
-│   ├── core.py           # Location-neutral round rule (attackarmy's rule)
+│   ├── lib.py            # Combat dispatcher (runmodule) and the location-neutral round rule
 │   ├── island.py         # Attacking an island (archive mdl.emp.delx2.txt:50304-50375)
 │   ├── lib.py            # Combat utilities
 │   ├── main.py           # Combat menu

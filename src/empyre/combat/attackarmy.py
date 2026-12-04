@@ -1,7 +1,7 @@
 
 from bbsengine6 import io, util
 from ..dice import fraction, fraction_of_one
-from . import core
+from . import lib as combatlib
 
 
 def init(args, **kwargs):
@@ -88,10 +88,10 @@ def main(args, **kwargs):
 
         wz = int(player.soldiers * 0.08)  # 8% of total
         ed = int(otherplayer.soldiers * 0.08)
-        # The round rule (archive: rnd(1)*wz + rnd(1)*(300+z9*5) > rnd(1)*ed + rnd(1)*(300+og*5)) lives in combat/core.py.
-        attacker = core.Force(moniker=player.moniker, kind="player", soldiers=player.soldiers, training=player.training, land=player.land)
-        defender = core.Force(moniker=otherplayer.moniker, kind="player", soldiers=otherplayer.soldiers, training=otherplayer.training, land=otherplayer.land)
-        if core.round_winner(attacker, defender, wz=wz, ed=ed, draw=_draw) == "attacker":
+        # The round rule (archive: rnd(1)*wz + rnd(1)*(300+z9*5) > rnd(1)*ed + rnd(1)*(300+og*5)) lives in combat/lib.py.
+        attacker = combatlib.Force(moniker=player.moniker, kind="player", soldiers=player.soldiers, training=player.training, land=player.land)
+        defender = combatlib.Force(moniker=otherplayer.moniker, kind="player", soldiers=otherplayer.soldiers, training=otherplayer.training, land=otherplayer.land)
+        if combatlib.round_winner(attacker, defender, wz=wz, ed=ed, draw=_draw) == "attacker":
             otherplayer.soldiers -= 1  # ew -= 1
             b2 -= 1
             a2 = 20
