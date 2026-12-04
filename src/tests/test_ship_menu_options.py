@@ -19,7 +19,8 @@ def test_the_ship_options_are_menu_next_options():
 
 def test_the_option_keys_are_the_ship_keys_plus_the_exit():
     opts = ship_main.ship_menu_options(lambda *a, **k: None)
-    assert sorted(o.letter for o in opts) == sorted(["L", "U", "M", "S", "X"])
+    # I goes ashore when the ship is docked at an island.
+    assert sorted(o.letter for o in opts) == sorted(["L", "U", "M", "S", "I", "X"])
 
 
 def test_x_is_the_exit_and_q_its_alias():

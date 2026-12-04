@@ -28,6 +28,7 @@ def ship_menu_options(run, quit_action=None):
         MenuOption(letter="U", label="Unload", action=lambda _s: run("U", "Unload")),
         MenuOption(letter="M", label="Moniker", action=lambda _s: run("M", "Moniker")),
         MenuOption(letter="S", label="Sail", action=lambda _s: run("S", "Sail")),
+        MenuOption(letter="I", label="Go ashore", action=lambda _s: run("I", "Go ashore")),
         MenuOption(
             letter="X",
             label="Exit to dock",
@@ -35,6 +36,13 @@ def ship_menu_options(run, quit_action=None):
             action=quit_action or (lambda _s: None),
         ),
     ]
+
+
+def can_go_ashore(ship) -> bool:
+    """A ship can go ashore only when it is docked at an island (location island:<name>)."""
+    from ..island import lib as islandlib
+
+    return islandlib.island_for_ship_location(getattr(ship, "location", None)) is not None
 
 
 def rename(args: argparse.Namespace, ship, **kwargs) -> bool:
@@ -86,6 +94,11 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
                     libship.runmodule(args, "unload", ship=ship, **kwargs)
                 elif key == "S":
                     libship.runmodule(args, "sail", ship=ship, **kwargs)
+                elif key == "I":
+                    if can_go_ashore(ship):
+                        libempyre.runmodule(args, "island", ship=ship, **kwargs)
+                    else:
+                        io.echo("Your ship is not docked at an island.", level="error")
 
             def quit_ship(_state=None):
                 io.echo("Exit")
