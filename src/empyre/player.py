@@ -643,12 +643,14 @@ class Player(object):
 
             if label in self.resources:
                 if label == "beheaded":
-                    value_str = f"{format_value(bool(attr_value))} [{format_value(bool(resource_value))}]"
+                    shown = format_value(bool(attr_value))
+                    stored = format_value(bool(resource_value))
                 else:
                     # Show both stored resource value and current attribute
-                    value_str = (
-                        f"{format_value(attr_value)} [{format_value(resource_value)}]"
-                    )
+                    shown = format_value(attr_value)
+                    stored = format_value(resource_value)
+                # Brackets only when the two displayed values differ.
+                value_str = shown if shown == stored else f"{shown} [{stored}]"
             else:
                 value_str = format_value(resource_value)
 
