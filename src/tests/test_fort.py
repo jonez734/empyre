@@ -107,3 +107,50 @@ class TestCannonsFromAFort:
         with pytest.raises(ValueError):
             fortlib.take_cannons(fort, 0)
         assert fort["resources"]["cannons"]["value"] == 3
+
+
+
+class TestFortsInPoints:
+    """Points and the win test take the fort count from the caller: the number of fort rows over the player's islands."""
+
+    def test_points_add_one_for_every_ten_forts(self):
+        from types import SimpleNamespace
+
+        from empyre import player as libplayer
+
+        p = SimpleNamespace(
+            land=0, coins=0, palaces=0, nobles=0, markets=0, mills=0, shipyards=0,
+            stables=0, serfs=0, islandserfs=0,
+        )
+        assert libplayer.calculatepoints(p, forts=0) == 0
+        assert libplayer.calculatepoints(p, forts=10) == 1
+
+    def test_win_test_needs_fifty_forts(self):
+        from types import SimpleNamespace
+
+        from empyre import player as libplayer
+
+        p = SimpleNamespace(
+            land=30000, coins=250000, palaces=10, nobles=100, markets=200, mills=200,
+            shipyards=50, stables=0, serfs=9000, islandserfs=5000,
+            points=libplayer.WIN_POINTS,
+        )
+        assert libplayer.haswon(p, forts=49) is False
+        assert libplayer.haswon(p, forts=50) is True
+
+
+class TestCountIsTolerantOfAMissingTable:
+    """An older database without empyre.__fort must not break adjust(): the count is 0 until the schema is installed."""
+
+    def test_missing_fort_table_counts_zero(self):
+        from unittest.mock import MagicMock, patch
+
+        import psycopg
+
+        pool = object()
+        with patch("bbsengine6.database.connect") as connect:
+            conn = MagicMock()
+            connect.return_value.__enter__.return_value = conn
+            cur = conn.cursor.return_value.__enter__.return_value
+            cur.execute.side_effect = psycopg.errors.UndefinedTable("relation empyre.__fort does not exist")
+            assert fortlib.count_for_player(None, "p1", pool=pool) == 0

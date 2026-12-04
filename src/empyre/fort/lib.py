@@ -6,6 +6,8 @@ A fort's monikers are "<island moniker> #<n>", with n the next free number for t
 The database insert is passed in as ``insert``, so the rules here run without a database.
 """
 
+import psycopg
+
 TIMBER_PER_FORT: int = 5
 CANNONS_PER_FORT: int = 3
 
@@ -90,3 +92,33 @@ def take_cannons(fort: dict, amount: int) -> int:
         raise ValueError(f"fort holds {held} cannons, cannot take {amount}")
     fort["resources"]["cannons"]["value"] = held - amount
     return amount
+
+
+def count_for_player(args, moniker, **kwargs) -> int:
+    """Forts over every island ``moniker`` owns: the number of empyre.__fort rows whose island is theirs.
+
+    Returns 0 when the player owns no islands or no forts. Reads through ``pool`` (or ``conn``), as the island loader does.
+    """
+    sql = (
+        "select count(f.moniker) from empyre.__fort as f "
+        "join empyre.__island as i on (i.moniker = f.islandmoniker) "
+        "where i.playermoniker = %s"
+    )
+    conn = kwargs.get("conn")
+    pool = kwargs.get("pool")
+    try:
+        if conn is not None:
+            with conn.cursor() as cur:
+                cur.execute(sql, (moniker,))
+                row = cur.fetchone()
+        else:
+            from bbsengine6 import database
+
+            with database.connect(args, pool=pool) as c:
+                with c.cursor() as cur:
+                    cur.execute(sql, (moniker,))
+                    row = cur.fetchone()
+    except psycopg.errors.UndefinedTable:
+        # A database installed before empyre.__fort exists has no forts. Count them as 0 until the schema is installed.
+        return 0
+    return int(row[0]) if row else 0
