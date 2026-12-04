@@ -860,7 +860,7 @@ class Player(object):
         if getattr(self, "pool", None) is not None and self.moniker:
             from .island import lib as islandlib
 
-            self.islandserfs = islandlib.getislandserfs(self.args, self.moniker, pool=self.pool)
+            self.islandserfs = islandlib.getresource(self.args, self.moniker, "serfs", pool=self.pool)
 
         self.points = calculatepoints(self)
 

@@ -3,7 +3,8 @@
 - A sighting is a 1-in-6 roll, and needs at least one ship at sea (archive mdl.emp.delx2.txt:50500-50502).
 - Claiming costs 1000 to 1200 coins (1000 plus a 0-200 roll).
 - A claimed island starts with 10 serfs.
-- getislandserfs sums the serfs over every island a player owns, and counts 0 for missing keys or no islands.
+- getresource(args, moniker, "serfs") sums the serfs over every island a player owns, and counts 0 for missing keys or
+  no islands.
 
 These tests use stubs for the bank and the database, so they need no running server.
 """
@@ -66,28 +67,35 @@ class TestClaimedIslandSeed:
         assert seed == {"serfs": {"value": 10}}
 
 
-class TestIslandSerfsSum:
+class TestResourceSum:
     def test_no_islands_is_zero(self):
-        assert island_lib.sum_island_serfs([]) == 0
+        assert island_lib.sum_resource([], "serfs") == 0
 
     def test_sums_serfs_across_owned_islands(self):
         rows = [
             {"resources": {"serfs": {"value": 10}}},
             {"resources": {"serfs": {"value": 25}}},
         ]
-        assert island_lib.sum_island_serfs(rows) == 35
+        assert island_lib.sum_resource(rows, "serfs") == 35
 
-    def test_missing_serfs_key_counts_zero(self):
+    def test_missing_key_counts_zero(self):
         rows = [
             {"resources": {"horses": {"value": 4}}},
             {"resources": {"serfs": {"value": 7}}},
         ]
-        assert island_lib.sum_island_serfs(rows) == 7
+        assert island_lib.sum_resource(rows, "serfs") == 7
 
     def test_missing_resources_counts_zero(self):
         rows = [{"resources": None}, {"resources": {"serfs": {"value": 3}}}]
-        assert island_lib.sum_island_serfs(rows) == 3
+        assert island_lib.sum_resource(rows, "serfs") == 3
 
-    def test_serfs_with_no_value_counts_zero(self):
+    def test_entry_with_no_value_counts_zero(self):
         rows = [{"resources": {"serfs": {}}}]
-        assert island_lib.sum_island_serfs(rows) == 0
+        assert island_lib.sum_resource(rows, "serfs") == 0
+
+    def test_sums_any_named_resource(self):
+        rows = [
+            {"resources": {"horses": {"value": 4}}},
+            {"resources": {"horses": {"value": 6}}},
+        ]
+        assert island_lib.sum_resource(rows, "horses") == 10

@@ -20,7 +20,7 @@ def _player(pool, moniker="p1", islandserfs=0):
 
 
 def _adjust(p, load_return=None, load_side_effect=None):
-    with patch("empyre.island.lib.getislandserfs", return_value=load_return) as load:
+    with patch("empyre.island.lib.getresource", return_value=load_return) as load:
         if load_side_effect is not None:
             load.side_effect = load_side_effect
         with patch.object(libplayer.io, "echo", lambda *a, **k: None), patch.object(
@@ -35,6 +35,7 @@ def test_adjust_loads_island_serfs_through_the_loader_when_a_pool_is_present():
     load = _adjust(p, load_return=35)
     load.assert_called_once()
     assert load.call_args.args[1] == "p1"
+    assert load.call_args.args[2] == "serfs"
     assert load.call_args.kwargs["pool"] is p.pool
     assert p.islandserfs == 35
 
