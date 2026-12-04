@@ -890,7 +890,7 @@ class Player(object):
         return
 
 
-def calculatepoints(player, forts: int = 0) -> int:
+def calculatepoints(player, forts: int = 0, cannons: int = 0) -> int:
     """The archive's points (mdl.emp.delx3.txt:50317-50319). Each group is truncated separately, as the archive does.
 
     ``forts`` is the number of forts over the player's islands (empyre.__fort rows), supplied by the caller.
@@ -900,7 +900,7 @@ def calculatepoints(player, forts: int = 0) -> int:
     return (
         int(player.land / 1000 + player.coins / 100000 + player.palaces + player.nobles / 10)
         + int(player.markets / 10 + player.mills / 10 + player.shipyards / 10 + player.stables / 10)
-        + int(forts / 10 + player.serfs / 1000 + islandserfs / 1000)
+        + int((forts + cannons) / 10 + player.serfs / 1000 + islandserfs / 1000)
     )
 
 

@@ -178,3 +178,42 @@ def load_cannons_to_manifest(fort: dict, manifest: dict, amount: int) -> int:
     entry = manifest.get("cannons") or {}
     manifest["cannons"] = {"value": int(entry.get("value") or 0) + taken}
     return taken
+
+
+DEFAULT_CANNON_CAP: int = 4
+CONFIG_FILE = "empyre.json"
+
+
+def fort_cannon_cap(path=None) -> int:
+    """The most cannons one fort may hold, from the JSON key ``fort.cannon_cap`` (default 4). Never below 0."""
+    from pathlib import Path
+
+    from bbsengine6.config import get_section, load_json_file
+
+    if path is None:
+        path = Path(CONFIG_FILE)
+    raw = get_section(load_json_file(Path(path)), "fort").get("cannon_cap", DEFAULT_CANNON_CAP)
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        return DEFAULT_CANNON_CAP
+    return max(value, 0)
+
+
+def install_cannons(fort: dict, manifest: dict, amount: int, cap: int) -> int:
+    """Move ``amount`` cannons from a ship's manifest into a fort, up to ``cap``. Returns the amount installed.
+
+    Refused with ValueError, changing nothing, when ``amount`` is not positive, the ship has fewer cannons than that,
+    or the fort would go past ``cap``.
+    """
+    if amount <= 0:
+        raise ValueError(f"amount must be positive, got {amount}")
+    aboard = int((manifest.get("cannons") or {}).get("value") or 0)
+    if amount > aboard:
+        raise ValueError(f"the ship carries {aboard} cannons, cannot install {amount}")
+    held = int(((fort.get("resources") or {}).get("cannons") or {}).get("value") or 0)
+    if held + amount > cap:
+        raise ValueError(f"fort holds {held} of {cap} cannons, cannot install {amount}")
+    manifest["cannons"]["value"] = aboard - amount
+    fort.setdefault("resources", {}).setdefault("cannons", {})["value"] = held + amount
+    return amount
