@@ -19,12 +19,17 @@
 
 ## Steps
 
-1. Failing tests: sail moves location and status; a non-navigator is refused; claim cost is in range; `getislandserfs` sums owned islands.
-2. Implement `src/empyre/ship/sail.py` (replaces the stub).
-3. Implement discovery in `src/empyre/island/discover.py`.
-4. Wire Island of Spice to the sea-arrival hook.
-5. Add `location` to `sql/island.sql`.
-6. Run the test suite.
+1. [x] Failing tests: `src/tests/test_ship_sail.py`, `src/tests/test_island_discover.py`.
+2. [x] `src/empyre/ship/sail.py` replaces the stub.
+3. [x] Discovery in `src/empyre/island/discover.py`; `getislandserfs` in `src/empyre/island/lib.py`.
+4. [x] Island of Spice runs on sea arrival (`on_sea_arrival`).
+5. [x] `location` added to `empyre.__island` (`sql/island.sql`).
+6. [x] Suite: no new failures against the baseline. The `bed`-dependent and database tests were already failing and are not in this change.
+
+## Not yet wired
+
+- Discovery is not called from the voyage. `discover.sighting` and `discover.claim_cost` exist and are tested, but no sailing code calls them, and the explore/claim flow (the menu prompt and the coin spend through the bank) is not built. That needs the bank path and a DB-backed test.
+- `getislandserfs` is not yet called from `Player.adjust()`, so `islandserfs` stays 0 in points and the win test.
 
 ## Open
 
