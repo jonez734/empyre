@@ -98,9 +98,8 @@ def grant(args, player, resource, amount, description):
         if resource == "coins":
             if credited:
                 _reverse_coins(bank_service, player, amount, description)
-                player.coins = bank_service.get_balance(player.moniker)
-            else:
-                player.coins = before
+            # Either way the bank is the source of truth: re-read the cached balance from it.
+            player.coins = bank_service.get_balance(player.moniker)
         else:
             setattr(player, resource, before)
         raise
