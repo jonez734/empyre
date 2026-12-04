@@ -154,3 +154,37 @@ class TestCountIsTolerantOfAMissingTable:
             cur = conn.cursor.return_value.__enter__.return_value
             cur.execute.side_effect = psycopg.errors.UndefinedTable("relation empyre.__fort does not exist")
             assert fortlib.count_for_player(None, "p1", pool=pool) == 0
+
+
+class TestFortsAreNotAPlayerResource:
+    def test_forts_is_not_a_player_resource(self):
+        from empyre import player as libplayer
+
+        assert "forts" not in libplayer.RESOURCES
+
+
+class TestLoadCannonsFromAFort:
+    """Cannons leave a fort and go onto its owner's ship, not into the player's pool."""
+
+    def test_loaded_cannons_leave_the_fort_and_join_the_manifest(self):
+        fort = {"moniker": "Spice Isle #1", "resources": {"cannons": {"value": 3}}}
+        manifest = {}
+        fortlib.load_cannons_to_manifest(fort, manifest, 2)
+        assert fort["resources"]["cannons"]["value"] == 1
+        assert manifest["cannons"]["value"] == 2
+
+    def test_manifest_adds_to_cannons_already_aboard(self):
+        fort = {"moniker": "Spice Isle #1", "resources": {"cannons": {"value": 3}}}
+        manifest = {"cannons": {"value": 1}}
+        fortlib.load_cannons_to_manifest(fort, manifest, 2)
+        assert manifest["cannons"]["value"] == 3
+
+    def test_refused_load_changes_neither_side(self):
+        fort = {"moniker": "Spice Isle #1", "resources": {"cannons": {"value": 1}}}
+        manifest = {}
+        import pytest
+
+        with pytest.raises(ValueError):
+            fortlib.load_cannons_to_manifest(fort, manifest, 2)
+        assert fort["resources"]["cannons"]["value"] == 1
+        assert manifest == {}

@@ -153,12 +153,7 @@ RESOURCES = {
         "plural": "cannons",
         "ship": "any",
     },  # x(14)
-    "forts": {
-        "default": 0,
-        "singular": "fort",
-        "plural": "forts",
-        "ship": None,
-    },  # x(13)
+    # Forts are rows in empyre.__fort, built on an island from timber. They are not a player counter.
     "dragons": {
         "default": 0,
         "singular": "dragon",
