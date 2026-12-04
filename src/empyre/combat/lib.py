@@ -68,3 +68,48 @@ def land_taken(attacker: Force, defender: Force) -> int:
     if attacker.soldiers > fraction(defender.land + 1):
         return defender.land
     return 0
+
+
+class Side:
+    """One side of a battle: any number of forces (players or islands) fighting together.
+
+    A side with a single force is exactly the one-against-one case. The side keeps no state of its own: it reads its
+    forces, and the caller writes outcomes to each force's owner.
+    """
+
+    def __init__(self, forces):
+        self.forces = list(forces)
+
+    @property
+    def soldiers(self) -> int:
+        return sum(f.soldiers for f in self.forces)
+
+    def is_out(self) -> bool:
+        """A side is out when none of its forces has soldiers left."""
+        return all(f.soldiers < 1 for f in self.forces)
+
+    def target(self):
+        """The force a round is aimed at: the first one still standing, or None when the side is out."""
+        for f in self.forces:
+            if f.soldiers >= 1:
+                return f
+        return None
+
+
+def round_between_sides(attackers: "Side", defenders: "Side", draw=None, round_fn=None):
+    """One round between two sides. The attacker's strongest standing force fights the defender's first standing target.
+
+    ``round_fn`` defaults to round_winner; it is a parameter so a caller (or a test) can substitute the rule.
+    Returns the winner ("attacker" or "defender") and the defending force the round was aimed at.
+    """
+    round_fn = round_winner if round_fn is None else round_fn
+    attacker = max((f for f in attackers.forces if f.soldiers >= 1), key=lambda f: f.soldiers, default=None)
+    defender = defenders.target()
+    if attacker is None or defender is None:
+        return outcome_when_out(attacker or Force("", "player", 0), defender or Force("", "player", 0)), defender
+    return round_fn(attacker, defender, draw=draw), defender
+
+
+def battle_over(attackers: "Side", defenders: "Side") -> bool:
+    """The battle ends when either side has no force left that can fight."""
+    return attackers.is_out() or defenders.is_out()
