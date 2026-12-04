@@ -99,7 +99,8 @@ def main(args, **kwargs):
         io.echo("This ship has no navigator, so it cannot sail.", level="error")
         return False
 
-    destination = choose_destination(args, ship, **kwargs)
+    rest = {k: v for k, v in kwargs.items() if k != "ship"}
+    destination = choose_destination(args, ship, **rest)
     if destination is None:
         return False
 
