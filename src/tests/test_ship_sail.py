@@ -96,8 +96,8 @@ class TestMainReportsResult:
     def test_main_returns_true_when_the_ship_moves(self):
         ship = _ship(location="mainland")
         with patch.object(sail, "choose_destination", return_value="sea:north"), patch.object(
-            sail.io, "echo", lambda *a, **k: None
-        ):
+            sail, "on_sea_arrival"
+        ), patch.object(sail.io, "echo", lambda *a, **k: None):
             assert sail.main(_args(), player=_player(), ship=ship) is True
         assert ship.location == "sea:north"
 
@@ -113,3 +113,32 @@ class TestMainReportsResult:
         with patch.object(sail.io, "echo", lambda *a, **k: None):
             assert sail.main(_args(), player=None, ship=_ship()) is False
             assert sail.main(_args(), player=_player(), ship=None) is False
+
+
+class TestSeaArrival:
+    def test_arriving_at_a_sea_fires_the_sea_hook_once(self):
+        ship = _ship(location="mainland")
+        calls = []
+        with patch.object(sail, "on_sea_arrival", side_effect=lambda *a, **k: calls.append(1)), patch.object(
+            sail, "choose_destination", return_value="sea:north"
+        ), patch.object(sail.io, "echo", lambda *a, **k: None):
+            sail.main(_args(), player=_player(), ship=ship, pool=None)
+        assert calls == [1]
+
+    def test_arriving_at_a_port_does_not_fire_the_sea_hook(self):
+        ship = _ship(location="sea:north", status="sailing")
+        calls = []
+        with patch.object(sail, "on_sea_arrival", side_effect=lambda *a, **k: calls.append(1)), patch.object(
+            sail, "choose_destination", return_value="mainland"
+        ), patch.object(sail.io, "echo", lambda *a, **k: None):
+            sail.main(_args(), player=_player(), ship=ship, pool=None)
+        assert calls == []
+
+    def test_a_refused_move_does_not_fire_the_sea_hook(self):
+        ship = _ship(location="mainland", navigator=False)
+        calls = []
+        with patch.object(sail, "on_sea_arrival", side_effect=lambda *a, **k: calls.append(1)), patch.object(
+            sail, "choose_destination", return_value="sea:north"
+        ), patch.object(sail.io, "echo", lambda *a, **k: None):
+            sail.main(_args(), player=_player(), ship=ship, pool=None)
+        assert calls == []

@@ -108,4 +108,13 @@ def main(args, **kwargs):
         return False
 
     io.echo(f"Set sail for {destination}.", level="success")
+    if is_sea(ship.location):
+        on_sea_arrival(args, ship, **kwargs)
     return True
+
+
+def on_sea_arrival(args, ship, **kwargs):
+    """Run what fires when a ship reaches a sea. Quest 6 (Island of Spice) fires here, through its own roll and reward."""
+    from empyre.quests.islandofspice import main as islandofspice
+
+    islandofspice.main(args, **kwargs)
