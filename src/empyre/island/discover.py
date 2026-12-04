@@ -36,3 +36,54 @@ def claim_cost() -> int:
 def new_island_resources() -> dict:
     """The resources a newly claimed island starts with, in the same shape as player resources."""
     return {"serfs": {"value": NEW_ISLAND_SERFS}}
+
+
+def choose(args, **kwargs) -> str:
+    """Ask the player to explore (E) or continue (C) a sighted island. Anything other than E continues."""
+    from bbsengine6 import io
+
+    raw = io.inputstring("{promptcolor}island sighted! [E]xplore or [C]ontinue: {inputcolor}", "C", **kwargs)
+    return str(raw or "C").strip().upper()[:1] or "C"
+
+
+def claim_island(args, player, sea, cost, **kwargs) -> str:
+    """Pay ``cost`` through the bank and create the island row at ``sea``. Returns the new island's moniker."""
+    from bbsengine6 import database
+
+    from empyre import bank
+    from empyre.island import lib as islandlib
+
+    bank_service = bank.BankService(args)
+    result = bank_service.remove_funds(
+        player.moniker, cost, transaction_type="island_claim", description="Settled a new island"
+    )
+    if not result.get("success", False):
+        raise RuntimeError(result.get("message", "bank refused the settlement"))
+
+    moniker = islandlib.next_island_moniker(args, pool=kwargs.get("pool"))
+    with database.connect(args, pool=kwargs.get("pool")) as c:
+        with c.cursor() as cur:
+            cur.execute(
+                "insert into empyre.__island (moniker, playermoniker, resources, status, datediscovered, "
+                "discoveredbymoniker, location) values (%s, %s, %s, %s, now(), %s, %s)",
+                (moniker, player.moniker, _json(new_island_resources()), "claimed", player.moniker, sea),
+            )
+    return moniker
+
+
+def _json(value) -> str:
+    import json
+
+    return json.dumps(value)
+
+
+def on_arrival(player, ships_at_sea: int, sea: str, args=None, **kwargs):
+    """Run discovery when a ship reaches ``sea``. Returns the claimed island's moniker, or None."""
+    from bbsengine6 import io
+
+    if not sighting(ships_at_sea):
+        return None
+    io.echo("An uncharted island is sighted from the ship.")
+    if choose(args, **kwargs) != "E":
+        return None
+    return claim_island(args, player, sea, claim_cost(), **kwargs)

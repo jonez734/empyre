@@ -95,3 +95,17 @@ def island_monikers_for(args, playermoniker, **kwargs) -> list:
 
     with database.connect(args, pool=pool) as c:
         return _work(c)
+
+
+def next_island_moniker(args, **kwargs) -> str:
+    """A new island moniker: ``island-<n>``, one more than the highest number used."""
+    pool = kwargs.get("pool")
+    with database.connect(args, pool=pool) as c:
+        with c.cursor() as cur:
+            cur.execute("select moniker from empyre.__island where moniker like 'island-%'")
+            numbers = []
+            for (m,) in cur.fetchall():
+                tail = m[len("island-"):]
+                if tail.isdigit():
+                    numbers.append(int(tail))
+    return f"island-{(max(numbers) if numbers else 0) + 1}"
