@@ -81,3 +81,17 @@ def island_for_ship_location(location):
         return None
     name = location[len("island:"):]
     return name or None
+
+
+def island_monikers_for(args, playermoniker, **kwargs) -> list:
+    """Monikers of every island ``playermoniker`` owns (empyre.__island.playermoniker), in name order."""
+    sql = "select moniker from empyre.__island where playermoniker = %s order by moniker"
+    pool = kwargs.get("pool")
+
+    def _work(c):
+        with c.cursor() as cur:
+            cur.execute(sql, (playermoniker,))
+            return [r[0] for r in cur.fetchall()]
+
+    with database.connect(args, pool=pool) as c:
+        return _work(c)

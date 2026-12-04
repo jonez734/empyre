@@ -84,6 +84,16 @@ def choose_destination(args, ship, island_names=(), **kwargs):
     return None
 
 
+def owned_island_names(args, playermoniker, **kwargs) -> list:
+    """Monikers of the islands this player owns, from empyre.__island. Empty when there are none or no database."""
+    pool = kwargs.get("pool")
+    if pool is None:
+        return []
+    from ..island import lib as islandlib
+
+    return islandlib.island_monikers_for(args, playermoniker, pool=pool)
+
+
 def main(args, **kwargs):
     player = kwargs["player"] if "player" in kwargs else None
     if player is None:
@@ -100,7 +110,8 @@ def main(args, **kwargs):
         return False
 
     rest = {k: v for k, v in kwargs.items() if k != "ship"}
-    destination = choose_destination(args, ship, **rest)
+    islands = owned_island_names(args, player.moniker, **rest)
+    destination = choose_destination(args, ship, island_names=islands, **rest)
     if destination is None:
         return False
 
