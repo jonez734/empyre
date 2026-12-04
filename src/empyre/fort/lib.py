@@ -268,7 +268,7 @@ def _write_transfer(args, shipmoniker, fort_moniker, manifest, fort_resources, *
             )
 
 
-def transfer_install(args, shipmoniker: str, islandmoniker: str, fort: dict, manifest: dict, amount: int, cap: int, **kwargs) -> int:
+def transfer_install(args, shipmoniker: str, islandmoniker: str, fort: dict, manifest: dict, amount: int, cap: int, playermoniker=None, **kwargs) -> int:
     """Install ``amount`` cannons from a ship at ``islandmoniker`` into one of its forts, and write both sides.
 
     Refused with ValueError when the fort is not on this island, or the install breaks a rule (see install_cannons).
@@ -276,18 +276,20 @@ def transfer_install(args, shipmoniker: str, islandmoniker: str, fort: dict, man
     """
     if not _fort_on_island(args, fort["moniker"], islandmoniker, **kwargs):
         raise ValueError(f"fort {fort['moniker']} is not on {islandmoniker}")
+    _require_owner(args, islandmoniker, playermoniker, **kwargs)
     moved = install_cannons(fort, manifest, amount, cap)
     _write_transfer(args, shipmoniker, fort["moniker"], manifest, fort["resources"], **kwargs)
     return moved
 
 
-def transfer_remove(args, shipmoniker: str, islandmoniker: str, fort: dict, manifest: dict, amount: int, **kwargs) -> int:
+def transfer_remove(args, shipmoniker: str, islandmoniker: str, fort: dict, manifest: dict, amount: int, playermoniker=None, **kwargs) -> int:
     """Take ``amount`` cannons from one of the island's forts onto a ship, and write both sides.
 
     Refused with ValueError when the fort is not on this island, or the fort holds fewer than ``amount``.
     """
     if not _fort_on_island(args, fort["moniker"], islandmoniker, **kwargs):
         raise ValueError(f"fort {fort['moniker']} is not on {islandmoniker}")
+    _require_owner(args, islandmoniker, playermoniker, **kwargs)
     moved = load_cannons_to_manifest(fort, manifest, amount)
     _write_transfer(args, shipmoniker, fort["moniker"], manifest, fort["resources"], **kwargs)
     return moved
@@ -308,3 +310,52 @@ def load_fort(args, fort_moniker: str, **kwargs):
     if row is None:
         return None
     return {"moniker": row[0], "islandmoniker": row[1], "resources": dict(row[2] or {})}
+
+
+def _island_owner(args, islandmoniker: str, **kwargs):
+    """The owner of an island (empyre.__island.playermoniker), or None when unclaimed."""
+    from bbsengine6 import database
+
+    pool = kwargs.get("pool")
+    with database.connect(args, pool=pool) as c:
+        with c.cursor() as cur:
+            cur.execute("select playermoniker from empyre.__island where moniker = %s", (islandmoniker,))
+            row = cur.fetchone()
+    return row[0] if row else None
+
+
+def fort_owner(args, islandmoniker: str, **kwargs):
+    """A fort's owner is the owner of its island. None when the island is unclaimed."""
+    return _island_owner(args, islandmoniker, **kwargs)
+
+
+def _require_owner(args, islandmoniker: str, playermoniker, **kwargs) -> None:
+    """Raise PermissionError unless ``playermoniker`` owns the fort's island."""
+    owner = fort_owner(args, islandmoniker, **kwargs)
+    if playermoniker is None or owner != playermoniker:
+        raise PermissionError(f"{playermoniker!r} does not own the fort on {islandmoniker}")
+
+
+def _claim_island(args, islandmoniker: str, playermoniker: str, **kwargs) -> bool:
+    """Make ``playermoniker`` the owner of an unclaimed island (and so of its forts).
+
+    Returns True only when a row changed, so a missing or already-owned island is never reported as claimed.
+    """
+    from bbsengine6 import database
+
+    pool = kwargs.get("pool")
+    with database.connect(args, pool=pool) as c:
+        with c.cursor() as cur:
+            cur.execute(
+                "update empyre.__island set playermoniker = %s, status = 'claimed' "
+                "where moniker = %s and playermoniker is null",
+                (playermoniker, islandmoniker),
+            )
+            return cur.rowcount == 1
+
+
+def claim_unclaimed(args, islandmoniker: str, playermoniker: str, **kwargs) -> bool:
+    """Claim the island's forts for ``playermoniker`` if the island has no owner. False when it is already owned."""
+    if fort_owner(args, islandmoniker, **kwargs) is not None:
+        return False
+    return _claim_island(args, islandmoniker, playermoniker, **kwargs)

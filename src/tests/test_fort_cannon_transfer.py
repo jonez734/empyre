@@ -56,9 +56,10 @@ def test_the_transfer_writes_the_fort_and_the_manifest_together(monkeypatch):
 
     monkeypatch.setattr(fortlib, "_write_transfer", fake_write)
     monkeypatch.setattr(fortlib, "_fort_on_island", lambda *a, **k: True)
+    monkeypatch.setattr(fortlib, "fort_owner", lambda *a, **k: "p1")
     manifest = {"cannons": {"value": 3}}
     fort = {"moniker": "Spice Isle #1", "resources": {"cannons": {"value": 1}}}
-    fortlib.transfer_install(argparse.Namespace(), "s1", "Spice Isle", fort, manifest, 2, cap=4, pool=None)
+    fortlib.transfer_install(argparse.Namespace(), "s1", "Spice Isle", fort, manifest, 2, cap=4, playermoniker="p1", pool=None)
     assert written == [("s1", "Spice Isle #1", {"cannons": {"value": 1}}, {"cannons": {"value": 3}})]
 
 
@@ -74,10 +75,11 @@ def test_a_transfer_to_a_fort_not_on_this_island_is_refused(monkeypatch):
 def test_transfer_remove_moves_cannons_from_the_fort_to_the_ship(monkeypatch):
     written = []
     monkeypatch.setattr(fortlib, "_fort_on_island", lambda *a, **k: True)
+    monkeypatch.setattr(fortlib, "fort_owner", lambda *a, **k: "p1")
     monkeypatch.setattr(fortlib, "_write_transfer", lambda args, s, f, m, r, **kw: written.append((s, f, m, r)))
     manifest = {"cannons": {"value": 0}}
     fort = {"moniker": "Spice Isle #1", "resources": {"cannons": {"value": 3}}}
-    moved = fortlib.transfer_remove(argparse.Namespace(), "s1", "Spice Isle", fort, manifest, 2, pool=None)
+    moved = fortlib.transfer_remove(argparse.Namespace(), "s1", "Spice Isle", fort, manifest, 2, playermoniker="p1", pool=None)
     assert moved == 2
     assert written == [("s1", "Spice Isle #1", {"cannons": {"value": 2}}, {"cannons": {"value": 1}})]
 

@@ -53,9 +53,28 @@ def _ask_fort_and_amount(prompt_amount, **kwargs):
     return str(fort).strip(), amount
 
 
+def _ensure_owner(args, islandmoniker, playermoniker, **kwargs) -> bool:
+    """True when the player may work the island's forts. An unclaimed island is offered to the player first."""
+    from ..fort import lib as fortlib
+
+    owner = fortlib.fort_owner(args, islandmoniker, **kwargs)
+    if owner == playermoniker:
+        return True
+    if owner is not None:
+        io.echo("This island belongs to someone else.", level="error")
+        return False
+    if not io.inputboolean(f"{{promptcolor}}{islandmoniker} is unclaimed. Claim its forts? {{inputcolor}}", **kwargs):
+        return False
+    return fortlib.claim_unclaimed(args, islandmoniker, playermoniker, **kwargs)
+
+
 def install_cannons_here(args, islandmoniker, ship, **kwargs):
     """Install cannons from the ship into one of the island's forts (up to fort.cannon_cap)."""
     from ..fort import lib as fortlib
+
+    playermoniker = kwargs.get("player").moniker if kwargs.get("player") is not None else None
+    if not _ensure_owner(args, islandmoniker, playermoniker, **kwargs):
+        return False
 
     asked = _ask_fort_and_amount("install how many cannons? ", **kwargs)
     if asked is None:
@@ -69,9 +88,10 @@ def install_cannons_here(args, islandmoniker, ship, **kwargs):
     cap = fortlib.fort_cannon_cap()
     try:
         fortlib.transfer_install(
-            args, ship.moniker, islandmoniker, fort, ship.manifest, amount, cap, pool=pool
+            args, ship.moniker, islandmoniker, fort, ship.manifest, amount, cap,
+            playermoniker=playermoniker, pool=pool,
         )
-    except ValueError as e:
+    except (ValueError, PermissionError) as e:
         io.echo(str(e), level="error")
         return False
     io.echo(f"Installed {amount} cannon(s) in {fortmoniker}.", level="success")
@@ -81,6 +101,10 @@ def install_cannons_here(args, islandmoniker, ship, **kwargs):
 def remove_cannons_here(args, islandmoniker, ship, **kwargs):
     """Take cannons from one of the island's forts onto the ship."""
     from ..fort import lib as fortlib
+
+    playermoniker = kwargs.get("player").moniker if kwargs.get("player") is not None else None
+    if not _ensure_owner(args, islandmoniker, playermoniker, **kwargs):
+        return False
 
     asked = _ask_fort_and_amount("take how many cannons? ", **kwargs)
     if asked is None:
@@ -92,8 +116,11 @@ def remove_cannons_here(args, islandmoniker, ship, **kwargs):
         io.echo(f"There is no fort {fortmoniker} here.", level="error")
         return False
     try:
-        fortlib.transfer_remove(args, ship.moniker, islandmoniker, fort, ship.manifest, amount, pool=pool)
-    except ValueError as e:
+        fortlib.transfer_remove(
+            args, ship.moniker, islandmoniker, fort, ship.manifest, amount,
+            playermoniker=playermoniker, pool=pool,
+        )
+    except (ValueError, PermissionError) as e:
         io.echo(str(e), level="error")
         return False
     io.echo(f"Took {amount} cannon(s) from {fortmoniker}.", level="success")
