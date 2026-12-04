@@ -8,7 +8,7 @@
 --   spices     x(25)   island spices
 -- Keys are not enforced by the database. Player.islandserfs (points, win test) is not loaded from here yet.
 create table if not exists empyre.__island (
-    "name" citext unique not null primary key,
+    "moniker" citext unique not null primary key,
     "playermoniker" citext constraint fk_empyre_island_playermoniker references empyre.__player(moniker) on update cascade on delete set null,
     "resources" jsonb,
     "status" text,
@@ -18,6 +18,7 @@ create table if not exists empyre.__island (
     "location" text
 );
 -- Existing databases: ALTER TABLE empyre.__island ADD COLUMN location text;
+-- Existing databases: ALTER TABLE empyre.__island RENAME COLUMN name TO moniker;
 
 grant all on empyre.__island to term, sysop;
 
