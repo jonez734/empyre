@@ -7,7 +7,7 @@ create table if not exists empyre.__player (
     "datecreated" timestamptz,
     "rank" bigint,
     "previousrank" bigint,
-    "datepromoted" timestamptz,
+    "daterankchanged" timestamptz,
     "turncount" bigint,
     "weatherconditions" bigint,
     "soldierpromotioncount" bigint,
@@ -23,7 +23,7 @@ create or replace view empyre.player as
     select
         p.*,
         timezone(currentmember.tz, datelastplayed) as datelastplayedlocal,
-        timezone(currentmember.tz, datepromoted) as datepromotedlocal
+        timezone(currentmember.tz, daterankchanged) as daterankchangedlocal
     from empyre.__player as p
     left outer join engine.__member as currentmember on (currentmember.loginid = CURRENT_USER)
 ;

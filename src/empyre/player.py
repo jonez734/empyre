@@ -209,7 +209,7 @@ ATTRIBUTES: dict = {
     "previousrank": {"default": 0},
     "turncount": {"default": 0},
     "soldierpromotioncount": {"default": 0},
-    "datepromoted": {"default": None, "type": datetime},
+    "daterankchanged": {"default": None, "type": datetime},
     "combatvictorycount": {"default": 0},
     "weatherconditions": {"default": 0},
     "beheaded": {"default": False},
@@ -230,7 +230,7 @@ class Player(object):
     debug: bool
     resources: dict
     attributes: dict
-    datepromoted: Optional[datetime] = None
+    daterankchanged: Optional[datetime] = None
     datelastplayed: Optional[datetime] = None
     datelastplayedlocal: Optional[datetime] = None
 
@@ -849,6 +849,15 @@ class Player(object):
 
         self.previousrank = self.rank
         self.rank = calculaterank(self.args, self)
+        if self.rank != self.previousrank:
+            # Promotion or demotion: record when, and tell the player.
+            self.daterankchanged = datetime.now(dateutil.tz.tzlocal())
+            oldtitle = getranktitle(self.args, self.previousrank).title()
+            newtitle = getranktitle(self.args, self.rank).title()
+            if self.rank > self.previousrank:
+                io.echo(f"{{highlightcolor}}You have been promoted from {oldtitle} to {newtitle}!{{/all}}")
+            else:
+                io.echo(f"{{normalcolor}}You have been demoted from {oldtitle} to {newtitle}.{{/all}}")
 
         if self.serfs < 100:
             self.beheaded = True
