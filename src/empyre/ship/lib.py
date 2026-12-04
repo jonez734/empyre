@@ -682,8 +682,9 @@ def count(
 ) -> int:
     def _work(conn: Any) -> int:
         with database.cursor(conn) as cur:
+            # The fleet is the ships not decommissioned: a retired ship no longer counts toward the cap.
             query = sql.SQL(
-                "select count(moniker) as cnt from {} where playermoniker=%s"
+                "select count(moniker) as cnt from {} where playermoniker=%s and status is distinct from 'decommissioned'"
             ).format(_table_identifier("empyre.ship"))
             dat = (playermoniker,)
             cur.execute(query, dat)
@@ -799,9 +800,10 @@ def retire_excess(args: argparse.Namespace, playermoniker: str, shipyards: int, 
             excess = excess_ships(len(live), shipyards)
             retire = ships_to_retire(live, excess)
             for moniker in retire:
+                # Write to the base table: empyre.ship is a view, which is not updatable.
                 cur.execute(
                     sql.SQL("update {} set status='decommissioned' where moniker=%s").format(
-                        _table_identifier("empyre.ship")
+                        _table_identifier("empyre.__ship")
                     ),
                     (moniker,),
                 )
