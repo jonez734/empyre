@@ -22,6 +22,19 @@ def buildargs(args: argparse.Namespace, **kwargs) -> argparse.ArgumentParser | N
     return shiplib.buildargs(args, **kwargs)
 
 
+ISLAND_STOCK = ("timber",)
+
+
+def destination(location, resourcename):
+    """Where unloaded goods go. Timber unloaded at an island goes to that island's stock; everything else goes to the player.
+
+    Returns ("island", name) or ("player", None).
+    """
+    if resourcename in ISLAND_STOCK and isinstance(location, str) and location.startswith("island:"):
+        return ("island", location[len("island:"):])
+    return ("player", None)
+
+
 def main(args: argparse.Namespace, **kwargs) -> bool | None:
     player = kwargs["player"] if "player" in kwargs else None
     ship = kwargs["ship"] if "ship" in kwargs else None
@@ -76,8 +89,15 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
         return True
 
     manifestentry["value"] = manifestentryvalue - amount
-    playerattr += amount
-    setattr(player, resourcename, playerattr)
+    where, islandname = destination(ship.location, resourcename)
+    if where == "island":
+        # Island stock: the amount is added to the island's resources, not the player's.
+        from ..island import lib as islandlib
+
+        islandlib.add_resource(args, islandname, resourcename, amount, pool=kwargs.get("pool"))
+    else:
+        playerattr += amount
+        setattr(player, resourcename, playerattr)
 
     ship.manifest[resourcename] = manifestentry
 

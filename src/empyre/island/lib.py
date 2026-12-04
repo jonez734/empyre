@@ -1,4 +1,5 @@
 # from bbsengine6 import io
+import json
 from bbsengine6 import database
 
 from .. import lib as libempyre
@@ -43,3 +44,32 @@ def getresource(args, moniker, name, **kwargs) -> int:
                 cur.execute(sql, (moniker,))
                 rows = cur.fetchall()
     return sum_resource([{"resources": r[0]} for r in rows], name)
+
+
+def add_resource(args, islandmoniker: str, name: str, amount: int, **kwargs) -> int:
+    """Add ``amount`` of resource ``name`` to an island's stock. Returns the new total.
+
+    Reads the current value from empyre.__island.resources, adds to it, and writes it back. Only the named key changes.
+    """
+    if amount <= 0:
+        raise ValueError(f"amount must be positive, got {amount}")
+    pool = kwargs.get("pool")
+
+    def _work(c):
+        with c.cursor() as cur:
+            cur.execute(
+                "select resources from empyre.__island where moniker = %s for update", (islandmoniker,)
+            )
+            row = cur.fetchone()
+            resources = (row[0] if row and row[0] else {}) or {}
+            entry = resources.get(name) or {}
+            total = int(entry.get("value") or 0) + amount
+            resources[name] = {"value": total}
+            cur.execute(
+                "update empyre.__island set resources = %s where moniker = %s",
+                (json.dumps(resources), islandmoniker),
+            )
+            return total
+
+    with database.connect(args, pool=pool) as c:
+        return _work(c)
