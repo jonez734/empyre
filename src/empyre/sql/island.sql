@@ -15,9 +15,12 @@ create table if not exists empyre.__island (
     "datediscovered" timestamptz,
     "discoveredbymoniker" citext constraint fk_empyre_island_discoveredbymoniker references empyre.__player(moniker) on update cascade on delete set null,
     -- The sea the island was sighted from. Islands sit on the sea grid like ships do (see ship/sail.py SEAS).
-    "location" text
+    "location" text,
+    -- The island's size in acres, drawn at claim between empyre.json island.min_acres and island.max_acres.
+    "acres" bigint
 );
 -- Existing databases: ALTER TABLE empyre.__island ADD COLUMN location text;
+-- Existing databases: ALTER TABLE empyre.__island ADD COLUMN acres bigint;
 -- Existing databases: ALTER TABLE empyre.__island RENAME COLUMN name TO moniker;
 
 grant all on empyre.__island to term, sysop;

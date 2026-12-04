@@ -39,6 +39,13 @@ def claim_blocked(resources) -> bool:
     return int(entry.get("value") or 0) > 0
 
 
+def island_acres_for_claim(path=None) -> int:
+    """Acres for a newly claimed island, drawn from the configured bounds."""
+    from empyre.island import lib as islandlib
+
+    return islandlib.draw_island_acres(path)
+
+
 def new_island_resources() -> dict:
     """The resources a newly claimed island starts with, in the same shape as player resources."""
     return {"serfs": {"value": NEW_ISLAND_SERFS}}
@@ -82,8 +89,9 @@ def claim_island(args, player, sea, cost, target=None, **kwargs) -> str:
             moniker = islandlib.next_island_moniker(args, pool=kwargs.get("pool"))
             cur.execute(
                 "insert into empyre.__island (moniker, playermoniker, resources, status, datediscovered, "
-                "discoveredbymoniker, location) values (%s, %s, %s, %s, now(), %s, %s)",
-                (moniker, player.moniker, _json(new_island_resources()), "claimed", player.moniker, sea),
+                "discoveredbymoniker, location, acres) values (%s, %s, %s, %s, now(), %s, %s, %s)",
+                (moniker, player.moniker, _json(new_island_resources()), "claimed", player.moniker, sea,
+                 island_acres_for_claim()),
             )
             return moniker
 

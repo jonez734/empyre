@@ -2,5 +2,9 @@
   "fort": {
     "cannon_cap": 4,
     "starting_cannons": 3
+  },
+  "island": {
+    "min_acres": 500,
+    "max_acres": 5000
   }
 }
