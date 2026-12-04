@@ -233,3 +233,78 @@ def install_cannons(fort: dict, manifest: dict, amount: int, cap: int) -> int:
     manifest["cannons"]["value"] = aboard - amount
     fort.setdefault("resources", {}).setdefault("cannons", {})["value"] = held + amount
     return amount
+
+
+def _fort_on_island(args, fort_moniker: str, islandmoniker: str, **kwargs) -> bool:
+    """True when the fort exists and is on ``islandmoniker``."""
+    from bbsengine6 import database
+
+    pool = kwargs.get("pool")
+    with database.connect(args, pool=pool) as c:
+        with c.cursor() as cur:
+            cur.execute(
+                "select 1 from empyre.__fort where moniker = %s and islandmoniker = %s",
+                (fort_moniker, islandmoniker),
+            )
+            return cur.fetchone() is not None
+
+
+def _write_transfer(args, shipmoniker, fort_moniker, manifest, fort_resources, **kwargs) -> None:
+    """Write the ship's manifest and the fort's cannons in one transaction."""
+    import json
+
+    from bbsengine6 import database
+
+    pool = kwargs.get("pool")
+    with database.connect(args, pool=pool) as c:
+        with c.cursor() as cur:
+            cur.execute(
+                "update empyre.__ship set manifest = %s where moniker = %s",
+                (json.dumps(manifest), shipmoniker),
+            )
+            cur.execute(
+                "update empyre.__fort set resources = %s where moniker = %s",
+                (json.dumps(fort_resources), fort_moniker),
+            )
+
+
+def transfer_install(args, shipmoniker: str, islandmoniker: str, fort: dict, manifest: dict, amount: int, cap: int, **kwargs) -> int:
+    """Install ``amount`` cannons from a ship at ``islandmoniker`` into one of its forts, and write both sides.
+
+    Refused with ValueError when the fort is not on this island, or the install breaks a rule (see install_cannons).
+    Nothing is written unless the install is allowed.
+    """
+    if not _fort_on_island(args, fort["moniker"], islandmoniker, **kwargs):
+        raise ValueError(f"fort {fort['moniker']} is not on {islandmoniker}")
+    moved = install_cannons(fort, manifest, amount, cap)
+    _write_transfer(args, shipmoniker, fort["moniker"], manifest, fort["resources"], **kwargs)
+    return moved
+
+
+def transfer_remove(args, shipmoniker: str, islandmoniker: str, fort: dict, manifest: dict, amount: int, **kwargs) -> int:
+    """Take ``amount`` cannons from one of the island's forts onto a ship, and write both sides.
+
+    Refused with ValueError when the fort is not on this island, or the fort holds fewer than ``amount``.
+    """
+    if not _fort_on_island(args, fort["moniker"], islandmoniker, **kwargs):
+        raise ValueError(f"fort {fort['moniker']} is not on {islandmoniker}")
+    moved = load_cannons_to_manifest(fort, manifest, amount)
+    _write_transfer(args, shipmoniker, fort["moniker"], manifest, fort["resources"], **kwargs)
+    return moved
+
+
+def load_fort(args, fort_moniker: str, **kwargs):
+    """A fort row as a dict with ``moniker``, ``islandmoniker`` and ``resources``. None when there is no such fort."""
+    from bbsengine6 import database
+
+    pool = kwargs.get("pool")
+    with database.connect(args, pool=pool) as c:
+        with c.cursor() as cur:
+            cur.execute(
+                "select moniker, islandmoniker, resources from empyre.__fort where moniker = %s",
+                (fort_moniker,),
+            )
+            row = cur.fetchone()
+    if row is None:
+        return None
+    return {"moniker": row[0], "islandmoniker": row[1], "resources": dict(row[2] or {})}
