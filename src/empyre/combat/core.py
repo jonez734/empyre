@@ -36,12 +36,16 @@ def _share(soldiers: int) -> float:
     return int(soldiers * SHARE_OF_SOLDIERS)
 
 
-def round_winner(attacker: Force, defender: Force, wz=None, ed=None) -> str:
-    """Who wins one round. Each side rolls its share of soldiers plus its training bonus; the higher total wins."""
+def round_winner(attacker: Force, defender: Force, wz=None, ed=None, draw=None) -> str:
+    """Who wins one round. Each side rolls its share of soldiers plus its training bonus; the higher total wins.
+
+    ``draw`` supplies the rnd(1) values (default fraction_of_one), so a caller can supply its own dice.
+    """
+    draw = fraction_of_one if draw is None else draw
     wz = _share(attacker.soldiers) if wz is None else wz
     ed = _share(defender.soldiers) if ed is None else ed
-    attack = (fraction_of_one() * wz) + (fraction_of_one() * (BASE_STRENGTH + attacker.training * TRAINING_STEP))
-    defend = (fraction_of_one() * ed) + (fraction_of_one() * (BASE_STRENGTH + defender.training * TRAINING_STEP))
+    attack = (draw() * wz) + (draw() * (BASE_STRENGTH + attacker.training * TRAINING_STEP))
+    defend = (draw() * ed) + (draw() * (BASE_STRENGTH + defender.training * TRAINING_STEP))
     return "attacker" if attack > defend else "defender"
 
 
