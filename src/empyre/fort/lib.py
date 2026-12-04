@@ -34,9 +34,9 @@ def next_moniker(islandmoniker: str, existing: list) -> str:
     return f"{prefix}{highest + 1}"
 
 
-def new_fort_resources() -> dict:
-    """The resources a newly built fort starts with: its cannons."""
-    return {"cannons": {"value": CANNONS_PER_FORT}}
+def new_fort_resources(starting: int = CANNONS_PER_FORT) -> dict:
+    """The resources a newly built fort starts with: its cannons, ``starting`` of them."""
+    return {"cannons": {"value": max(int(starting), 0)}}
 
 
 def _island_timber(island: dict) -> int:
@@ -51,7 +51,7 @@ def add_island_resource(island: dict, name: str, amount: int) -> None:
     resources[name] = {"value": int(entry.get("value") or 0) + amount}
 
 
-def assemble_on_island(island: dict, count: int, existing: list, insert) -> bool:
+def assemble_on_island(island: dict, count: int, existing: list, insert, starting: int = CANNONS_PER_FORT) -> bool:
     """Build ``count`` forts on ``island`` from its timber.
 
     Refused (returns False, nothing changes) when ``count`` is not positive or the island has too little timber.
@@ -74,7 +74,7 @@ def assemble_on_island(island: dict, count: int, existing: list, insert) -> bool
             {
                 "moniker": moniker,
                 "islandmoniker": islandmoniker,
-                "resources": new_fort_resources(),
+                "resources": new_fort_resources(starting),
             }
         )
     return True
@@ -150,7 +150,7 @@ def assemble(args, islandmoniker: str, count: int, **kwargs) -> bool:
             )
             existing = [r[0] for r in cur.fetchall()]
             inserted = []
-            ok = assemble_on_island(island, count, existing, inserted.append)
+            ok = assemble_on_island(island, count, existing, inserted.append, starting=fort_starting_cannons())
             if not ok:
                 return False
             cur.execute(
@@ -182,6 +182,22 @@ def load_cannons_to_manifest(fort: dict, manifest: dict, amount: int) -> int:
 
 DEFAULT_CANNON_CAP: int = 4
 CONFIG_FILE = "empyre.json"
+
+
+def fort_starting_cannons(path=None) -> int:
+    """Cannons a new fort starts with, from ``fort.starting_cannons`` (default 3). Never below 0, never above the cap."""
+    from pathlib import Path
+
+    from bbsengine6.config import get_section, load_json_file
+
+    if path is None:
+        path = Path(CONFIG_FILE)
+    raw = get_section(load_json_file(Path(path)), "fort").get("starting_cannons", CANNONS_PER_FORT)
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        value = CANNONS_PER_FORT
+    return min(max(value, 0), fort_cannon_cap(path))
 
 
 def fort_cannon_cap(path=None) -> int:

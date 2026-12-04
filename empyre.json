@@ -1,5 +1,6 @@
 {
   "fort": {
-    "cannon_cap": 4
+    "cannon_cap": 4,
+    "starting_cannons": 3
   }
 }
