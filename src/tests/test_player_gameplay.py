@@ -165,10 +165,13 @@ class TestPlayerAdjust:
     ):
         from empyre.ship import lib as libship
 
+        from empyre.ship import lib as libship_check  # noqa: F401  (ensures the module loads for the test)
+
         p = create_test_player(
             test_args,
             test_pool,
             moniker="adj_ships",
+            membermoniker=TEST_MEMBER_MONIKER,
             conn=db_conn,
             shipyards=1,
         )

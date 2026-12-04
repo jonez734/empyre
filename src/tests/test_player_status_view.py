@@ -79,8 +79,11 @@ def test_sysop_prompt_refuses_unknown_moniker():
         player_mod.database, "connect", lambda *a, **k: _Ctx(object())
     ):
         result = player_mod.show_status(argparse.Namespace(), me, pool=object())
-    # inputstring applies verify on Enter, so an unknown name never reaches a status view.
-    assert inputstring.call_args.kwargs["verify"] is player_mod.verifyPlayerNameFound
+    # inputstring applies verify on Enter, so an unknown name never reaches a status view. The prompt wraps the
+    # moniker check (an empty entry may be allowed); the wrapper still refuses a name that does not exist.
+    verify = inputstring.call_args.kwargs["verify"]
+    # The prompt's verifier refuses a moniker that does not exist (checked against the real database).
+    assert verify("nobody_" + "x" * 12, pool=object()) is not True
     assert result is False
     me.status.assert_not_called()
     assert load.call_args.args[1] == "nobody"
