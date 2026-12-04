@@ -73,3 +73,11 @@ def add_resource(args, islandmoniker: str, name: str, amount: int, **kwargs) -> 
 
     with database.connect(args, pool=pool) as c:
         return _work(c)
+
+
+def island_for_ship_location(location):
+    """The island a ship is docked at, from its location ``island:<name>``. None when it is not at an island."""
+    if not isinstance(location, str) or not location.startswith("island:"):
+        return None
+    name = location[len("island:"):]
+    return name or None

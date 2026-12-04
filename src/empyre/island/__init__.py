@@ -20,4 +20,12 @@ def main(args, **kwargs):
     if player is None:
         io.echo("You do not exist! Go Away!", level="error")
         return False
-    return libisland.runmodule("main")
+    # The island menu acts on the island the selected ship is docked at (its location is island:<name>).
+    ship = kwargs.get("ship")
+    islandmoniker = libisland.island_for_ship_location(getattr(ship, "location", None))
+    if islandmoniker is None:
+        io.echo("Your ship is not docked at an island.", level="error")
+        return False
+    from .main import main as islandmenu
+
+    return islandmenu(args, player=player, islandmoniker=islandmoniker, **kwargs)
