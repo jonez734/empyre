@@ -8,6 +8,8 @@ create table if not exists empyre.__player (
     "rank" bigint,
     "previousrank" bigint,
     "daterankchanged" timestamptz,
+    "points" bigint,
+    "datewon" timestamptz,
     "turncount" bigint,
     "weatherconditions" bigint,
     "soldierpromotioncount" bigint,

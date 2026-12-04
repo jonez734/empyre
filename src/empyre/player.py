@@ -210,6 +210,10 @@ ATTRIBUTES: dict = {
     "turncount": {"default": 0},
     "soldierpromotioncount": {"default": 0},
     "daterankchanged": {"default": None, "type": datetime},
+    # Points: the archive's rating (mdl.emp.delx3.txt:50317-50319). Recomputed by adjust().
+    "points": {"default": 0},
+    # Set once, the first time the player meets the win test (haswon). The game does not end.
+    "datewon": {"default": None, "type": datetime},
     "combatvictorycount": {"default": 0},
     "weatherconditions": {"default": 0},
     "beheaded": {"default": False},
@@ -231,6 +235,8 @@ class Player(object):
     resources: dict
     attributes: dict
     daterankchanged: Optional[datetime] = None
+    datewon: Optional[datetime] = None
+    points: int = 0
     datelastplayed: Optional[datetime] = None
     datelastplayedlocal: Optional[datetime] = None
 
@@ -864,17 +870,66 @@ class Player(object):
             io.echo(
                 "{normalcolor}You haven't enough serfs to maintain the empyre! It's turned over to King George and you are {highlightcolor}beheaded{normalcolor}.{/all}"
             )
-        # Island serfs come from empyre.__island.resources, summed over every island this player owns.
-        # Without a pool there is no database to read, so the value stays at its last known figure.
+
+        # Forts are rows in empyre.__fort on the player's islands. Without a pool, the last known count is kept.
         if getattr(self, "pool", None) is not None and self.moniker:
             from .island import lib as islandlib
+            from .fort import lib as fortlib
 
             self.islandserfs = islandlib.getresource(self.args, self.moniker, "serfs", pool=self.pool)
+            self.fortcount = fortlib.count_for_player(self.args, self.moniker, pool=self.pool)
 
-        self.points = calculatepoints(self)
+        self.points = calculatepoints(self, forts=getattr(self, "fortcount", 0))
 
+        # Announce the win once. The game continues; the record stays.
+        if self.datewon is None and haswon(self, forts=getattr(self, "fortcount", 0)):
+            self.datewon = datetime.now(dateutil.tz.tzlocal())
+            io.echo(
+                f"{{highlightcolor}}{self.moniker} has won the empyre with {self.points} points! Other rulers may still attack.{{/all}}"
+            )
 
         return
+
+
+def calculatepoints(player, forts: int = 0) -> int:
+    """The archive's points (mdl.emp.delx3.txt:50317-50319). Each group is truncated separately, as the archive does.
+
+    ``forts`` is the number of forts over the player's islands (empyre.__fort rows), supplied by the caller.
+    Island serfs are read from ``player.islandserfs`` (0 when unset).
+    """
+    islandserfs = getattr(player, "islandserfs", 0)
+    return (
+        int(player.land / 1000 + player.coins / 100000 + player.palaces + player.nobles / 10)
+        + int(player.markets / 10 + player.mills / 10 + player.shipyards / 10 + player.stables / 10)
+        + int(forts / 10 + player.serfs / 1000 + islandserfs / 1000)
+    )
+
+
+WIN_POINTS: int = 116  # The points the archive's minimum holdings produce (see calculatepoints).
+
+
+def haswon(player, forts: int = 0) -> bool:
+    """The archive's win test (mdl.emp.delx3.txt:50280-50283), with the points bar set to WIN_POINTS.
+
+    ``forts`` is the number of forts over the player's islands (empyre.__fort rows), supplied by the caller.
+    The archive uses points > 999, but its minimum holdings only produce 116 points, so 999 could never be reached.
+    Every minimum below must be met as well. Palaces are a percentage in the archive (x(5) >= 10 means 100%); here
+    palaces are a unit count, so 10 units is 100%.
+    """
+    islandserfs = getattr(player, "islandserfs", 0)
+    return (
+        player.points >= WIN_POINTS
+        and player.land >= 30000
+        and player.serfs >= 9000
+        and islandserfs >= 5000
+        and player.coins >= 250000
+        and player.nobles >= 100
+        and player.palaces >= 10
+        and player.markets >= 200
+        and player.mills >= 200
+        and player.shipyards >= 50
+        and forts >= 50
+    )
 
 
 def verifyPlayerNameFound(moniker: str, **kwargs) -> bool:
