@@ -368,6 +368,7 @@ class EmpyrePlayerService:
             "membermoniker": getattr(p, "membermoniker", ""),
             "rank": getattr(p, "rank", 0),
             "previousrank": getattr(p, "previousrank", 0),
+            "points": getattr(p, "points", 0),
             "turncount": getattr(p, "turncount", 0),
             "land": getattr(p, "land", 0),
             "coins": getattr(p, "coins", 0),
