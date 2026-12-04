@@ -23,6 +23,17 @@ def excess_ships(ships: int, shipyards: int) -> int:
     cap = max(shipyards, 0) * SHIPSPERSHIPYARD
     return max(ships - cap, 0)
 
+
+def ships_to_retire(ships: list, excess: int) -> list:
+    """The monikers to decommission to clear ``excess`` ships. The newest ships go first (largest datecreated).
+
+    Each item is a dict with ``moniker`` and ``datecreated``. Never returns more ships than exist.
+    """
+    if excess <= 0:
+        return []
+    newest_first = sorted(ships, key=lambda s: s["datecreated"], reverse=True)
+    return [s["moniker"] for s in newest_first[:excess]]
+
 ATTRIBUTES: dict = {
     "moniker": {"default": None},
     "navigator": {"default": False},
@@ -761,3 +772,40 @@ def create(args: argparse.Namespace, **kwargs: Any) -> Optional[Ship]:
 def buildargs(args: argparse.Namespace, **kwargs) -> argparse.ArgumentParser | None:
     """The ship package adds no arguments of its own. Returns None, as the skeleton's buildargs does."""
     return None
+
+
+def retire_excess(args: argparse.Namespace, playermoniker: str, shipyards: int, **kwargs: Any) -> int:
+    """Decommission the player's ships over the shipyard cap. Returns how many were retired.
+
+    Ships are never deleted: they are marked decommissioned, as the ship menu does. The newest ships go first.
+    Without a pool or connection there is nothing to read, so nothing is retired.
+    """
+    pool = kwargs.get("pool")
+    conn = kwargs.get("conn")
+    if conn is None and pool is None:
+        return 0
+
+    def _work(c: Any) -> int:
+        with database.cursor(c) as cur:
+            cur.execute(
+                sql.SQL(
+                    "select moniker, datecreated from {} where playermoniker=%s and status is distinct from 'decommissioned'"
+                ).format(_table_identifier("empyre.ship")),
+                (playermoniker,),
+            )
+            live = [{"moniker": r["moniker"], "datecreated": r["datecreated"]} for r in cur.fetchall()]
+            excess = excess_ships(len(live), shipyards)
+            retire = ships_to_retire(live, excess)
+            for moniker in retire:
+                cur.execute(
+                    sql.SQL("update {} set status='decommissioned' where moniker=%s").format(
+                        _table_identifier("empyre.ship")
+                    ),
+                    (moniker,),
+                )
+            return len(retire)
+
+    if conn is not None:
+        return _work(conn)
+    with database.connect(args, pool=pool) as c:
+        return _work(c)
