@@ -121,14 +121,6 @@ RESOURCES = {
         "plural": "diplomats",
         "ship": "passenger millitary",
     },  # f%(6) 0
-    "ships": {
-        "default": 0,
-        "price": 5000,
-        "singular": "ship",
-        "plural": "ships",
-        "emoji": ":anchor:",
-        "ship": None,
-    },  # 5000 each, yc? x(12)
     "navigators": {
         "default": 0,
         "price": 500,
@@ -200,6 +192,14 @@ RESOURCES = {
         "plural": "islands",
         "emoji": ":palmtree:",
     },
+}
+
+# Ships are rows in empyre.__ship, not a player counter. This holds only the display names and price for messages.
+SHIP_DISPLAY: dict = {
+    "price": 5000,
+    "singular": "ship",
+    "plural": "ships",
+    "emoji": ":anchor:",
 }
 
 ATTRIBUTES: dict = {
@@ -736,8 +736,14 @@ class Player(object):
             io.echo("You have no land!")
 
         shipyardsres = self.getresource("shipyards")
-        shipres = self.getresource("ships")
-        shipsisare = self.getresource("ships", singular="ship is", plural="ships are")
+        shipres = dict(SHIP_DISPLAY)
+        shipsisare = {**SHIP_DISPLAY, "singular": "ship is", "plural": "ships are"}
+        # Ships are rows in empyre.__ship. Read the live count, retire any over the shipyard cap, and keep the figure
+        # as shipcount for this turn. Without a pool there is no table to read, so the last figure is kept.
+        if getattr(self, "pool", None) is not None and self.moniker:
+            libship.retire_excess(self.args, self.moniker, self.shipyards, pool=self.pool)
+            self.shipcount = libship.count(self.args, self.moniker, pool=self.pool)
+        shipcount = getattr(self, "shipcount", 0)
 
         if self.shipyards > libship.MAXSHIPYARDS:  # > 400
             a = int(self.shipyards / 1.1)
@@ -749,20 +755,16 @@ class Player(object):
             )
             self.shipyards -= a
 
-        if self.shipyards == 0:
-            if self.ships > 0:
-                io.echo(
-                    f"{{normalcolor}}You do not have enough shipyards! {{valuecolor}}{util.pluralize(self.ships, **shipsisare)}{{normalcolor}} scrapped."
-                )
-                diff = self.ships - self.shipyards * libship.SHIPSPERSHIPYARD
-                self.ships -= diff
-        # take away the ship if there isn't enough shipyard capacity
-        if self.ships > self.shipyards * libship.SHIPSPERSHIPYARD:
-            a = self.ships - self.shipyards * libship.SHIPSPERSHIPYARD
+        # Ships over the shipyard cap are decommissioned (empyre.__ship), not counted down on the player.
+        if self.shipyards == 0 and shipcount > 0:
             io.echo(
-                f"{{normalcolor}}Your {{valuecolor}}{util.pluralize(self.shipyards, **shipyardsres)}{{normalcolor}} cannot support {{valuecolor}}{util.pluralize(self.ships, **shipres)}{{normalcolor}}, {{normalcolor}} {{valuecolor}}{util.pluralize(a, **shipsisare)} {{normalcolor}} scrapped."
+                f"{{normalcolor}}You do not have enough shipyards! {{valuecolor}}{util.pluralize(shipcount, **shipsisare)}{{normalcolor}} scrapped."
             )
-            self.ships -= a
+        excess = libship.excess_ships(shipcount, self.shipyards)
+        if excess > 0:
+            io.echo(
+                f"{{normalcolor}}Your {{valuecolor}}{util.pluralize(self.shipyards, **shipyardsres)}{{normalcolor}} cannot support {{valuecolor}}{util.pluralize(shipcount, **shipres)}{{normalcolor}}, {{normalcolor}} {{valuecolor}}{util.pluralize(excess, **shipsisare)} {{normalcolor}} scrapped."
+            )
 
         coinsres = self.getresource("coins")
 
