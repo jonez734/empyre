@@ -37,7 +37,9 @@ TIER1 = [
 TIER2 = [
     [("serfs", 1000)],
     [("shipyards", 4)],
-    [("forts", 2), ("cannons", 8)],
+    # 10 tons of timber is the archive's cost of two forts (5 tons each, delx2.txt:50215-50219). Forts are built on an
+    # island from timber; they are not granted directly.
+    [("timber", 10), ("cannons", 8)],
     [("horses", 50)],
     [],
 ]
@@ -46,7 +48,8 @@ TIER3 = [
     [("markets", 10)],
     [("mills", 10)],
     [("spices", 10)],
-    [("ships", 4)],
+    # 12 tons of timber is four ships' worth (3 tons each, delx2.txt:50209-50213). Ships are rows, not a counter.
+    [("timber", 12)],
 ]
 
 # Extra gifts, each its own roll. (dice, win at or below, resource, amount)

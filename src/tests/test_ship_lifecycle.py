@@ -157,9 +157,9 @@ class TestShipCreateIntegration:
             player=player_with_shipyard,
         )
 
-        player_with_shipyard.ships = 0
         ship.adjust()
-        assert player_with_shipyard.ships == 3
+        # The fleet is the count of empyre.__ship rows, not a counter on the player.
+        assert count(test_args, "test_player", pool=test_pool) == 3
 
 
 class TestShipLoadIntegration:
@@ -357,7 +357,6 @@ class TestShipAdjustIntegration:
         )
         db_conn.commit()
 
-        player_with_shipyard.ships = 0
         ship = create_test_ship(
             test_args,
             test_pool,
@@ -370,7 +369,8 @@ class TestShipAdjustIntegration:
 
         ship.adjust()
 
-        assert player_with_shipyard.ships == 3
+        # The fleet is the count of empyre.__ship rows, not a counter on the player.
+        assert count(test_args, "test_player", pool=test_pool) == 3
 
 
 class TestShipAttributes:

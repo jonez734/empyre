@@ -31,10 +31,13 @@ def _run(keys, player=None, visit=True):
         reads.append(prompt)
         return feed.pop(0) if feed else "Q"
 
+    # The fleet is read from empyre.__ship, so the fake database count is the ship count the test asks for.
+    ship_count = player.ships
     with patch.object(shipyard.io, "inputboolean", return_value=visit), \
          patch.object(shipyard.io, "inputchar", side_effect=reader), \
          patch.object(shipyard.io, "inputchoice", side_effect=reader), \
          patch.object(shipyard.util, "heading", lambda *a, **k: None), \
+         patch.object(shipyard.libship, "count", return_value=ship_count), \
          patch.object(shipyard.io, "echo", lambda *a, **k: echoes.append(str(a[0]) if a else "")):
         result = shipyard.main(argparse.Namespace(), player=player)
     return result, len(reads), echoes

@@ -2,6 +2,7 @@ import argparse
 from bbsengine6 import io, database, util as bbsutil, member
 
 from . import lib
+from .. import player as libplayer
 
 
 def init(args: argparse.Namespace, **kwargs) -> bool | None:
@@ -52,7 +53,7 @@ def removeship(args, player, **kwargs):
     cur.execute(sql)
     rec = cur.fetchone()
     rowcount = rec["count"] if "count" in rec else None
-    shipres = player.getresource("ships")
+    shipres = dict(libplayer.SHIP_DISPLAY)
     io.echo(
         f"{{normalcolor}}empyre has {{valuecolor}}{bbsutil.pluralize(rowcount, **shipres)}"
     )

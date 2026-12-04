@@ -109,10 +109,12 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
     if player is None:
         io.echo("You do not exist! Go Away!", level="error")
         return False
-    if player.ships > player.shipyards * libship.SHIPSPERSHIPYARD:
+    shipcount = libship.count(args, player.moniker, **kwargs)
+    if libship.excess_ships(shipcount, player.shipyards) > 0:
         shipyardres = player.getresource("shipyards")
         libempyre.trade(args, player, "shipyards", **shipyardres)
-        if player.ships > player.shipyards * libship.SHIPSPERSHIPYARD:
+        shipcount = libship.count(args, player.moniker, **kwargs)
+        if libship.excess_ships(shipcount, player.shipyards) > 0:
             io.echo("aborted")
             return False
 

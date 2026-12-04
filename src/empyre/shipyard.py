@@ -1,6 +1,7 @@
 from bbsengine6 import io, util
 from bbsengine6.menu_next import MenuOption, read_menu
 from .ship import lib as libship
+from .player import SHIP_DISPLAY
 
 
 def shipyard_menu_options(run, quit_action=None):
@@ -68,11 +69,10 @@ def main(args, **kwargs):
         io.echo(f"Build Ship")
         coinres = currentplayer.getresource("coins")
 
-        shipres = currentplayer.getresource("ships")
+        shipres = dict(SHIP_DISPLAY)
 
-        if (
-            currentplayer.ships + 1
-            > currentplayer.shipyards * libship.SHIPSPERSHIPYARD
+        if not libship.can_build_ship(
+            libship.count(args, currentplayer.moniker, **kwargs), currentplayer.shipyards
         ):
             io.echo(
                 f"you do not have enough shipyard capacity to build another ship"

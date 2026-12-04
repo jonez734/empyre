@@ -6,6 +6,7 @@ from bbsengine6.menu_next import MenuOption, read_menu
 
 from . import lib as libempyre
 from .ship import lib as libship
+from .player import SHIP_DISPLAY
 
 
 def scanshiplocations(args, location):
@@ -84,35 +85,31 @@ def main(args, **kwargs):
     s = libship.count(args, playermoniker=player.moniker, **kwargs)
     io.echo(f"{s=}")
 
-    if player.ships != s:
-        player.ships = s
-        player.adjust()
-        player.save()
 
     done = False
     while not done:
         util.heading("dock")
         dockhelp()
-        shp = player.getresource("ships")
+        shp = dict(SHIP_DISPLAY)
         nav = player.getresource("navigators")
         yrd = player.getresource("shipyards")
         io.echo(
-            f"You have {util.pluralize(player.ships, **shp)}, {util.pluralize(player.shipyards, **yrd)}, and {util.pluralize(player.navigators, **nav)}"
+            f"You have {util.pluralize(s, **shp)}, {util.pluralize(player.shipyards, **yrd)}, and {util.pluralize(player.navigators, **nav)}"
         )
         def run(key, title):
             if key == "T":
                 trade(args, **kwargs)
             elif key == "R":
                 io.echo("Recuit Navigator{/all}")
-                if player.ships == 0:
+                if s == 0:
                     io.echo("You do not have any ships.")
-                elif player.navigators <= player.ships and player.ships > 0:
-                    need = abs(player.ships - player.navigators)
+                elif player.navigators <= s and s > 0:
+                    need = abs(s - player.navigators)
                     if need > 0:
                         #                    nav = player.getresource("navigators")
                         #                    shp = player.getresource("ships")
                         io.echo(
-                            f"You need {util.pluralize(need, **nav)} to outfit your {util.pluralize(player.ships, **shp)}."
+                            f"You need {util.pluralize(need, **nav)} to outfit your {util.pluralize(s, **shp)}."
                         )
                         libempyre.trade(args, player, "navigators", "navigators", **nav)
             elif key == "S":

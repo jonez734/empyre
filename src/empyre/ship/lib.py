@@ -116,12 +116,7 @@ class Ship:
         return True
 
     def adjust(self) -> bool:
-        c = count(self.args, self.playermoniker, pool=self.pool)
-
-        if self.player is not None and self.player.ships != c:
-            io.echo(f"adjusting {self.player.ships=} to {c=}", level="debug")
-            self.player.ships = c
-            self.player.save()
+        # Nothing to sync: the ship count is read from empyre.__ship when it is needed (see count()).
         return True
 
 
