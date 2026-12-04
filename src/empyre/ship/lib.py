@@ -24,6 +24,13 @@ def excess_ships(ships: int, shipyards: int) -> int:
     return max(ships - cap, 0)
 
 
+def can_build_ship(ships: int, shipyards: int) -> bool:
+    """A new ship needs a shipyard, and must keep the fleet within the cap: ships + 1 <= shipyards * SHIPSPERSHIPYARD."""
+    if shipyards <= 0:
+        return False
+    return ships + 1 <= shipyards * SHIPSPERSHIPYARD
+
+
 def ships_to_retire(ships: list, excess: int) -> list:
     """The monikers to decommission to clear ``excess`` ships. The newest ships go first (largest datecreated).
 
@@ -172,7 +179,7 @@ def build(args: argparse.Namespace, **kwargs: Any) -> Any:
 
     pool = kwargs.get("pool", None)
 
-    if player.ships + 1 > player.shipyards * SHIPSPERSHIPYARD:
+    if not can_build_ship(count(args, player.moniker, pool=pool), player.shipyards):
         io.echo("You need to build a shipyard before you can build a ship.")
         shipyardres = player.getresource("shipyards")
         libempyre.trade(args, player, "shipyards", **shipyardres)
@@ -712,7 +719,7 @@ def create(args: argparse.Namespace, **kwargs: Any) -> Optional[Ship]:
         io.echo("You do not exist! Go Away!", level="error")
         return None
 
-    if player.ships + 1 > player.shipyards * SHIPSPERSHIPYARD:
+    if not can_build_ship(count(args, player.moniker, pool=pool), player.shipyards):
         io.echo("You need to build a shipyard before you can build a ship.")
         return None
 

@@ -163,17 +163,27 @@ class TestPlayerAdjust:
     def test_adjust_ships_capped_by_shipyards(
         self, test_args, test_pool, db_conn, clean_tables
     ):
+        from empyre.ship import lib as libship
+
         p = create_test_player(
             test_args,
             test_pool,
             moniker="adj_ships",
             conn=db_conn,
-            ships=20,
             shipyards=1,
         )
         p.pool = test_pool
+        # Twenty real ship rows, against a cap of one shipyard (SHIPSPERSHIPYARD ships).
+        for n in range(20):
+            with db_conn.cursor() as cur:
+                cur.execute(
+                    "insert into empyre.__ship (moniker, playermoniker, status, datecreated) "
+                    "values (%s, %s, 'docked', now() + make_interval(secs => %s))",
+                    (f"adjcap{n}", "adj_ships", n),
+                )
+        db_conn.commit()
         p.adjust()
-        assert p.ships <= p.shipyards * 10
+        assert libship.count(test_args, "adj_ships", pool=test_pool) <= libship.SHIPSPERSHIPYARD
 
     def test_adjust_horses_capped_by_stables(
         self, test_args, test_pool, db_conn, clean_tables

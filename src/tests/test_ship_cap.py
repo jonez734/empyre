@@ -48,3 +48,13 @@ def test_decommission_retires_nothing_when_there_is_no_excess():
 def test_decommission_never_retires_more_than_exist():
     ships = [{"moniker": "a", "datecreated": 1}]
     assert libship.ships_to_retire(ships, excess=5) == ["a"]
+
+
+def test_a_build_is_refused_at_the_cap():
+    # The build check is: ships + 1 must not exceed shipyards * SHIPSPERSHIPYARD. ships comes from the count.
+    assert libship.can_build_ship(ships=9, shipyards=1) is True
+    assert libship.can_build_ship(ships=10, shipyards=1) is False
+
+
+def test_a_build_needs_a_shipyard():
+    assert libship.can_build_ship(ships=0, shipyards=0) is False

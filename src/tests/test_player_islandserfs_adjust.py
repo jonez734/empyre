@@ -20,9 +20,11 @@ def _player(pool, moniker="p1", islandserfs=0):
 
 
 def _adjust(p, load_return=None, load_side_effect=None):
-    # The fort count is a database read like the island loader, so it is stubbed here too (no DB in these tests).
+    # The fort and ship counts are database reads like the island loader, so they are stubbed too (no DB here).
     with patch("empyre.island.lib.getresource", return_value=load_return) as load, patch(
         "empyre.fort.lib.count_for_player", return_value=0
+    ), patch("empyre.ship.lib.retire_excess", return_value=0), patch(
+        "empyre.ship.lib.count", return_value=0
     ):
         if load_side_effect is not None:
             load.side_effect = load_side_effect
