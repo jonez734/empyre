@@ -15,11 +15,13 @@ OWNER = "zoid6"
 CLASSES = (
     ("empyre.__player", "player.sql"),
     ("empyre.__island", "island.sql"),
+    ("empyre.__fort", "fort.sql"),
     ("empyre.__ship", "ship.sql"),
     ("empyre.__colony", "colony.sql"),
     ("empyre.__newsentry", "newsentry.sql"),
     ("empyre.player", None),
     ("empyre.island", None),
+    ("empyre.fort", None),
     ("empyre.colony", None),
     ("empyre.newsentry", None),
     ("empyre.ship", "shipview.sql"),

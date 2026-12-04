@@ -134,6 +134,7 @@ def clean_tables(db_conn):
         "empyre.__newsentry",
         "empyre.__colony",
         "empyre.__ship",
+        "empyre.__fort",
         "empyre.__island",
         "empyre.__mercs",
     ]:
