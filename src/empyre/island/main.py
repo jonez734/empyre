@@ -18,6 +18,25 @@ def help(**kwargs):
     io.echo("[S]et sail to mainland")
 
 
+def assemble_forts(args, islandmoniker, **kwargs):
+    """Ask how many forts to build and build them from this island's timber (5 tons each, delx2.txt:50215-50219)."""
+    from ..fort import lib as fortlib
+
+    raw = io.inputstring("{promptcolor}build how many forts? {inputcolor}", "", **kwargs)
+    try:
+        count = int(str(raw).strip())
+    except (TypeError, ValueError):
+        io.echo("Enter a number of forts.", level="error")
+        return False
+    if count <= 0:
+        return False
+    if fortlib.assemble(args, islandmoniker, count, **kwargs):
+        io.echo(f"Built {count} fort(s) on {islandmoniker}.", level="success")
+        return True
+    io.echo("Not enough timber on this island for that many forts.", level="error")
+    return False
+
+
 def island_menu_options(run, quit_action=None):
     """The island menu as menu_next options. X is the exit, with Q as its alias.
 
@@ -28,6 +47,11 @@ def island_menu_options(run, quit_action=None):
             letter="S",
             label="Set sail to mainland",
             action=lambda _state: run("S", "Set sail to mainland"),
+        ),
+        MenuOption(
+            letter="A",
+            label="Assemble forts from timber",
+            action=lambda _state: run("A", "Assemble forts from timber"),
         ),
         MenuOption(
             letter="X",
@@ -43,6 +67,14 @@ def main(args, **kwargs):
     _player = kwargs["player"] if "player" in kwargs else None
 
     def run(key, title):
+        if key == "A":
+            # Build forts on the island the ship is at. The island is passed in by the caller, as the menu's context.
+            island = kwargs.get("islandmoniker")
+            if island is None:
+                io.echo("You are not at an island.", level="error")
+                return
+            assemble_forts(args, island, **kwargs)
+            return
         io.echo(title)
 
     done = False

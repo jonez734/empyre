@@ -18,8 +18,9 @@ def test_the_island_options_are_menu_next_options():
 
 
 def test_the_option_keys_are_the_island_keys_plus_the_exit():
+    # A assembles forts from the island's timber; S sails; X exits.
     opts = island_mod.island_menu_options(lambda *a, **k: None)
-    assert sorted(o.letter for o in opts) == ["S", "X"]
+    assert sorted(o.letter for o in opts) == ["A", "S", "X"]
 
 
 def test_x_is_the_exit_and_q_its_alias():

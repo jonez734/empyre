@@ -122,3 +122,59 @@ def count_for_player(args, moniker, **kwargs) -> int:
         # A database installed before empyre.__fort exists has no forts. Count them as 0 until the schema is installed.
         return 0
     return int(row[0]) if row else 0
+
+
+def assemble(args, islandmoniker: str, count: int, **kwargs) -> bool:
+    """Build ``count`` forts on an island from its stored timber, writing the island and the new fort rows.
+
+    Returns False, and changes nothing, when the count is not positive or the island lacks the timber.
+    """
+    import json
+
+    from bbsengine6 import database
+
+    pool = kwargs.get("pool")
+
+    def _work(c):
+        with c.cursor() as cur:
+            cur.execute(
+                "select moniker, resources from empyre.__island where moniker = %s for update",
+                (islandmoniker,),
+            )
+            row = cur.fetchone()
+            if row is None:
+                return False
+            island = {"moniker": row[0], "resources": dict(row[1] or {})}
+            cur.execute(
+                "select moniker from empyre.__fort where islandmoniker = %s", (islandmoniker,)
+            )
+            existing = [r[0] for r in cur.fetchall()]
+            inserted = []
+            ok = assemble_on_island(island, count, existing, inserted.append)
+            if not ok:
+                return False
+            cur.execute(
+                "update empyre.__island set resources = %s where moniker = %s",
+                (json.dumps(island["resources"]), islandmoniker),
+            )
+            for fort in inserted:
+                cur.execute(
+                    "insert into empyre.__fort (moniker, islandmoniker, resources, datebuilt) "
+                    "values (%s, %s, %s, now())",
+                    (fort["moniker"], fort["islandmoniker"], json.dumps(fort["resources"])),
+                )
+            return True
+
+    with database.connect(args, pool=pool) as c:
+        return _work(c)
+
+
+def load_cannons_to_manifest(fort: dict, manifest: dict, amount: int) -> int:
+    """Move ``amount`` cannons from a fort onto a ship's manifest. Returns the amount moved.
+
+    The fort gives up the cannons first; if it holds too few, ValueError is raised and neither side changes.
+    """
+    taken = take_cannons(fort, amount)
+    entry = manifest.get("cannons") or {}
+    manifest["cannons"] = {"value": int(entry.get("value") or 0) + taken}
+    return taken
