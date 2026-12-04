@@ -109,3 +109,28 @@ def next_island_moniker(args, **kwargs) -> str:
                 if tail.isdigit():
                     numbers.append(int(tail))
     return f"island-{(max(numbers) if numbers else 0) + 1}"
+
+
+def find_unowned_island(args, sea, **kwargs):
+    """An island at ``sea`` with no owner, as a dict with ``moniker`` and ``resources``. None when there is none or no DB."""
+    pool = kwargs.get("pool")
+    if pool is None and kwargs.get("conn") is None:
+        return None
+    sql_text = (
+        "select moniker, resources from empyre.__island "
+        "where location = %s and playermoniker is null order by moniker limit 1"
+    )
+
+    def _work(c):
+        with c.cursor() as cur:
+            cur.execute(sql_text, (sea,))
+            row = cur.fetchone()
+            if row is None:
+                return None
+            return {"moniker": row[0], "resources": row[1] or {}}
+
+    conn = kwargs.get("conn")
+    if conn is not None:
+        return _work(conn)
+    with database.connect(args, pool=pool) as c:
+        return _work(c)

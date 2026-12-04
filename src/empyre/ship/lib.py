@@ -811,3 +811,32 @@ def retire_excess(args: argparse.Namespace, playermoniker: str, shipyards: int, 
         return _work(conn)
     with database.connect(args, pool=pool) as c:
         return _work(c)
+
+
+def fleet_at_sea(others_sailing: int) -> int:
+    """Ships at sea for a voyage: the other sailing ships plus the one that has just arrived."""
+    return max(others_sailing, 0) + 1
+
+
+def sailing_count(args, playermoniker, exclude=None, **kwargs) -> int:
+    """How many of ``playermoniker``'s ships are at sea (status sailing), not counting ``exclude``. 0 with no database."""
+    pool = kwargs.get("pool")
+    conn = kwargs.get("conn")
+    if conn is None and pool is None:
+        return 0
+
+    def _work(c):
+        with database.cursor(c) as cur:
+            cur.execute(
+                sql.SQL(
+                    "select count(moniker) as cnt from {} where playermoniker=%s and status='sailing' and moniker is distinct from %s"
+                ).format(_table_identifier("empyre.ship")),
+                (playermoniker, exclude),
+            )
+            row = cur.fetchone()
+            return int(row["cnt"]) if row else 0
+
+    if conn is not None:
+        return _work(conn)
+    with database.connect(args, pool=pool) as c:
+        return _work(c)

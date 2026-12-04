@@ -36,3 +36,9 @@
 - **Island combat:** island soldiers block the claim. Not built.
 - **Mermaid quest:** story and reward needed before it can be built.
 - **Existing sail tests** (`src/tests/test_ship_sail_not_yet.py`, `test_ship_lifecycle.py`) assert the stub's `False`. They change to match the new rule.
+
+
+## Discovery gaps: closed
+
+- Ships at sea for a sighting are counted from `empyre.__ship` (sailing ships other than the arriving one, plus it), not hard-coded to 1.
+- An island at the sea with no owner is explored first. If it has soldiers it cannot be claimed (island combat, not built, is what defeats them). A new island is sighted only when none is at the sea.

@@ -33,6 +33,12 @@ def claim_cost() -> int:
     return CLAIM_BASE_COST + fraction(CLAIM_ROLL)
 
 
+def claim_blocked(resources) -> bool:
+    """An island with soldiers on it cannot be claimed until they are defeated (island combat). Soldiers > 0 blocks."""
+    entry = ((resources or {}).get("soldiers") or {})
+    return int(entry.get("value") or 0) > 0
+
+
 def new_island_resources() -> dict:
     """The resources a newly claimed island starts with, in the same shape as player resources."""
     return {"serfs": {"value": NEW_ISLAND_SERFS}}
@@ -46,11 +52,15 @@ def choose(args, **kwargs) -> str:
     return str(raw or "C").strip().upper()[:1] or "C"
 
 
-def claim_island(args, player, sea, cost, **kwargs) -> str:
-    """Pay ``cost`` through the bank and create the island row at ``sea``. Returns the new island's moniker."""
+def claim_island(args, player, sea, cost, target=None, **kwargs) -> str:
+    """Pay ``cost`` through the bank and claim an island at ``sea``.
+
+    With ``target`` (an existing unowned island), that island is given to the player. Otherwise a new island row is made.
+    Returns the island's moniker.
+    """
     from bbsengine6 import database
 
-    from empyre import bank
+    from bbsengine6 import bank
     from empyre.island import lib as islandlib
 
     bank_service = bank.BankService(args)
@@ -60,15 +70,22 @@ def claim_island(args, player, sea, cost, **kwargs) -> str:
     if not result.get("success", False):
         raise RuntimeError(result.get("message", "bank refused the settlement"))
 
-    moniker = islandlib.next_island_moniker(args, pool=kwargs.get("pool"))
     with database.connect(args, pool=kwargs.get("pool")) as c:
         with c.cursor() as cur:
+            if target is not None:
+                cur.execute(
+                    "update empyre.__island set playermoniker = %s, discoveredbymoniker = %s, status = 'claimed', "
+                    "datediscovered = now() where moniker = %s",
+                    (player.moniker, player.moniker, target["moniker"]),
+                )
+                return target["moniker"]
+            moniker = islandlib.next_island_moniker(args, pool=kwargs.get("pool"))
             cur.execute(
                 "insert into empyre.__island (moniker, playermoniker, resources, status, datediscovered, "
                 "discoveredbymoniker, location) values (%s, %s, %s, %s, now(), %s, %s)",
                 (moniker, player.moniker, _json(new_island_resources()), "claimed", player.moniker, sea),
             )
-    return moniker
+            return moniker
 
 
 def _json(value) -> str:
@@ -78,12 +95,22 @@ def _json(value) -> str:
 
 
 def on_arrival(player, ships_at_sea: int, sea: str, args=None, **kwargs):
-    """Run discovery when a ship reaches ``sea``. Returns the claimed island's moniker, or None."""
+    """Run discovery when a ship reaches ``sea``. Returns the claimed island's moniker, or None.
+
+    An unowned island already at the sea is the one explored; with none there, a new island is sighted. A defended
+    island (soldiers present) cannot be claimed, so exploring it changes nothing and costs nothing.
+    """
     from bbsengine6 import io
 
-    if not sighting(ships_at_sea):
+    from empyre.island import lib as islandlib
+
+    existing = islandlib.find_unowned_island(args, sea, pool=kwargs.get("pool"))
+    if existing is None and not sighting(ships_at_sea):
         return None
     io.echo("An uncharted island is sighted from the ship.")
     if choose(args, **kwargs) != "E":
         return None
-    return claim_island(args, player, sea, claim_cost(), **kwargs)
+    if existing is not None and claim_blocked(existing["resources"]):
+        io.echo("The island is defended. Its soldiers must be defeated before it can be claimed.", level="error")
+        return None
+    return claim_island(args, player, sea, claim_cost(), target=existing, **kwargs)

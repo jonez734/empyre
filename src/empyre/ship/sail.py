@@ -133,4 +133,13 @@ def on_sea_arrival(args, ship, **kwargs):
     islandofspice.main(args, **kwargs)
     player = kwargs.get("player")
     if player is not None:
-        discover.on_arrival(player, ships_at_sea=1, sea=ship.location, args=args, **kwargs)
+        from empyre.ship import lib as shiplib
+
+        others = shiplib.sailing_count(args, player.moniker, exclude=ship.moniker, **kwargs)
+        discover.on_arrival(
+            player,
+            ships_at_sea=shiplib.fleet_at_sea(others),
+            sea=ship.location,
+            args=args,
+            **kwargs,
+        )
