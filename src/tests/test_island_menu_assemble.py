@@ -33,3 +33,9 @@ def test_assemble_action_calls_the_fort_builder_with_the_island_and_count():
         a = next(o for o in opts if o.letter == "A")
         a.action(None)
     assert seen["key"] == "A"
+
+
+def test_island_menu_offers_install_and_remove_cannons():
+    letters = [o.letter for o in islandmain.island_menu_options(lambda k, t: None)]
+    assert "C" in letters  # install cannons from the ship into a fort
+    assert "R" in letters  # remove cannons from a fort onto the ship

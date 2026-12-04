@@ -37,6 +37,69 @@ def assemble_forts(args, islandmoniker, **kwargs):
     return False
 
 
+def _ask_fort_and_amount(prompt_amount, **kwargs):
+    """Ask which fort and how many cannons. Returns (fort_moniker, amount) or None when the entry is not usable."""
+    fort = io.inputstring("{promptcolor}fort moniker: {inputcolor}", "", **kwargs)
+    if not fort or not str(fort).strip():
+        return None
+    raw = io.inputstring(f"{{promptcolor}}{prompt_amount}{{inputcolor}}", "", **kwargs)
+    try:
+        amount = int(str(raw).strip())
+    except (TypeError, ValueError):
+        io.echo("Enter a number of cannons.", level="error")
+        return None
+    if amount <= 0:
+        return None
+    return str(fort).strip(), amount
+
+
+def install_cannons_here(args, islandmoniker, ship, **kwargs):
+    """Install cannons from the ship into one of the island's forts (up to fort.cannon_cap)."""
+    from ..fort import lib as fortlib
+
+    asked = _ask_fort_and_amount("install how many cannons? ", **kwargs)
+    if asked is None:
+        return False
+    fortmoniker, amount = asked
+    pool = kwargs.get("pool")
+    fort = fortlib.load_fort(args, fortmoniker, pool=pool)
+    if fort is None:
+        io.echo(f"There is no fort {fortmoniker} here.", level="error")
+        return False
+    cap = fortlib.fort_cannon_cap()
+    try:
+        fortlib.transfer_install(
+            args, ship.moniker, islandmoniker, fort, ship.manifest, amount, cap, pool=pool
+        )
+    except ValueError as e:
+        io.echo(str(e), level="error")
+        return False
+    io.echo(f"Installed {amount} cannon(s) in {fortmoniker}.", level="success")
+    return True
+
+
+def remove_cannons_here(args, islandmoniker, ship, **kwargs):
+    """Take cannons from one of the island's forts onto the ship."""
+    from ..fort import lib as fortlib
+
+    asked = _ask_fort_and_amount("take how many cannons? ", **kwargs)
+    if asked is None:
+        return False
+    fortmoniker, amount = asked
+    pool = kwargs.get("pool")
+    fort = fortlib.load_fort(args, fortmoniker, pool=pool)
+    if fort is None:
+        io.echo(f"There is no fort {fortmoniker} here.", level="error")
+        return False
+    try:
+        fortlib.transfer_remove(args, ship.moniker, islandmoniker, fort, ship.manifest, amount, pool=pool)
+    except ValueError as e:
+        io.echo(str(e), level="error")
+        return False
+    io.echo(f"Took {amount} cannon(s) from {fortmoniker}.", level="success")
+    return True
+
+
 def island_menu_options(run, quit_action=None):
     """The island menu as menu_next options. X is the exit, with Q as its alias.
 
@@ -52,6 +115,16 @@ def island_menu_options(run, quit_action=None):
             letter="A",
             label="Assemble forts from timber",
             action=lambda _state: run("A", "Assemble forts from timber"),
+        ),
+        MenuOption(
+            letter="C",
+            label="Install cannons in a fort",
+            action=lambda _state: run("C", "Install cannons in a fort"),
+        ),
+        MenuOption(
+            letter="R",
+            label="Remove cannons from a fort",
+            action=lambda _state: run("R", "Remove cannons from a fort"),
         ),
         MenuOption(
             letter="X",
@@ -74,6 +147,17 @@ def main(args, **kwargs):
                 io.echo("You are not at an island.", level="error")
                 return
             assemble_forts(args, island, **kwargs)
+            return
+        if key in ("C", "R"):
+            island = kwargs.get("islandmoniker")
+            ship = kwargs.get("ship")
+            if island is None or ship is None:
+                io.echo("You need a ship docked at an island.", level="error")
+                return
+            if key == "C":
+                install_cannons_here(args, island, ship, **kwargs)
+            else:
+                remove_cannons_here(args, island, ship, **kwargs)
             return
         io.echo(title)
 
