@@ -28,7 +28,7 @@ empyre/src/empyre/
 ├── investments.py          # Investment/trading module
 ├── dock.py                 # Dock/port management module
 ├── shipyard.py             # Shipyard module
-├── sail.py                 # Sailing module (stub)
+├── sail.py                 # Sailing module (see ship/sail.py)
 ├── sysopoptions.py        # Sysop/admin options module
 ├── generatenpc.py          # NPC generation utility
 ├── loadship.py            # Load ship with cargo
@@ -41,6 +41,7 @@ empyre/src/empyre/
 │   ├── empyre.sql        # Master SQL file (includes all)
 │   ├── player.sql        # Player table definition
 │   ├── island.sql        # Island table definition
+│   ├── fort.sql          # Fort table definition
 │   ├── colony.sql        # Colony table definition
 │   ├── ship.sql          # Ship table definition
 │   ├── shipview.sql      # Ship view definition
@@ -63,10 +64,12 @@ empyre/src/empyre/
 │   ├── main.py           # Ship management menu
 │   ├── load.py           # Load cargo/passengers
 │   ├── unload.py         # Unload cargo/passengers
-│   ├── sail.py           # Sail to location
+│   ├── sail.py           # Sail between ports and seas (mainland, sea:north/south/east, islands)
 │   └── manifest.py      # Ship manifest (stub)
 ├── combat/                # Combat submodule
 │   ├── __init__.py
+│   ├── core.py           # Location-neutral round rule (attackarmy's rule)
+│   ├── island.py         # Attacking an island (archive mdl.emp.delx2.txt:50304-50375)
 │   ├── lib.py            # Combat utilities
 │   ├── main.py           # Combat menu
 │   ├── attackarmy.py     # Attack enemy army
@@ -79,10 +82,11 @@ empyre/src/empyre/
 │   ├── __init__.py
 │   ├── lib.py            # Colony utilities
 │   └── main.py           # Colony management
-├── island/                # Island exploration submodule
+├── island/                # Island submodule
 │   ├── __init__.py
-│   ├── lib.py            # Island utilities
-│   └── main.py           # Island management
+│   ├── lib.py            # Island lookups: resources, sizes, claims, stock
+│   ├── discover.py       # Sighting, explore, and claim (archive mdl.emp.delx2.txt:50500)
+│   └── main.py           # Island menu: assemble, install/remove cannons, sail
 ├── maint/                 # Maintenance/admin submodule
 │   ├── __init__.py
 │   ├── lib.py            # Maintenance utilities
@@ -123,19 +127,21 @@ Players manage the following resources:
 | foundries | 2 | Manufacturing |
 | shipyards | 0 | Ship construction |
 | diplomats | 0 | Diplomatic agents |
-| ships | 0 | Vessels |
 | navigators | 0 | Ship crew |
 | stables | 1 | Horse facilities |
 | colonies | 0 | Overseas colonies |
 | spices | 0 | Trade goods |
 | cannons | 0 | Artillery |
-| forts | 0 | Defense structures |
 | dragons | 0 | Mythical units |
 | horses | 0 | Mounts |
 | timber | 0 | Building materials |
 | rebels | 0 | Rebel units |
 | exports | 0 | Trade exports |
-| islands | 0 | Discovered islands |
+
+Not counters on the player (rows in their own tables): ships (`empyre.__ship`), forts (`empyre.__fort`), islands
+(`empyre.__island`). Island stock (serfs, soldiers, timber and so on) lives in `empyre.__island.resources`. Island serfs
+are summed over every island a player owns (`islandlib.getresource(args, moniker, "serfs")`) and count toward points and
+the win test.
 
 ### 2. Player Attributes
 
@@ -147,7 +153,9 @@ Players manage the following resources:
 | previousrank | 0 | Previous rank |
 | turncount | 0 | Turns played today |
 | soldierpromotioncount | 0 | Soldier promotions |
-| datepromoted | None | Last promotion date |
+| daterankchanged | None | Last rank change date (promotion or demotion) |
+| points | 0 | Empire rating from the archive's formula (mdl.emp.delx3.txt:50317-50319); forts and cannons count here |
+| datewon | None | Set once, when the player first meets the win test; the game does not end |
 | combatvictorycount | 0 | Combat victories |
 | weatherconditions | 0 | Current weather |
 | beheaded | False | Execution status |

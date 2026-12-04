@@ -14,31 +14,21 @@
 
 ## Schema
 
-- `empyre.__island`: add `location text`.
-- Existing databases: `ALTER TABLE empyre.__island ADD COLUMN location text;`
+- `empyre.__island`: `location text`, `acres bigint`, and the `moniker` key (renamed from `name`).
+- `empyre.__fort`: new table (see `sql/fort.sql`).
+- Existing databases: `ALTER TABLE empyre.__island ADD COLUMN location text;`, `ALTER TABLE empyre.__island ADD COLUMN acres bigint;`, `ALTER TABLE empyre.__island RENAME COLUMN name TO moniker;`, and create `empyre.__fort` from `sql/fort.sql`.
 
-## Steps
+## Status
 
-1. [x] Failing tests: `src/tests/test_ship_sail.py`, `src/tests/test_island_discover.py`.
-2. [x] `src/empyre/ship/sail.py` replaces the stub.
-3. [x] Discovery in `src/empyre/island/discover.py`; `getresource(args, moniker, "serfs")` in `src/empyre/island/lib.py`.
-4. [x] Island of Spice runs on sea arrival (`on_sea_arrival`).
-5. [x] `location` added to `empyre.__island` (`sql/island.sql`).
-6. [x] Suite: no new failures against the baseline. The `bed`-dependent and database tests were already failing and are not in this change.
+Built and verified against the test database:
 
-## Not yet wired
-
-- Discovery is not called from the voyage. `discover.sighting` and `discover.claim_cost` exist and are tested, but no sailing code calls them, and the explore/claim flow (the menu prompt and the coin spend through the bank) is not built. That needs the bank path and a DB-backed test.
-- `Player.adjust()` now calls `islandlib.getresource(args, moniker, "serfs")`, so points and the win test count island serfs. Discovery is still not wired, so real players stay at 0 until it is.
+- Sailing between mainland, seas, and islands (`ship/sail.py`), with a navigator required.
+- Arriving at a sea runs the Island of Spice quest, then discovery (`on_sea_arrival`).
+- Discovery (`island/discover.py`): the archive's 1-in-6 sighting (`mdl.emp.delx2.txt:50500-50502`), explore or continue, a claim that pays through the bank and creates or takes an island at the sea. Ships at sea come from `empyre.__ship`.
+- A defended unowned island cannot be claimed (`claim_blocked`). Island combat, which clears soldiers, is in `handbook/todo/island-combat.md`.
+- Island size in acres (`island.min_acres` and `island.max_acres` in `empyre.json`).
 
 ## Open
 
-- **Island combat:** island soldiers block the claim. Not built.
 - **Mermaid quest:** story and reward needed before it can be built.
-- **Existing sail tests** (`src/tests/test_ship_sail_not_yet.py`, `test_ship_lifecycle.py`) assert the stub's `False`. They change to match the new rule.
-
-
-## Discovery gaps: closed
-
-- Ships at sea for a sighting are counted from `empyre.__ship` (sailing ships other than the arriving one, plus it), not hard-coded to 1.
-- An island at the sea with no owner is explored first. If it has soldiers it cannot be claimed (island combat, not built, is what defeats them). A new island is sighted only when none is at the sea.
+- **Island combat:** see `handbook/todo/island-combat.md`. The archive attack model is built (`combat/island.py`, `mdl.emp.delx2.txt:50304-50375`); the caller that applies outcomes is not.
