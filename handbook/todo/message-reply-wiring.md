@@ -85,3 +85,17 @@ The battle outcome has a `reason`, set by the handler:
 
 - Whether `no` ("fight now") should skip the wait entirely, or still wait out the timeout before fighting.
 - What the attacker sees while waiting: a status line, a sound, or nothing.
+
+## Battle wording as template files (decided)
+
+- The battle notice and each outcome notice are separate `.tmpl` files under `src/empyre/skin/tmpl/`:
+  `battle_notice.tmpl`, `battle_answered_hold.tmpl`, `battle_answered_fight.tmpl`, `battle_timed_out.tmpl`,
+  `battle_invalid_limit.tmpl`, `battle_offline.tmpl`.
+- These hold io echo markup, using `{var:empyre.attackermoniker}` (and other `empyre.` names) for values. They are
+  rendered by `io.echo` through `message.show`, not by Smarty.
+- Loaded with `importlib.resources.files("empyre") / "skin" / "tmpl" / name`, so they work from source and from an
+  installed wheel. `[tool.setuptools.package-data]` in `src/pyproject.toml` gets `skin/tmpl/*.tmpl`.
+- `presence.py` keeps the names; the wording moves out of inline strings. A pending notice keeps the text it was
+  sent with.
+- Also fix the existing gap in the same change: `data/*.md` (for `instructions.md`) is missing from package data.
+- Tests: each file loads; a missing file raises a clear error; the built wheel contains every `.tmpl`.
