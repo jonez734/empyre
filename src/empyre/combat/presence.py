@@ -27,6 +27,13 @@ DEFAULT_MAX_INVALID = 3
 CONFIG_FILE = "empyre.json"
 
 
+def load_battle_template(name: str) -> str:
+    """The text of a battle template file (skin/tmpl/<name>.tmpl), read through bbsengine6's package-data loader."""
+    from bbsengine6.util import load_template
+
+    return load_template("empyre", "skin", "tmpl", f"{name}.tmpl")
+
+
 def _sleep(seconds: float) -> None:
     time.sleep(seconds)
 
@@ -48,7 +55,7 @@ def send_notice(args, attacker: str, target: str, **kwargs) -> int:
     from bbsengine6 import message
 
     pool = kwargs.get("pool")
-    body = "{var:empyre.attackermoniker} is attacking you. Answer yes to hold the battle, no to fight now."
+    body = load_battle_template("battle_notice")
     import datetime as dt
 
     # The notice expires when the wait ends, so a reply after the battle has run is refused.
@@ -160,17 +167,19 @@ def await_reply(args, message_id: int, timeout: float = DEFAULT_WAIT_SECONDS,
         waited += step
 
 
-OUTCOME_TEXT = {
-    "timed_out": "No answer came in, so the battle was fought.",
-    "invalid_limit": "The target gave {invalid} invalid answers, so the battle was fought.",
-    "answered_fight": "The battle was fought now.",
-    "answered_hold": "The battle is held.",
+# Outcome wording lives in skin/tmpl/battle_<reason>.tmpl. A pending notice keeps the text it was sent with.
+OUTCOME_TEMPLATES = {
+    "timed_out": "battle_timed_out",
+    "invalid_limit": "battle_invalid_limit",
+    "answered_fight": "battle_answered_fight",
+    "answered_hold": "battle_answered_hold",
+    "offline": "battle_offline",
 }
 
 
 def outcome_notices(reason: str, attacker: str, target: str, invalid: int = 0) -> dict:
     """The notice each side is sent for a battle outcome. The reason is computed once, so the two sides always agree."""
-    text = OUTCOME_TEXT[reason].format(invalid=invalid)
+    text = load_battle_template(OUTCOME_TEMPLATES[reason]).strip().format(invalid=invalid)
     attacker_text = f"{target}: {text}"
     target_text = f"The battle with {attacker}: {text}"
     return {
@@ -198,7 +207,7 @@ def on_battle_reply(args, message, recipient, choice, body):
     if choice in ("yes", "no"):
         return None
     return {
-        "template": "Please answer yes or no.",
+        "template": load_battle_template("battle_followup").strip(),
         "template_vars": {},
         "recipient": recipient,
     }
