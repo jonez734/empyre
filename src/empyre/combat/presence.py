@@ -198,11 +198,12 @@ def start_battle(args, attacker: str, target: str, timeout: float = DEFAULT_WAIT
     return await_reply(args, message_id, timeout=timeout, **kwargs)
 
 
-def on_battle_reply(args, message, recipient, choice, body):
+def on_battle_reply(args, message, recipient, choice, body, reason="matched"):
     """Handler for a reply to a battle notice (registered as ``empyre.battle``).
 
-    The wait reads the stored reply, so the handler's job is only to make the answer visible. A valid answer needs no
-    follow-up; free text returns a message asking the target to answer yes or no.
+    The wait reads the stored reply, so the handler's job is only to say what happened. A valid answer (``yes``/``no``)
+    needs no follow-up. ``no_match`` and ``ambiguous`` answers are invalid: the target is asked to answer yes or no, and
+    the invalid answer counts toward reply_max_invalid.
     """
     if choice in ("yes", "no"):
         return None

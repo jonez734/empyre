@@ -82,3 +82,13 @@ def test_the_handler_is_registered_under_its_name():
 
     presence.register_handlers()
     assert get_reply_handler(presence.HANDLER_NAME) is presence.on_battle_reply
+
+
+def test_an_ambiguous_or_unknown_answer_gets_the_follow_up():
+    for reason in ("no_match", "ambiguous"):
+        follow = presence.on_battle_reply(ARGS, {"id": 1}, "bob", None, "re", reason)
+        assert follow is not None and follow["recipient"] == "bob"
+
+
+def test_a_prefix_answer_is_a_valid_choice():
+    assert presence.on_battle_reply(ARGS, {"id": 1}, "bob", "yes", "ye", "matched") is None
