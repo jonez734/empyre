@@ -113,3 +113,27 @@ def round_between_sides(attackers: "Side", defenders: "Side", draw=None, round_f
 def battle_over(attackers: "Side", defenders: "Side") -> bool:
     """The battle ends when either side has no force left that can fight."""
     return attackers.is_out() or defenders.is_out()
+
+
+MAX_SIDES: int = 2  # Combat is at most two parties for now; multi-party battles are future work.
+
+
+class Battle:
+    """A battle between exactly two sides. Each side may hold several forces; the battle never has more than two sides."""
+
+    def __init__(self, sides):
+        sides = list(sides)
+        if len(sides) != MAX_SIDES:
+            raise ValueError(f"a battle has exactly {MAX_SIDES} sides, got {len(sides)}")
+        self.sides = sides
+
+    @property
+    def attackers(self) -> "Side":
+        return self.sides[0]
+
+    @property
+    def defenders(self) -> "Side":
+        return self.sides[1]
+
+    def over(self) -> bool:
+        return battle_over(self.attackers, self.defenders)

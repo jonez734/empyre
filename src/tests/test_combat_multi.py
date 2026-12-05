@@ -62,3 +62,27 @@ def test_a_round_against_several_defenders_hits_the_first_standing_one():
 def test_the_battle_ends_when_one_side_is_out():
     assert lib.battle_over(lib.Side([_f("a", 0)]), lib.Side([_f("b", 4)])) is True
     assert lib.battle_over(lib.Side([_f("a", 3)]), lib.Side([_f("b", 4)])) is False
+
+
+def test_a_battle_takes_at_most_two_sides():
+    import pytest
+
+    with pytest.raises(ValueError):
+        lib.Battle([lib.Side([_f("a", 5)]), lib.Side([_f("b", 5)]), lib.Side([_f("c", 5)])])
+
+
+def test_a_battle_with_two_sides_is_allowed():
+    battle = lib.Battle([lib.Side([_f("a", 5)]), lib.Side([_f("b", 5)])])
+    assert len(battle.sides) == 2
+
+
+def test_a_battle_needs_two_sides():
+    import pytest
+
+    with pytest.raises(ValueError):
+        lib.Battle([lib.Side([_f("a", 5)])])
+
+
+def test_a_side_may_hold_several_forces_within_a_two_party_battle():
+    battle = lib.Battle([lib.Side([_f("a", 5), _f("a2", 5)]), lib.Side([_f("b", 5)])])
+    assert battle.sides[0].soldiers == 10
