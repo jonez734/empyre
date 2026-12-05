@@ -6,5 +6,9 @@
   "island": {
     "min_acres": 500,
     "max_acres": 5000
+  },
+  "messages": {
+    "reply_wait_seconds": 30,
+    "reply_max_invalid": 3
   }
 }

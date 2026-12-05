@@ -34,6 +34,10 @@ GRANTS = (
 
 
 def init(args, **kwargs):
+    from empyre.combat import presence as _battle_presence
+
+    _battle_presence.register_handlers()
+
     io.register_emojis(
         {
             "dragon": "\U0001f409",  # 🐉
