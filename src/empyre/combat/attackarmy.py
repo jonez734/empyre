@@ -23,21 +23,15 @@ def _draw():
 
 # @see https://github.com/Pinacolada64/ImageBBS/blob/e9f033af1f0b341d0d435ee23def7120821c3960/v1.2/games/empire6/plus_emp6_combat.lbl#L74
 def pre_battle(args, attacker: str, target: str, timeout: float = 30, **kwargs) -> str:
-    """Before a battle, warn an online target and give them a chance to answer.
+    """Before a battle, notify an online target and wait for their yes/no answer (see combat/presence.py).
 
-    Returns "fight" when the battle should run now (target offline, or no response within the timeout), and "held" when
-    the target answered. A held battle is not fought this turn.
+    Returns "held" when the target answers yes, and "fight" for no, an offline target, or no valid answer in time.
+    The reason is available from presence.start_battle when a caller needs it.
     """
     from . import presence
 
-    if not presence.is_online(args, target, **kwargs):
-        return "fight"
-    message_id = presence._send_id_for(args, attacker, target, **kwargs)
-    if message_id is None:
-        return "fight"
-    if presence.await_response(args, message_id, timeout=timeout, **kwargs):
-        return "held"
-    return "fight"
+    outcome = presence.start_battle(args, attacker, target, timeout=timeout, **kwargs)
+    return "held" if outcome.get("reason") == "answered_hold" else "fight"
 
 
 def main(args, **kwargs):

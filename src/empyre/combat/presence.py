@@ -1,19 +1,30 @@
-"""Starting a battle with a player who may be online (see handbook/todo/multi-player-combat.md).
+"""Starting a battle with a player who may be online (see handbook/todo/message-reply-wiring.md).
 
 - ``is_online``: a member is online when they hold an unexpired session in ``engine.__session`` (bbsengine6).
-- ``notify_target``: an online target is sent a message through ``bbsengine6.message.send``. bed pushes it to them
-  through the ``engine_message_recipient`` trigger.
-- ``await_response``: waits a bounded time for the target to reply. No reply means the battle runs as the archive does.
+- ``send_notice``: an online target gets a flagged battle notice with two options, ``yes`` (hold the battle) and ``no``
+  (fight now), stored through bbsengine6's reply API. bed pushes it to them with the choices.
+- ``stored_reply``: the target's reply to the notice, if one is stored. Only a stored reply counts; a read does not.
+- ``start_battle``: decides how the battle starts. Offline targets are fought at once; online targets are sent the
+  notice and the attacker waits for the first valid answer, up to ``messages.reply_wait_seconds``.
 
-The wait is bounded. A target who never answers never blocks the attacker past ``timeout`` seconds.
+The handler name ``empyre.battle`` is registered at startup. The wait is fixed from the notice: invalid replies do not
+restart it.
 """
 
 import time
 
 from bbsengine6 import database
 
-DEFAULT_TIMEOUT_SECONDS = 30
+HANDLER_NAME = "empyre.battle"
+NOTICE_TYPE = "empyre:battle"
+
+# Caller-defined option set for battle notices (bbsengine6 has no default). Key, label, aliases.
+NOTICE_OPTIONS = [("yes", "Hold the battle", ["y"]), ("no", "Fight now", ["n"])]
+
+DEFAULT_WAIT_SECONDS = 30
 DEFAULT_INTERVAL_SECONDS = 1
+DEFAULT_MAX_INVALID = 3
+CONFIG_FILE = "empyre.json"
 
 
 def _sleep(seconds: float) -> None:
@@ -32,59 +43,169 @@ def is_online(args, moniker: str, **kwargs) -> bool:
             return cur.fetchone() is not None
 
 
-def _send(args, to: str, body: str, **kwargs) -> int:
+def send_notice(args, attacker: str, target: str, **kwargs) -> int:
+    """Send ``target`` the battle notice (a flagged message with the yes/no options) and return its message id."""
     from bbsengine6 import message
 
-    return message.send(
-        "empyre:battle",
-        [to],
-        body,
-        sender_moniker=kwargs.get("sender"),
-        args=args,
-        source="member",
-    )
-
-
-def _send_id_for(args, attacker: str, target: str, **kwargs):
-    """Send the battle notice to an online target and return its message id, or None when nothing was sent."""
-    if not is_online(args, target, **kwargs):
-        return None
-    body = f"{attacker} is attacking you. Reply to hold the battle; otherwise it is fought without you."
-    message_id = _send(args, target, body, sender=attacker, **kwargs)
-    return message_id or None
-
-
-def notify_target(args, attacker: str, target: str, **kwargs) -> bool:
-    """Tell an online target they are being attacked. Returns False (and sends nothing) when they are offline."""
-    if not is_online(args, target, **kwargs):
-        return False
-    body = f"{attacker} is attacking you. Reply to hold the battle; otherwise it is fought without you."
-    _send(args, target, body, sender=attacker, **kwargs)
-    return True
-
-
-def response_received(args, message_id: int, **kwargs) -> bool:
-    """True once the target has read the battle message, which counts as a response."""
-    from bbsengine6 import database as db
-
     pool = kwargs.get("pool")
-    with db.connect(args, pool=pool) as c:
+    body = "{var:empyre.attackermoniker} is attacking you. Answer yes to hold the battle, no to fight now."
+    import datetime as dt
+
+    # The notice expires when the wait ends, so a reply after the battle has run is refused.
+    expires = dt.datetime.now(dt.timezone.utc) + dt.timedelta(seconds=reply_wait_seconds())
+    reply = message.Reply(
+        expect=True,
+        to_one=True,
+        options=NOTICE_OPTIONS,
+        handler=HANDLER_NAME,
+        expires=expires,
+    )
+    with database.connect(args, pool=pool) as c:
+        return message.send_reply_request(
+            c,
+            NOTICE_TYPE,
+            attacker,
+            [target],
+            body,
+            reply,
+            template_vars={"empyre.attackermoniker": attacker},
+        )
+
+
+def stored_reply(args, message_id: int, **kwargs):
+    """The target's first stored reply to the notice, as ``{"choice", "body"}``, or None when there is none."""
+    pool = kwargs.get("pool")
+    with database.connect(args, pool=pool) as c:
         with c.cursor() as cur:
             cur.execute(
-                "select 1 from engine.__message_recipient where message_id = %s and status in ('read','delivered') limit 1",
+                "select data->>'choice', content from engine.__message where parentmessageid = %s "
+                "order by datestamp, id limit 1",
                 (message_id,),
             )
-            return cur.fetchone() is not None
+            row = cur.fetchone()
+    if row is None:
+        return None
+    return {"choice": row[0], "body": row[1]}
 
 
-def await_response(args, message_id: int, timeout: float = DEFAULT_TIMEOUT_SECONDS,
-                   interval: float = DEFAULT_INTERVAL_SECONDS, **kwargs) -> bool:
-    """Wait up to ``timeout`` seconds for a response. True if one arrives; False means fight without the target."""
+def outcome_for_choice(choice):
+    """The battle outcome for a valid answer: ``yes`` holds, ``no`` fights now. Free text (None) is not an answer."""
+    if choice == "yes":
+        return "held"
+    if choice == "no":
+        return "fight"
+    return None
+
+
+def _config_int(path, key, default, floor):
+    from pathlib import Path
+
+    from bbsengine6.config import get_section, load_json_file
+
+    section = get_section(load_json_file(Path(path or CONFIG_FILE)), "messages")
+    try:
+        value = int(section.get(key, default))
+    except (TypeError, ValueError):
+        return default
+    return max(value, floor)
+
+
+def reply_wait_seconds(path=None) -> int:
+    """How long a battle notice waits for an answer: messages.reply_wait_seconds (default 30, floored at 1)."""
+    return _config_int(path, "reply_wait_seconds", DEFAULT_WAIT_SECONDS, 1)
+
+
+def reply_max_invalid(path=None) -> int:
+    """Invalid answers allowed before the battle is fought without one: messages.reply_max_invalid (default 3, floor 1)."""
+    return _config_int(path, "reply_max_invalid", DEFAULT_MAX_INVALID, 1)
+
+
+def invalid_replies(args, message_id: int, **kwargs) -> list:
+    """The invalid replies (free text, no choice) in the thread of notice ``message_id``, oldest first."""
+    pool = kwargs.get("pool")
+    with database.connect(args, pool=pool) as c:
+        with c.cursor() as cur:
+            cur.execute(
+                "select content from engine.__message where parentmessageid = %s and data->>'choice' is null "
+                "order by datestamp, id",
+                (message_id,),
+            )
+            return [r[0] for r in cur.fetchall()]
+
+
+def await_reply(args, message_id: int, timeout: float = DEFAULT_WAIT_SECONDS,
+                interval: float = DEFAULT_INTERVAL_SECONDS, max_invalid: int = DEFAULT_MAX_INVALID, **kwargs) -> dict:
+    """Wait for a valid answer, up to ``timeout`` seconds, counting invalid answers against ``max_invalid``.
+
+    Returns the reason the wait ended:
+    - ``answered_hold`` / ``answered_fight`` with the ``choice`` for a valid yes or no;
+    - ``invalid_limit`` with ``invalid`` (the count) once ``max_invalid`` invalid answers are stored;
+    - ``timed_out`` when the wait runs out.
+
+    The wait is fixed from the start. Invalid answers do not restart it.
+    """
     waited = 0.0
-    while waited < timeout:
-        if response_received(args, message_id, **kwargs):
-            return True
+    while True:
+        reply = stored_reply(args, message_id, **kwargs)
+        if reply is not None and reply["choice"] in ("yes", "no"):
+            held = outcome_for_choice(reply["choice"]) == "held"
+            return {"reason": "answered_hold" if held else "answered_fight", "choice": reply["choice"]}
+        invalid = len(invalid_replies(args, message_id, **kwargs))
+        if invalid >= max_invalid:
+            return {"reason": "invalid_limit", "invalid": invalid}
+        if waited >= timeout:
+            return {"reason": "timed_out"}
         step = min(interval, timeout - waited)
         _sleep(step)
         waited += step
-    return response_received(args, message_id, **kwargs)
+
+
+OUTCOME_TEXT = {
+    "timed_out": "No answer came in, so the battle was fought.",
+    "invalid_limit": "The target gave {invalid} invalid answers, so the battle was fought.",
+    "answered_fight": "The battle was fought now.",
+    "answered_hold": "The battle is held.",
+}
+
+
+def outcome_notices(reason: str, attacker: str, target: str, invalid: int = 0) -> dict:
+    """The notice each side is sent for a battle outcome. The reason is computed once, so the two sides always agree."""
+    text = OUTCOME_TEXT[reason].format(invalid=invalid)
+    attacker_text = f"{target}: {text}"
+    target_text = f"The battle with {attacker}: {text}"
+    return {
+        "attacker": {"reason": reason, "text": attacker_text},
+        "target": {"reason": reason, "text": target_text},
+    }
+
+
+def start_battle(args, attacker: str, target: str, timeout: float = DEFAULT_WAIT_SECONDS, **kwargs) -> dict:
+    """Decide how a battle starts. Offline targets are fought at once with nothing sent. Online targets get the notice
+    and the attacker waits for an answer. Returns ``{"reason": ...}``, where the reason is one of ``offline``,
+    ``answered_hold``, ``answered_fight``, ``timed_out``."""
+    if not is_online(args, target, **kwargs):
+        return {"reason": "offline"}
+    message_id = send_notice(args, attacker, target, **kwargs)
+    return await_reply(args, message_id, timeout=timeout, **kwargs)
+
+
+def on_battle_reply(args, message, recipient, choice, body):
+    """Handler for a reply to a battle notice (registered as ``empyre.battle``).
+
+    The wait reads the stored reply, so the handler's job is only to make the answer visible. A valid answer needs no
+    follow-up; free text returns a message asking the target to answer yes or no.
+    """
+    if choice in ("yes", "no"):
+        return None
+    return {
+        "template": "Please answer yes or no.",
+        "template_vars": {},
+        "recipient": recipient,
+    }
+
+
+def register_handlers() -> None:
+    """Register the battle reply handler with bbsengine6. Called once at startup."""
+    from bbsengine6.message import register_reply_handler
+
+    register_reply_handler(HANDLER_NAME, on_battle_reply)
