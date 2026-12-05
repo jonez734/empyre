@@ -22,6 +22,24 @@ def _draw():
 
 
 # @see https://github.com/Pinacolada64/ImageBBS/blob/e9f033af1f0b341d0d435ee23def7120821c3960/v1.2/games/empire6/plus_emp6_combat.lbl#L74
+def pre_battle(args, attacker: str, target: str, timeout: float = 30, **kwargs) -> str:
+    """Before a battle, warn an online target and give them a chance to answer.
+
+    Returns "fight" when the battle should run now (target offline, or no response within the timeout), and "held" when
+    the target answered. A held battle is not fought this turn.
+    """
+    from . import presence
+
+    if not presence.is_online(args, target, **kwargs):
+        return "fight"
+    message_id = presence._send_id_for(args, attacker, target, **kwargs)
+    if message_id is None:
+        return "fight"
+    if presence.await_response(args, message_id, timeout=timeout, **kwargs):
+        return "held"
+    return "fight"
+
+
 def main(args, **kwargs):
     player = kwargs["player"] if "player" in kwargs else None
     if player is None:
@@ -32,6 +50,13 @@ def main(args, **kwargs):
     if otherplayer is None:
         io.echo("Your oponent does not exist!")
         return False
+
+    # An online target is warned first. If they answer, the battle is held this turn. Without a database there is no
+    # presence to check, so the battle runs as before.
+    if kwargs.get("pool") is not None:
+        if pre_battle(args, player.moniker, otherplayer.moniker, pool=kwargs["pool"]) == "held":
+            io.echo(f"{otherplayer.moniker} answered. The battle is held.", level="info")
+            return True
 
     def update():
         io.echo(
