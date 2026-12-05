@@ -219,3 +219,40 @@ def register_handlers() -> None:
     from bbsengine6.message import register_reply_handler
 
     register_reply_handler(HANDLER_NAME, on_battle_reply)
+
+
+# Terminal answers are one key (inputchoice, the doctor's-office pattern). The key maps to the stored option key.
+TERMINAL_KEYS = {"Y": "yes", "N": "no"}
+TERMINAL_KEY_PROMPT_OPTIONS = "YN"
+
+
+def ask_key(prompt: str, **kwargs) -> str:
+    """Ask the terminal for Y or N with inputchoice. Returns the key it was given, upper case."""
+    from bbsengine6.io import inputchoice
+
+    return inputchoice(prompt, TERMINAL_KEY_PROMPT_OPTIONS, **kwargs)
+
+
+def send_reply(args, message_id: int, text: str, **kwargs) -> dict:
+    """Store the terminal's reply to a notice through the bbsengine6 reply API, as the signed-in member."""
+    from bbsengine6 import message
+
+    pool = kwargs.get("pool")
+    member = kwargs.get("member")
+    with database.connect(args, pool=pool) as c:
+        return message.reply_to(c, message_id, member, text, args=args)
+
+
+def answer_notice_in_terminal(args, message_id: int, member: str = "", **kwargs) -> dict:
+    """Show the answer prompt for a battle notice and send the answer. Returns the reason, as await_reply does.
+
+    The key is mapped to the option key (Y is yes, N is no) before it is sent, so the stored reply is the same as a
+    reply typed as ``yes``. A refused reply is returned with its code, not hidden.
+    """
+    key = ask_key("Answer the battle notice: ", **kwargs)
+    option = TERMINAL_KEYS.get((key or "").upper())
+    result = send_reply(args, message_id, option, member=member, **kwargs)
+    if not result.get("ok"):
+        return {"reason": "refused", "code": result.get("code")}
+    held = outcome_for_choice(option) == "held"
+    return {"reason": "answered_hold" if held else "answered_fight", "choice": option}
