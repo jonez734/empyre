@@ -447,6 +447,18 @@ class Player(object):
                 io.echo(f"invalid attribute: {pk}", level="error")
         return
 
+    def _announce_rank_change(self, old: int, new: int) -> None:
+        """Tell the player about a rank change. A promotion is also news (it reaches empyre:global); a demotion is only
+        shown on screen."""
+        oldtitle = getranktitle(self.args, old).title()
+        newtitle = getranktitle(self.args, new).title()
+        if new > old:
+            text = f"You have been promoted from {oldtitle} to {newtitle}!"
+            io.echo(f"{{highlightcolor}}{text}{{/all}}")
+            _record_news(self, text)
+        else:
+            io.echo(f"{{normalcolor}}You have been demoted from {oldtitle} to {newtitle}.{{/all}}")
+
     def buildrec(self, **kwargs):
         rec = {}
         for name, data in self.attributes.items():
@@ -857,12 +869,7 @@ class Player(object):
         if self.rank != self.previousrank:
             # Promotion or demotion: record when, and tell the player.
             self.daterankchanged = datetime.now(dateutil.tz.tzlocal())
-            oldtitle = getranktitle(self.args, self.previousrank).title()
-            newtitle = getranktitle(self.args, self.rank).title()
-            if self.rank > self.previousrank:
-                io.echo(f"{{highlightcolor}}You have been promoted from {oldtitle} to {newtitle}!{{/all}}")
-            else:
-                io.echo(f"{{normalcolor}}You have been demoted from {oldtitle} to {newtitle}.{{/all}}")
+            self._announce_rank_change(self.previousrank, self.rank)
 
         if self.serfs < 100:
             self.beheaded = True
@@ -1425,6 +1432,13 @@ def inputplayername(prompt: str = "player name: ", oldvalue: str = "", **kwargs:
         )
     io.echo(f"inputplayername.160: {name=}", level="debug")
     return name
+
+
+def _record_news(player, text: str) -> None:
+    """Write a news entry for ``player`` (the news table and the empyre:global feed)."""
+    from . import lib as libempyre
+
+    libempyre.newsentry(player.args, text, player=player)
 
 
 def create(args, **kwargs):

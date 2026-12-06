@@ -272,7 +272,9 @@ def newsentry(
     ne["datecreated"] = datetime.now(dateutil.tz.tzlocal())
     if args.debug is True:
         io.echo(f"{ne=}", level="debug")
-    neid = database.insert(args, "empyre.__newsentry", ne, returnid=True, commit=True)
+    # The insert needs the connection pool. It comes from the player (set in play), so newsentry passes it on.
+    pool = getattr(player, "pool", None)
+    neid = database.insert(args, "empyre.__newsentry", ne, returnid=True, commit=True, pool=pool)
     if args.debug is True:
         io.echo(f"{neid=}", level="debug")
     # The same news also goes to empyre:global, one message per subscriber (see global_channel).
