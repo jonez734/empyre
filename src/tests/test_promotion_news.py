@@ -1,4 +1,4 @@
-"""A promotion is news: it is written as a news entry, and so reaches empyre:global. A demotion stays on screen."""
+"""A promotion is news: it is written as a news entry, and so reaches empyre:news. A demotion stays on screen."""
 
 from unittest.mock import patch
 

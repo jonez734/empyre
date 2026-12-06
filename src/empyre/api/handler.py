@@ -1140,7 +1140,7 @@ class MessageRouter:
     ) -> None:
         """Handle message that should be broadcast.
 
-        News never travels here. A news entry is stored once per subscriber on empyre:global (global_channel), and bed's
+        News never travels here. A news entry is stored once per subscriber on empyre:news (global_channel), and bed's
         push delivers those rows, so a connected player gets each item exactly once. This live path carries player chat only.
         """
         msg_type = message.get("type")
@@ -1152,7 +1152,7 @@ class MessageRouter:
             if scope == "island" and island_moniker:
                 await server.publish(f"empyre:island:{island_moniker}", message)
             else:
-                await server.publish("empyre:global", message)
+                await server.publish("empyre:news", message)
 
     def unregister_session(self, session_id: int) -> None:
         """Clean up session on disconnect."""

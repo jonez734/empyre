@@ -38,7 +38,7 @@ def removeplayer(args, player, **kwargs):
         )
         is True
     ):
-        # Remove each player's empyre:global subscription before their player row goes.
+        # Remove each player's empyre:news subscription before their player row goes.
         from empyre import global_channel
 
         cur.execute("select moniker from empyre.__player")

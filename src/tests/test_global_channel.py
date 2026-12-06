@@ -1,8 +1,8 @@
-"""empyre:global: a stored, players-only channel. Each news entry becomes one global row per subscriber.
+"""empyre:news: a stored, players-only channel. Each news entry becomes one global row per subscriber.
 
 - Only empyre players may subscribe (a subscribe authority registered by empyre).
 - A new player is subscribed and sent the welcome; a deleted player's subscription is removed.
-- newsentry writes one empyre:global message per subscriber, and nothing for an unsubscribed member.
+- newsentry writes one empyre:news message per subscriber, and nothing for an unsubscribed member.
 - The rate limit comes from empyre.json (messages.global_rate_limit_per_minute); None means no cap.
 """
 
@@ -15,7 +15,7 @@ from empyre import global_channel as gc
 
 
 def test_the_channel_and_prefix_names():
-    assert gc.CHANNEL == "empyre:global"
+    assert gc.CHANNEL == "empyre:news"
     assert gc.PREFIX == "empyre"
 
 

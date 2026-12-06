@@ -1,4 +1,4 @@
-"""The empyre:global feed has one shared budget per minute. Each news item counts once, however many subscribers receive it.
+"""The empyre:news feed has one shared budget per minute. Each news item counts once, however many subscribers receive it.
 
 - messages.global_rate_limit_per_minute in empyre.json; unset or null means no cap (the default).
 - publish_news reserves one slot before fan-out. A refused item writes no feed rows; its news table entry is written

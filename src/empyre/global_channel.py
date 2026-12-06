@@ -1,4 +1,4 @@
-"""The empyre:global channel: every news entry, sent to each subscribed empyre player.
+"""The empyre:news channel: every news entry, sent to each subscribed empyre player.
 
 Subscription is stored (bbsengine6 engine.__channel_subscriber) and opt-in. Only empyre players may subscribe: empyre
 registers a players-only subscribe authority for this channel. A new player is subscribed and sent a welcome that
@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 from typing import Any, Optional
 
-CHANNEL = "empyre:global"
+CHANNEL = "empyre:news"
 PREFIX = "empyre"
 CONFIG_FILE = "empyre.json"
 # The shared budget is one type row and one fixed sender, so every feed item counts against the same minute window.
@@ -54,7 +54,7 @@ def is_player(moniker: str, **kwargs) -> bool:
 
 
 def players_only_authority(channel_name: str, moniker: str, **kwargs) -> Optional[bool]:
-    """The subscribe authority for empyre:global. None (no opinion) for other channels; True only for empyre players."""
+    """The subscribe authority for empyre:news. None (no opinion) for other channels; True only for empyre players."""
     if channel_name != CHANNEL:
         return None
     return bool(is_player(moniker, **kwargs))
@@ -73,14 +73,14 @@ def _unsubscribe(moniker: str, **kwargs) -> dict:
 
 
 def subscribers(**kwargs) -> list:
-    """Every moniker subscribed to empyre:global, oldest first."""
+    """Every moniker subscribed to empyre:news, oldest first."""
     from bbsengine6.services import channel as bb_channel
 
     return bb_channel.subscriptions.subscribers(CHANNEL, **kwargs)
 
 
 def _send_global(text: str, to: str, **kwargs) -> Any:
-    """One message on empyre:global to a single recipient. The text is a rendered template (see the callers)."""
+    """One message on empyre:news to a single recipient. The text is a rendered template (see the callers)."""
     from bbsengine6 import message
 
     return message.send(CHANNEL, [to], text, sender_moniker=None, args=kwargs.get("args"), source="system")
@@ -98,13 +98,13 @@ def _welcome_text(**kwargs) -> str:
 
 
 def on_player_created(moniker: str, **kwargs) -> None:
-    """Subscribe a new player to empyre:global and send the welcome that explains mute and unsubscribe."""
+    """Subscribe a new player to empyre:news and send the welcome that explains mute and unsubscribe."""
     _subscribe(moniker, **kwargs)
     _send_global(_welcome_text(**kwargs), moniker, **kwargs)
 
 
 def on_player_deleted(moniker: str, **kwargs) -> None:
-    """Remove a deleted player's empyre:global subscription."""
+    """Remove a deleted player's empyre:news subscription."""
     _unsubscribe(moniker, **kwargs)
 
 
@@ -132,7 +132,7 @@ def publish_news(text: str, **kwargs) -> int:
     if not reserve_feed_slot(**kwargs):
         import logging
 
-        logging.getLogger("empyre.global_channel").warning("empyre:global feed budget reached; item not sent to the feed")
+        logging.getLogger("empyre.global_channel").warning("empyre:news feed budget reached; item not sent to the feed")
         return 0
     sent = 0
     for moniker in subscribers(**kwargs):
@@ -143,7 +143,7 @@ def publish_news(text: str, **kwargs) -> int:
 
 def register(args, **kwargs) -> None:
     """Startup registration: the empyre channel prefix, the players-only subscribe authority, and the restricted
-    empyre:global channel itself. Idempotent: creating an existing channel is left as it is."""
+    empyre:news channel itself. Idempotent: creating an existing channel is left as it is."""
     from bbsengine6.services import channel as bb_channel
     from bbsengine6.services.channel import register_subscribe_authority
 

@@ -14,9 +14,11 @@ def test_news_is_not_published_on_the_live_channel():
 
 def test_the_live_broadcast_does_not_carry_news():
     src = inspect.getsource(api_handler)
-    # The empyre:global live path is chat only; news never reaches it.
+    # The empyre:news live path is chat only; news never reaches it.
     assert 'if msg_type == "chat_message":' in src
-    assert "news" not in src.split('if msg_type == "chat_message":')[1].split("def unregister_session")[0]
+    after_chat = src.split('if msg_type == "chat_message":')[1].split("def unregister_session")[0]
+    # Only the chat publish line is there; no news publish, and no news writer, is reached from this path.
+    assert "publish(" in after_chat and "publish_news" not in after_chat and "newsentry" not in after_chat
 
 
 def test_publish_news_writes_stored_rows_and_nothing_live(monkeypatch):

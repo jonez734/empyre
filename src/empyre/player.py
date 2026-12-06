@@ -448,7 +448,7 @@ class Player(object):
         return
 
     def _announce_rank_change(self, old: int, new: int) -> None:
-        """Tell the player about a rank change. A promotion is also news (it reaches empyre:global); a demotion is only
+        """Tell the player about a rank change. A promotion is also news (it reaches empyre:news); a demotion is only
         shown on screen."""
         oldtitle = getranktitle(self.args, old).title()
         newtitle = getranktitle(self.args, new).title()
@@ -1435,7 +1435,7 @@ def inputplayername(prompt: str = "player name: ", oldvalue: str = "", **kwargs:
 
 
 def _record_news(player, text: str) -> None:
-    """Write a news entry for ``player`` (the news table and the empyre:global feed)."""
+    """Write a news entry for ``player`` (the news table and the empyre:news feed)."""
     from . import lib as libempyre
 
     libempyre.newsentry(player.args, text, player=player)
