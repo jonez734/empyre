@@ -1,4 +1,4 @@
-# Enforce the empyre:global message rate limit
+# Enforce the empyre:news message rate limit
 
 Status: partly built. The shared per-minute budget is coded and unit-tested, but a live run found a blocking bug (below).
 
@@ -17,7 +17,7 @@ Status: partly built. The shared per-minute budget is coded and unit-tested, but
 
 ## Work to do
 
-1. Set `rate_limit_per_hour` on the `empyre:global` row of `engine.__message_type` when empyre registers the type.
+1. Set `rate_limit_per_hour` on the `empyre:news` row of `engine.__message_type` when empyre registers the type.
    The value comes from `global_rate_limit()`, and `None` maps to `0` (unlimited).
 2. Decide whether the limit applies per sender or to the feed as a whole. The current bbsengine6 limit is per sender.
    News fan-out sends one row per subscriber from the system, so a per-sender limit does not cap the feed. Confirm which
@@ -33,7 +33,7 @@ Status: partly built. The shared per-minute budget is coded and unit-tested, but
 
 - `global_channel.feed_rate_limit_per_minute` reads `messages.global_rate_limit_per_minute` from `empyre.json`. Unset or
   `null` means no cap, which is the default.
-- `global_channel.reserve_feed_slot` takes one slot from bbsengine6's atomic `try_reserve`, on the `empyre:global` type.
+- `global_channel.reserve_feed_slot` takes one slot from bbsengine6's atomic `try_reserve`, on the `empyre:news` type.
 - `publish_news` reserves one slot before fan-out. A refused item writes no feed rows and logs a warning. The news table
   entry is written by `newsentry` and is never rate-limited.
 - bbsengine6: the per-type window (`rate_limit_window_seconds`, default 3600). Empyre's feed type is set to a minute window
@@ -64,3 +64,8 @@ Until one is chosen, keep `messages.global_rate_limit_per_minute` unset. Do not 
 - Choose option 1 or 2 above, then re-run the live burst check (five items against a cap of two: all five news entries
   stored, feed rows only for the two allowed items).
 
+## Rename
+
+The feed was `empyre:global` and is now `empyre:news`. `sql/migrate_news_channel.sql` renames the channel,
+its stored messages and its message type in place. It is idempotent. Subscriptions and mutes follow the channel by id.
+The old name is removed, with no alias.

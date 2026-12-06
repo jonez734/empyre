@@ -1,10 +1,10 @@
-# empyre:global, the news feed
+# empyre:news, the news feed (renamed from empyre:global)
 
 Status: built. Live-verified against the test database except where noted.
 
 ## Design
 
-- **Channel.** `empyre:global` is a restricted channel with no owner, created at startup by
+- **Channel.** `empyre:news` is a restricted channel with no owner, created at startup by
   `global_channel.register`. The `empyre` prefix is registered with its template loader.
 - **Who subscribes.** Only empyre players. Empyre registers a players-only subscribe authority, so bbsengine6's
   `can_subscribe` decides. Subscription is stored (`engine.__channel_subscriber`), opt-in, and changed by the member only.
@@ -39,8 +39,14 @@ news entry for the feed. It is a one-off and is not run automatically. Run it on
   per-channel rate limit in bbsengine6 is set on the `engine.__message_type` row, so the limit should be written there
   when empyre registers the type. Decide whether to do that now or with the first real cap.
 - **Migration not run on any real database.** Run `migrate_existing_players` once per database and confirm the announce.
-- **Broadcast.** `api/handler.py:1151` still publishes a live `empyre:global` broadcast separately from the stored feed.
+- **Broadcast.** `api/handler.py:1151` still publishes a live `empyre:news` broadcast separately from the stored feed.
   Decide whether it is removed or kept as the live side of the same rows. Until then a connected client can receive a
   message twice.
 - **Demotions** are not news. Confirm that stays so.
 - **Reset ordering** is verified by a source check and by the deletion hook, not by running `removeplayer` itself.
+
+## Rename
+
+The feed was `empyre:global` and is now `empyre:news`. `sql/migrate_news_channel.sql` renames the channel,
+its stored messages and its message type in place. It is idempotent. Subscriptions and mutes follow the channel by id.
+The old name is removed, with no alias.
