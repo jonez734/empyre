@@ -1138,7 +1138,11 @@ class MessageRouter:
     async def handle_broadcast(
         self, server: Any, websocket: Any, path: str, message: Dict[str, Any]
     ) -> None:
-        """Handle message that should be broadcast."""
+        """Handle message that should be broadcast.
+
+        News never travels here. A news entry is stored once per subscriber on empyre:global (global_channel), and bed's
+        push delivers those rows, so a connected player gets each item exactly once. This live path carries player chat only.
+        """
         msg_type = message.get("type")
 
         if msg_type == "chat_message":
