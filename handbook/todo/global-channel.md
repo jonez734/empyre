@@ -66,3 +66,11 @@ Deleting the member cascades into the `casino` schema, which the empyre operator
 role that has casino rights:
 
     delete from engine.__member where moniker = 'zz_livecheck';
+
+## SQL audit (live zoid6)
+
+- `empyre.__mercs` and the `empyre.mercs` view were missing from the live database and from the install list. The juice
+  bar reads the view. Fixed: `mercs.sql` is installed after the player table, and its `hiredbymoniker` column is `citext`
+  to match the player moniker (a `text` column cannot reference it). Applied to the live database; the juice bar query runs.
+- `juicebar.py` already reads `empyre.mercs` in both places; no code change was needed. Its matches for `empyre.n` were
+  function names and log text, not queries.
