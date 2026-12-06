@@ -91,7 +91,9 @@ class TestJoust:
     def test_overwhelming_advantage_gains_noble(self, test_args, player, otherplayer):
         player.nobles = 5
         otherplayer.nobles = 2
-        with patch("empyre.combat.joust.io.echo"):
+        # Pin the tournament roll to a non-noble outcome (1: acres), so only the swap is checked.
+        with patch("empyre.combat.joust.util.diceroll", return_value=1), \
+                patch("empyre.combat.joust.io.echo"):
             with patch("empyre.combat.joust.libempyre.setbottombar"):
                 with patch("empyre.combat.joust.libempyre.newsentry"):
                     with patch.object(player, "adjust"):
