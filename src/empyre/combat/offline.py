@@ -37,32 +37,40 @@ def lock_wait_seconds(path=None) -> int:
     return max(value, 1)
 
 
-def _lock_and_load(conn, attacker: str, target: str, wait_seconds: int):
+def _lock_and_load(args, conn, attacker: str, target: str, wait_seconds: int, **kwargs):
     """Set the lock wait, lock both rows in moniker order, and return (attacker_player, target_player).
 
-    Raises LockBusy when a row cannot be locked in time (Postgres lock_timeout raises SQLSTATE 55P03).
+    Rows are read with the same dict cursor ``load`` uses and built into Player objects by ``player.build``, so the
+    attack and the write-back see the same shape as an online player. Raises LockBusy when a row cannot be locked in
+    time (Postgres lock_timeout raises SQLSTATE 55P03).
     """
-    from empyre.player import build
+    from bbsengine6 import database as db
+    from ..player import build
 
-    with conn.cursor() as cur:
+    with db.cursor(conn) as cur:
         cur.execute(f"set local lock_timeout = '{int(wait_seconds)}s'")
     rows = {}
     try:
-        with conn.cursor() as cur:
+        with db.cursor(conn) as cur:
             for moniker in lock_order(attacker, target):
-                cur.execute("select * from empyre.__player where moniker = %s for update", (moniker,))
-                rows[moniker] = cur.fetchone()
+                cur.execute("select * from empyre.player where moniker = %s", (moniker,))
+                rec = cur.fetchone()
+                if rec is None:
+                    raise LookupError(f"no player {moniker!r}")
+                # Lock the base table row (the view cannot be locked directly).
+                cur.execute("select 1 from empyre.__player where moniker = %s for update", (moniker,))
+                rows[moniker] = build(args, rec, conn=conn, **kwargs)
     except psycopg.errors.LockNotAvailable as e:  # SQLSTATE 55P03: lock_timeout expired
         raise LockBusy(str(e)) from e
-    return rows.get(attacker), rows.get(target)
+    return rows[attacker], rows[target]
 
 
-def _resolve(attacker_rec, target_rec):
+def _resolve(attacker, target):
     """Resolve the attack with the combat core. Pure: no database access, so the locks are held only briefly."""
     from .lib import Force, round_winner
 
-    a = Force(moniker="attacker", kind="player", soldiers=int(attacker_rec.get("soldiers") or 0))
-    t = Force(moniker="target", kind="player", soldiers=int(target_rec.get("soldiers") or 0))
+    a = Force(moniker=attacker.moniker, kind="player", soldiers=int(attacker.soldiers or 0))
+    t = Force(moniker=target.moniker, kind="player", soldiers=int(target.soldiers or 0))
     winner = round_winner(a, t)
     return {"winner": winner, "land_taken": 0, "summary": f"{winner} won the round"}
 
@@ -91,8 +99,11 @@ def attack_offline(args, attacker: str, target: str, **kwargs) -> dict:
     wait = lock_wait_seconds(kwargs.get("config"))
     try:
         with _connection(args, pool) as conn:
-            a_rec, t_rec = _lock_and_load(conn, attacker, target, wait)
-            result = _resolve(a_rec, t_rec)
+            a_player, t_player = _lock_and_load(args, conn, attacker, target, wait, pool=pool)
+            result = _resolve(a_player, t_player)
+            # Both records are written on the locked connection; the single commit below ends the transaction.
+            for player in (a_player, t_player):
+                player.update(conn, commit=False)
             _write_outcome(args, attacker, target, result, conn=conn)
             conn.commit()
     except LockBusy:

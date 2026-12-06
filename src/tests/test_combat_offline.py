@@ -40,6 +40,17 @@ def _fake_conn(args, pool):
     yield _Conn()
 
 
+class _StubPlayer:
+    """Stands in for a locked Player: a moniker, a soldier count, and an update that records the write."""
+
+    def __init__(self, moniker, soldiers=10):
+        self.moniker = moniker
+        self.soldiers = soldiers
+
+    def update(self, conn, commit=True):
+        return True
+
+
 @pytest.fixture(autouse=True)
 def _no_database(monkeypatch):
     monkeypatch.setattr(offline, "_connection", _fake_conn)
@@ -84,7 +95,7 @@ def test_a_lock_timeout_returns_busy_and_writes_nothing(monkeypatch):
 
 def test_a_resolved_attack_writes_both_rows_and_one_news_entry(monkeypatch):
     calls = {"write": 0, "news": 0}
-    monkeypatch.setattr(offline, "_lock_and_load", lambda *a, **k: ("A", "T"))
+    monkeypatch.setattr(offline, "_lock_and_load", lambda *a, **k: (_StubPlayer("ada"), _StubPlayer("zed")))
     monkeypatch.setattr(offline, "_resolve", lambda a, t: {"winner": "attacker", "land_taken": 3, "summary": "won"})
 
     def write(args, a, t, result, conn=None):
@@ -98,9 +109,31 @@ def test_a_resolved_attack_writes_both_rows_and_one_news_entry(monkeypatch):
 
 
 def test_a_notice_does_not_change_the_outcome(monkeypatch):
-    monkeypatch.setattr(offline, "_lock_and_load", lambda *a, **k: ("A", "T"))
+    monkeypatch.setattr(offline, "_lock_and_load", lambda *a, **k: (_StubPlayer("ada"), _StubPlayer("zed")))
     monkeypatch.setattr(offline, "_resolve", lambda a, t: {"winner": "attacker", "land_taken": 3, "summary": "won"})
     monkeypatch.setattr(offline, "_write_outcome", lambda *a, **k: None)
     with_notice = offline.attack_offline(None, "ada", "zed", pool=None, notified=True)
     without = offline.attack_offline(None, "ada", "zed", pool=None, notified=False)
     assert with_notice["result"] == without["result"]
+
+
+def test_both_player_records_are_written_through_update_on_the_locked_connection(monkeypatch):
+    """The outcome changes the stats: each locked player is rebuilt and written with Player.update on the same
+    connection, with commit left to the attack's transaction."""
+    written = []
+
+    class FakePlayer:
+        def __init__(self, moniker):
+            self.moniker = moniker
+
+        def update(self, conn, commit=True):
+            written.append((self.moniker, commit, conn))
+            return True
+
+    monkeypatch.setattr(offline, "_lock_and_load", lambda *a, **k: (FakePlayer("ada"), FakePlayer("zed")))
+    monkeypatch.setattr(offline, "_resolve", lambda a, t: {"winner": "attacker", "land_taken": 0, "summary": "won"})
+    monkeypatch.setattr(offline, "_write_outcome", lambda *a, **k: None)
+    offline.attack_offline(None, "ada", "zed", pool=None)
+    assert [w[0] for w in written] == ["ada", "zed"]
+    assert all(w[1] is False for w in written)
+    assert len({id(w[2]) for w in written}) == 1

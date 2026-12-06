@@ -1,7 +1,7 @@
 # Offline attacks (archive behaviour)
 
-Status: offline path built (`src/empyre/combat/offline.py`); online notice is still the courtesy path in
-`combat/presence.py`. The attack-routing change that sends a no-answer battle through the offline path is not yet wired.
+Status: offline path built and verified live (locks both rows, writes both records, posts news). Losses are not yet
+applied, and the no-answer routing is not yet wired (see Open).
 
 ## Decisions
 
@@ -34,5 +34,8 @@ Status: offline path built (`src/empyre/combat/offline.py`); online notice is st
 - **Routing.** A battle the target does not answer must call `attack_offline` (today `pre_battle` still returns `fight`
   to the online path). Wire this in `attackarmy.main`.
 - **News entry content.** The current news row stores a one-line summary. The archive writes a richer message; match it.
-- **Writing both rows.** `_write_outcome` writes the news entry only. Writing the two player records through
-  `Player.update(conn, commit=False)` is still to do, so the outcome changes the stats, not just the log.
+- **Applying losses.** Both records are now written through `Player.update(conn, commit=False)` on the locked
+  connection, and verified live. The round's losses are not yet applied to soldiers or land: the combat core picks a
+  winner only. The rule for losses on an offline attack is still to confirm against the archive.
+- **Build from the locked connection.** `_lock_and_load` builds the players with `conn=` so reads stay in the same
+  transaction. A player row with null `resources` fails to build; game-created players always have it.
