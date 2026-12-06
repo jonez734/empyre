@@ -79,7 +79,7 @@ class TestEmpyreJoustUsesBank(unittest.IsolatedAsyncioTestCase):
         player.moniker = moniker
         player.soldiers = 100
         player.land = 1000
-        player.nobles = 3
+        player.nobles = 5  # more than twice the target's 2: the archive's win branch, which rolls the tournament
         player.horses = 5
         player.serfs = 1000
         player.coins = 0
@@ -125,7 +125,7 @@ class TestEmpyreJoustUsesBank(unittest.IsolatedAsyncioTestCase):
         player.moniker = moniker
         player.soldiers = 100
         player.land = 1000
-        player.nobles = 3
+        player.nobles = 5  # more than twice the target's 2: the archive's win branch, which rolls the tournament
         player.horses = 5
         player.serfs = 1000
         player.coins = 5000

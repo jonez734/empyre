@@ -18,7 +18,7 @@ def player():
     p.moniker = "challenger"
     p.membermoniker = "m1"
     p.land = 1000
-    p.nobles = 3
+    p.nobles = 5  # more than twice the target's 2 nobles: the archive's win branch, which rolls the tournament
     p.horses = 5
     p.serfs = 1000
     p.coins = 500

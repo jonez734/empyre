@@ -14,9 +14,9 @@ joust = importlib.import_module("empyre.combat.joust")
 
 def _run(roll, bank):
     # Gates before the roll: horses, serfs, the opponent's nobles, and no noble win. Set so the roll is reached.
-    player = MagicMock(moniker="tester", coins=5000, land=500, nobles=1, grain=0, shipyards=0,
+    player = MagicMock(moniker="tester", coins=5000, land=500, nobles=5, grain=0, shipyards=0,
                        horses=2, serfs=1000, joustwin=0)
-    other = MagicMock(moniker="other", nobles=2)
+    other = MagicMock(moniker="other", nobles=2)  # attacker has 5: the archive win branch, which rolls
     args = argparse.Namespace(debug=False)
     captured = []
     with patch.object(joust.bank, "BankService", return_value=bank), \

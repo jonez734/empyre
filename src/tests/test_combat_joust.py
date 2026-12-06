@@ -100,6 +100,9 @@ class TestJoust:
                                 with patch.object(otherplayer, "save"):
                                     result = main(test_args, player=player, otherplayer=otherplayer)
         assert result is True
+        # The swap moves one noble to the attacker (5 -> 6) and the target loses one (2 -> 1). The archive then rolls
+        # the tournament outcome (plus_emp6_tourney.lbl line 19), which may change nobles again; that roll is mocked
+        # here to a non-noble result, so the swap is what is checked.
         assert player.nobles == 6
         assert otherplayer.nobles == 1
 
@@ -118,6 +121,7 @@ class TestJoust:
 
     def test_dice_1_gains_100_acres(self, test_args, player, otherplayer):
         player.land = 500
+        player.nobles = 5
         with patch("empyre.combat.joust.io.echo"):
             with patch("empyre.combat.joust.libempyre.setbottombar"):
                 with patch("empyre.combat.joust.util.diceroll", return_value=1):
@@ -130,6 +134,7 @@ class TestJoust:
 
     def test_dice_2_loses_100_acres(self, test_args, player, otherplayer):
         player.land = 500
+        player.nobles = 5
         with patch("empyre.combat.joust.io.echo"):
             with patch("empyre.combat.joust.libempyre.setbottombar"):
                 with patch("empyre.combat.joust.util.diceroll", return_value=2):
@@ -141,7 +146,7 @@ class TestJoust:
         assert player.land == 400
 
     def test_dice_5_gains_1_noble(self, test_args, player, otherplayer):
-        player.nobles = 2
+        player.nobles = 5
         with patch("empyre.combat.joust.io.echo"):
             with patch("empyre.combat.joust.libempyre.setbottombar"):
                 with patch("empyre.combat.joust.util.diceroll", return_value=5):
@@ -150,7 +155,8 @@ class TestJoust:
                             with patch.object(otherplayer, "adjust"):
                                 with patch.object(otherplayer, "save"):
                                     main(test_args, player=player, otherplayer=otherplayer)
-        assert player.nobles == 3
+        # Win swap (5 -> 6), then the roll adds one noble (6 -> 7); the target loses the swapped noble (2 -> 1).
+        assert player.nobles == 7
 
     def test_dice_6_loses_1_noble(self, test_args, player, otherplayer):
         player.nobles = 3
@@ -165,6 +171,7 @@ class TestJoust:
         assert player.nobles == 2
 
     def test_dice_7_gains_7000_bushels(self, test_args, player, otherplayer):
+        player.nobles = 5
         player.grain = 0
         with patch("empyre.combat.joust.io.echo"):
             with patch("empyre.combat.joust.libempyre.setbottombar"):
@@ -177,6 +184,7 @@ class TestJoust:
         assert player.grain == 7000
 
     def test_dice_8_loses_7000_bushels(self, test_args, player, otherplayer):
+        player.nobles = 5
         player.grain = 10000
         with patch("empyre.combat.joust.io.echo"):
             with patch("empyre.combat.joust.libempyre.setbottombar"):
@@ -191,6 +199,7 @@ class TestJoust:
     def test_dice_9_gains_shipyard_and_100_acres(self, test_args, player, otherplayer):
         player.shipyards = 0
         player.land = 500
+        player.nobles = 5
         with patch("empyre.combat.joust.io.echo"):
             with patch("empyre.combat.joust.libempyre.setbottombar"):
                 with patch("empyre.combat.joust.util.diceroll", return_value=9):
@@ -205,6 +214,7 @@ class TestJoust:
     def test_dice_10_loses_shipyard_and_100_acres(self, test_args, player, otherplayer):
         player.shipyards = 2
         player.land = 500
+        player.nobles = 5
         with patch("empyre.combat.joust.io.echo"):
             with patch("empyre.combat.joust.libempyre.setbottombar"):
                 with patch("empyre.combat.joust.util.diceroll", return_value=10):

@@ -57,21 +57,26 @@ def main(args, **kwargs):
         return True
 
     io.echo("{f6:2}Your Noble mounts his mighty steed and aims his lance... ")
-    # @see empire6/plus_emp6_tourney.lbl#L12
+    # @see empire6/plus_emp6_tourney.lbl#L9-L22
     if player.nobles > otherplayer.nobles * 2:
-        # player.joustwin = True # nj=1
+        # The lance knocks a target noble to the ground: he swears loyalty to the attacker.
         player.nobles += 1
         otherplayer.nobles -= 1
         io.echo(
             "Your noble's lance knocks their opponent to the ground. They get up and swear loyalty to you!"
         )
-        # if nj=1 then tt$="{gray1}"+d2$+"{lt. blue}"+na$+"{white} wins joust - {lt. blue}"+en$+"{white} is shamed."
         libempyre.newsentry(
             args,
             f"{{lightblue}}{player.moniker}{{white}} wins joust - {{lightblue}}{otherplayer.moniker}{{white}} is shamed",
             player=player,
         )
-        # Save both players before returning, or the noble swap is lost on the next load.
+    else:
+        # The target's lance pierces armour: the attacker's noble is badly injured and joins the target's army.
+        player.nobles -= 1
+        otherplayer.nobles += 1
+        io.echo(
+            "Your opponent's lance pierces armor. Your noble, badly injured, joins your opponent's army!"
+        )
         player.adjust()
         player.save()
         otherplayer.adjust()
@@ -80,6 +85,28 @@ def main(args, **kwargs):
 
     lost = []
     gained = []
+    tournament_outcome(args, player, lost, gained)
+
+    res = []
+    if len(lost) > 0:
+        res.append("lost " + util.oxfordcomma(lost))
+    if len(gained) > 0:
+        res.append("gained " + util.oxfordcomma(gained))
+
+    if len(res) > 0:
+        io.echo("You have %s" % (util.oxfordcomma(res)))
+
+    player.adjust()
+    player.save()
+
+    otherplayer.adjust()
+    otherplayer.save()
+
+    return True
+
+
+def tournament_outcome(args, player, lost, gained):
+    """The archive's 10-way tournament roll (plus_emp6_tourney.lbl tourney1-10). Mutates the player and the lists."""
     bank_service = bank.BankService(args)
     x = util.diceroll(10)
     io.echo(f"{x=}", level="debug")
@@ -132,20 +159,3 @@ def main(args, **kwargs):
         if player.land >= 100:
             player.land -= 100
             lost.append("100 acres")
-
-    res = []
-    if len(lost) > 0:
-        res.append("lost " + util.oxfordcomma(lost))
-    if len(gained) > 0:
-        res.append("gained " + util.oxfordcomma(gained))
-
-    if len(res) > 0:
-        io.echo("You have %s" % (util.oxfordcomma(res)))
-
-    player.adjust()
-    player.save()
-
-    otherplayer.adjust()
-    otherplayer.save()
-
-    return True
