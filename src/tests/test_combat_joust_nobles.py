@@ -39,7 +39,9 @@ def otherplayer():
 
 def test_nobles_win_saves_both_players(test_args, player, otherplayer):
     # 5 nobles against 2 is more than double, so the nobles win branch runs and returns early.
-    with patch("empyre.combat.joust.io.echo"), \
+    # Pin the tournament roll to a non-noble outcome (1: acres), so only the swap is checked.
+    with patch("empyre.combat.joust.util.diceroll", return_value=1), \
+            patch("empyre.combat.joust.io.echo"), \
             patch("empyre.combat.joust.libempyre.setbottombar"), \
             patch("empyre.combat.joust.libempyre.newsentry"):
         result = main(test_args, player=player, otherplayer=otherplayer)
