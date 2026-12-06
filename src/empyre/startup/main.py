@@ -19,12 +19,14 @@ CLASSES = (
     ("empyre.__ship", "ship.sql"),
     ("empyre.__colony", "colony.sql"),
     ("empyre.__newsentry", "newsentry.sql"),
+    ("empyre.__mercs", "mercs.sql"),
     ("empyre.player", None),
     ("empyre.island", None),
     ("empyre.fort", None),
     ("empyre.colony", None),
     ("empyre.newsentry", None),
     ("empyre.ship", "shipview.sql"),
+    ("empyre.mercs", None),
 )
 # Every class verify() requires. The views and base tables both count.
 REQUIRED = tuple(c for c, _ in CLASSES)
