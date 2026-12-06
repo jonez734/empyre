@@ -14,6 +14,7 @@ Roll sequence, as the archive does it:
 from bbsengine6 import bank, io, util
 
 from ... import lib
+from ...global_channel import news_text
 from .. import roll
 from ...dice import die
 
@@ -156,7 +157,7 @@ def main(args, **kwargs):
 
         for gift in gifts:
             io.echo(f"{{var:labelcolor}}Zircon gives you {{var:valuecolor}}{gift}{{/all}}")
-        lib.newsentry(args, "You have completed the Zircon Quest", player=player)
+        lib.newsentry(args, news_text("news_zircon_completed", {}), player=player)
         player.adjust()
         player.save()
         return True
@@ -164,7 +165,7 @@ def main(args, **kwargs):
     if roll.roll_total(RAGE_DICE) <= RAGE_AT_OR_BELOW:
         io.echo("Your brash and superior attitude has enraged Zircon!! He demands restitution for your insults!!!")
         _losses(player, bank_service)
-        lib.newsentry(args, "You have enraged Zircon", player=player)
+        lib.newsentry(args, news_text("news_zircon_enraged", {}), player=player)
     else:
         io.echo("Zircon can't see you now!")
     player.adjust()

@@ -22,6 +22,6 @@ def test_the_zircon_completion_call_passes_the_text_in_the_message_position():
     import inspect
 
     src = inspect.getsource(zircon)
-    assert 'newsentry(args, "You have completed the Zircon Quest", player=player)' in src
-    assert 'newsentry(args, "You have enraged Zircon", player=player)' in src
+    assert 'news_text("news_zircon_completed", {})' in src
+    assert 'news_text("news_zircon_enraged", {})' in src
     assert "newsentry(args, player," not in src

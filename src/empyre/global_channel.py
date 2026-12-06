@@ -9,6 +9,7 @@ The rate limit is messages.global_rate_limit_per_hour in empyre.json. None (the 
 """
 
 import json
+import re
 from pathlib import Path
 from typing import Any, Optional
 
@@ -144,3 +145,22 @@ def migrate_existing_players(**kwargs) -> int:
     if monikers and kwargs.get("news_writer") is not None:
         kwargs["news_writer"](text, monikers[0])
     return count
+
+
+_PLACEHOLDER = re.compile(r"\{var:([^}]+)\}")
+_COLOUR = re.compile(r"\{/?[A-Za-z][A-Za-z0-9_ ]*\}")
+
+
+def render_news(text: str, values: dict) -> str:
+    """Plain text for a news entry: each {var:name} takes its value (a placeholder with no value is kept), and colour
+    codes such as {lightblue} are removed. The feed and the news table store this plain text."""
+    def fill(m):
+        return str(values[m.group(1)]) if m.group(1) in values else m.group(0)
+
+    return _COLOUR.sub("", _PLACEHOLDER.sub(fill, text))
+
+
+def news_text(name: str, values: dict) -> str:
+    """The stored text of a news kind, from its template."""
+    return render_news(load_global_template(name), values)
+

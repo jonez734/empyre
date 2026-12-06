@@ -65,9 +65,14 @@ def main(args, **kwargs):
         io.echo(
             "Your noble's lance knocks their opponent to the ground. They get up and swear loyalty to you!"
         )
+        from ..global_channel import news_text
+
         libempyre.newsentry(
             args,
-            f"{{lightblue}}{player.moniker}{{white}} wins joust - {{lightblue}}{otherplayer.moniker}{{white}} is shamed",
+            news_text(
+                "news_joust_won",
+                {"empyre.attackermoniker": player.moniker, "empyre.targetmoniker": otherplayer.moniker},
+            ),
             player=player,
         )
     else:
