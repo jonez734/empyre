@@ -340,7 +340,9 @@ class TestPlayerCreate(unittest.TestCase):
             mock_member.getcurrentmoniker.return_value = "member1"
 
             mock_player.buildrec = MagicMock(return_value={"moniker": "newplayer"})
-            result = empyre.player.create(self.args, pool=self.mock_pool)
+            # The global-channel welcome is a separate concern with its own tests; stub it out here.
+            with patch("empyre.global_channel.on_player_created"):
+                result = empyre.player.create(self.args, pool=self.mock_pool)
 
             mock_db.insert.assert_called_once()
             _, kwargs = mock_db.insert.call_args

@@ -38,6 +38,10 @@ def init(args, **kwargs):
 
     _battle_presence.register_handlers()
 
+    from empyre import global_channel as _global_channel
+
+    _global_channel.register(args, **kwargs)
+
     io.register_emojis(
         {
             "dragon": "\U0001f409",  # 🐉

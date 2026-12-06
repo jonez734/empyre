@@ -275,6 +275,10 @@ def newsentry(
     neid = database.insert(args, "empyre.__newsentry", ne, returnid=True, commit=True)
     if args.debug is True:
         io.echo(f"{neid=}", level="debug")
+    # The same news also goes to empyre:global, one message per subscriber (see global_channel).
+    from . import global_channel
+
+    global_channel.publish_news(message, args=args, pool=getattr(player, "pool", None))
     return
 
 

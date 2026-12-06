@@ -38,6 +38,12 @@ def removeplayer(args, player, **kwargs):
         )
         is True
     ):
+        # Remove each player's empyre:global subscription before their player row goes.
+        from empyre import global_channel
+
+        cur.execute("select moniker from empyre.__player")
+        for (moniker,) in cur.fetchall():
+            global_channel.on_player_deleted(moniker, args=args)
         sql = "delete from empyre.__player"
         cur.execute(sql)
         dbh.commit()

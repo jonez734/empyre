@@ -1455,6 +1455,10 @@ def create(args, **kwargs):
             conn=conn,
             commit=True,
         )
+        # A new empyre player joins the news feed and is sent the welcome that explains mute and unsubscribe.
+        from . import global_channel
+
+        global_channel.on_player_created(playermoniker, args=args, pool=pool)
         return p
 
     #    io.echo(f"player.new.100: {currentmembermoniker=}", level="debug")
