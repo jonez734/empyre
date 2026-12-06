@@ -71,6 +71,10 @@ def main_exit_code(args) -> int:
     return run_game(args)
 
 
+# Subcommands that only show text. They run without a bed sign-in or a player.
+NO_SIGNIN_SUBCOMMANDS = ("instructions",)
+
+
 def _run_subcommand(args, module, subkwargs):
     """Run one subcommand with the same sign-in and player the main menu gets (see empyre.session)."""
     from . import session
@@ -98,7 +102,8 @@ def run_game(args) -> int:
                 if val is not None:
                     subkwargs[key] = val
         module = args._subparser if args._subparser is not None else "main"
-        if args._subparser is None:
+        if args._subparser is None or module in NO_SIGNIN_SUBCOMMANDS:
+            # The main menu and text-only subcommands run without a bed sign-in or a player.
             return 0 if libempyre.runmodule(args, module, **subkwargs) is not False else 1
         return 0 if _run_subcommand(args, module, subkwargs) is not False else 1
     except KeyboardInterrupt:

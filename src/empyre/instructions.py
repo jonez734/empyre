@@ -17,6 +17,5 @@ def buildargs(args, **kwargs):
 
 
 def main(args, **kwargs):
-    bbsengine.util.filedisplay(data.get("instructions.txt"))
-    #    bbsengine.filedisplay(args, bbsengine.buildfilepath(lib.DATADIR, "instructions.txt"))
+    bbsengine.util.filedisplay(data.get("instructions.md"))
     return True

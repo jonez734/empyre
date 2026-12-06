@@ -605,7 +605,7 @@ def init(args, **kwargs):
     return True
 
 
-# Every subcommand (empyre <name>). quests is reachable only by name: it is not a default module.
+# Every subcommand (empyre <name>). quests and instructions are reachable only by name: they are not default modules.
 SUBCOMMANDS = (
     "market",
     "weather",
@@ -618,6 +618,7 @@ SUBCOMMANDS = (
     "investments",
     "yearlyreport",
     "quests",
+    "instructions",
 )
 
 # The modules a plain empyre run starts. Kept separate from SUBCOMMANDS so adding a subcommand does not change the

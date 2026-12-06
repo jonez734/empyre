@@ -11,14 +11,13 @@
 | Wrapping | hard-coded `wordwrap=False` | caller's `wordwrap` (default True) |
 | `width` kwarg | read, but never used (dead) | not a parameter |
 
-## Consequences
+## Status (updated)
 
-- `filedisplay` is what `instructions.py` and the quest menu use. Keep it.
-- Its paging goes through `echo_file`, whose only "More?" prompt is `input()`, the process stdin. The BBS terminal does not read keys that way. Not verified live.
-- `wordwrap=False` is fixed inside `filedisplay`, so long quest paragraphs are not wrapped to the terminal width. The description markdown is written as one paragraph per line, so this shows as overlong lines.
-
-## Open
-
-- [ ] Verify paging on a live terminal: a quest success longer than 20 lines.
-- [ ] Decide whether `filedisplay` should pass `wordwrap` through, and whether `width` should be removed or used.
-- [ ] Decide whether `echo_file` should use the terminal's paging, not `input()`.
+- empyre no longer uses `filedisplay` in code once `instructions-echo-file.md` lands. Quests already use `echo_file`.
+- `echo_file` no longer pages with `input()`. Its pager reads keys with `getch` (see
+  `bbsengine6/py/src/bbsengine6/io/echo.py`, `_pager_getch`). The earlier note about `input()` is out of date.
+- Remaining items are tracked in the plans:
+  - `bbsengine6/handbook/todo/echo-file-file-objects.md` (`echo_file` accepts a file object)
+  - `bbsengine6/handbook/todo/filedisplay-deprecation.md` (`filedisplay` becomes an alias)
+  - `handbook/todo/more-prompt.md` (bell and wrap on the More prompt)
+- Unverified on a live terminal: the More prompt's bell and wrap (see `more-prompt.md`).
