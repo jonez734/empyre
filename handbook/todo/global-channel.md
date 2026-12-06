@@ -50,3 +50,19 @@ news entry for the feed. It is a one-off and is not run automatically. Run it on
 The feed was `empyre:global` and is now `empyre:news`. `sql/migrate_news_channel.sql` renames the channel,
 its stored messages and its message type in place. It is idempotent. Subscriptions and mutes follow the channel by id.
 The old name is removed, with no alias.
+
+## Live database (zoid6), applied
+
+Applied on 2026-12-06, after a schema-limited backup (`backups/zoid6-empyre-engine-pre-news-rename.dump`):
+
+- `sql/migrate_news_channel.sql`: ran; no `empyre:global` existed, so it changed nothing.
+- bbsengine6 window, reply and notify-trigger changes: applied.
+- Subscriber and mute tables: applied.
+- `empyre:news` registered (restricted, no owner).
+- Delivery check: a news item reached a subscriber on `empyre:news`.
+
+Open cleanup: a test member `zz_livecheck` remains in `engine.__member`. Its player row and subscription were removed.
+Deleting the member cascades into the `casino` schema, which the empyre operator account cannot write to. Remove it with a
+role that has casino rights:
+
+    delete from engine.__member where moniker = 'zz_livecheck';
