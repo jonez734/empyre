@@ -156,7 +156,7 @@ def main(args, **kwargs):
 
         for gift in gifts:
             io.echo(f"{{var:labelcolor}}Zircon gives you {{var:valuecolor}}{gift}{{/all}}")
-        lib.newsentry(args, player, "You have completed the Zircon Quest")
+        lib.newsentry(args, "You have completed the Zircon Quest", player=player)
         player.adjust()
         player.save()
         return True
@@ -164,7 +164,7 @@ def main(args, **kwargs):
     if roll.roll_total(RAGE_DICE) <= RAGE_AT_OR_BELOW:
         io.echo("Your brash and superior attitude has enraged Zircon!! He demands restitution for your insults!!!")
         _losses(player, bank_service)
-        lib.newsentry(args, player, "You have enraged Zircon")
+        lib.newsentry(args, "You have enraged Zircon", player=player)
     else:
         io.echo("Zircon can't see you now!")
     player.adjust()
