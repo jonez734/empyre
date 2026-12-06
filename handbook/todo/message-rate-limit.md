@@ -47,6 +47,10 @@ The shared budget reserves under the sender `empyre-feed`. That moniker is not a
 tests did not catch it because they stub the reservation. The default (no cap) never reserves, so the live system is not
 affected today.
 
+`empyre_member` is not a valid key. It is a NOLOGIN Postgres group role that grants permissions to provisioned players
+(`sql/empyre_member_role.sql`). The rate-limit foreign key references `engine.__member`, and no member row named
+`empyre_member` exists, so it fails the same way `empyre-feed` does.
+
 Options, for the sysop to choose:
 
 1. **Reserve under the reserved `sysop` moniker.** bbsengine6 already reserves that name (`RESERVED_MONIKERS`), so no
