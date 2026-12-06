@@ -16,15 +16,19 @@ from typing import Any, Optional
 CHANNEL = "empyre:global"
 PREFIX = "empyre"
 CONFIG_FILE = "empyre.json"
+# The shared budget is one type row and one fixed sender, so every feed item counts against the same minute window.
+FEED_TYPE = CHANNEL
+FEED_SENDER = "empyre-feed"
 WELCOME_TEMPLATE = "global_welcome"
 ANNOUNCE_TEMPLATE = "global_announce"
 
 
-def global_rate_limit(path=None) -> Optional[int]:
-    """messages.global_rate_limit_per_hour, or None for no cap. A missing or non-numeric value is no cap."""
+def feed_rate_limit_per_minute(path=None) -> Optional[int]:
+    """messages.global_rate_limit_per_minute: the shared budget of feed items per minute. None (or missing, or
+    non-numeric) means no cap."""
     try:
         cfg = json.loads(Path(path or CONFIG_FILE).read_text(encoding="utf-8"))
-        value = cfg.get("messages", {}).get("global_rate_limit_per_hour")
+        value = cfg.get("messages", {}).get("global_rate_limit_per_minute")
     except (OSError, ValueError, AttributeError):
         return None
     if value is None:
@@ -33,6 +37,11 @@ def global_rate_limit(path=None) -> Optional[int]:
         return max(int(value), 0)
     except (TypeError, ValueError):
         return None
+
+
+def global_rate_limit(path=None) -> Optional[int]:
+    """Deprecated alias for the per-minute feed budget, kept so existing callers still resolve."""
+    return feed_rate_limit_per_minute(path)
 
 
 def is_player(moniker: str, **kwargs) -> bool:
@@ -99,8 +108,32 @@ def on_player_deleted(moniker: str, **kwargs) -> None:
     _unsubscribe(moniker, **kwargs)
 
 
+def reserve_feed_slot(**kwargs) -> bool:
+    """Take one slot from the shared feed budget for the minute. True when the item may go out.
+
+    With no cap configured it always grants. With a cap it reserves one slot on the channel's shared type row, so
+    the budget is counted once per item, however many subscribers receive it.
+    """
+    limit = feed_rate_limit_per_minute(kwargs.get("config"))
+    if limit is None:
+        return True
+    from bbsengine6.message.dal import ratelimit
+
+    reserved, _remaining = ratelimit.try_reserve(kwargs["args"], FEED_SENDER, FEED_TYPE)
+    return bool(reserved)
+
+
 def publish_news(text: str, **kwargs) -> int:
-    """Send one news entry to every subscriber, one message each. Returns how many were sent."""
+    """Send one news entry to every subscriber, one message each. Returns how many were sent.
+
+    The shared feed budget is checked once, before fan-out. A refused item writes no feed rows; the news table entry
+    is written separately by newsentry and is never rate-limited.
+    """
+    if not reserve_feed_slot(**kwargs):
+        import logging
+
+        logging.getLogger("empyre.global_channel").warning("empyre:global feed budget reached; item not sent to the feed")
+        return 0
     sent = 0
     for moniker in subscribers(**kwargs):
         _send_global(text, moniker, **kwargs)

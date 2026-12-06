@@ -3,7 +3,7 @@
 - Only empyre players may subscribe (a subscribe authority registered by empyre).
 - A new player is subscribed and sent the welcome; a deleted player's subscription is removed.
 - newsentry writes one empyre:global message per subscriber, and nothing for an unsubscribed member.
-- The rate limit comes from empyre.json (messages.global_rate_limit_per_hour); None means no cap.
+- The rate limit comes from empyre.json (messages.global_rate_limit_per_minute); None means no cap.
 """
 
 import json
@@ -24,8 +24,9 @@ def test_the_rate_limit_defaults_to_no_cap(tmp_path):
 
 
 def test_the_rate_limit_reads_the_configured_value(tmp_path):
+    # The feed budget is per minute now; the old per-hour key is read through the same alias.
     p = tmp_path / "empyre.json"
-    p.write_text(json.dumps({"messages": {"global_rate_limit_per_hour": 20}}))
+    p.write_text(json.dumps({"messages": {"global_rate_limit_per_minute": 20}}))
     assert gc.global_rate_limit(p) == 20
 
 

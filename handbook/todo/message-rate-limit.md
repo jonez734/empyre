@@ -1,6 +1,6 @@
 # Enforce the empyre:global message rate limit
 
-Status: open. Waiting for a number from the sysop.
+Status: partly built. The shared per-minute budget is coded and unit-tested, but a live run found a blocking bug (below).
 
 ## Current state
 
@@ -28,3 +28,35 @@ Status: open. Waiting for a number from the sysop.
 ## Open
 
 - The per-sender versus whole-feed question in step 2 needs an answer before step 1 is built.
+
+## Built
+
+- `global_channel.feed_rate_limit_per_minute` reads `messages.global_rate_limit_per_minute` from `empyre.json`. Unset or
+  `null` means no cap, which is the default.
+- `global_channel.reserve_feed_slot` takes one slot from bbsengine6's atomic `try_reserve`, on the `empyre:global` type.
+- `publish_news` reserves one slot before fan-out. A refused item writes no feed rows and logs a warning. The news table
+  entry is written by `newsentry` and is never rate-limited.
+- bbsengine6: the per-type window (`rate_limit_window_seconds`, default 3600). Empyre's feed type is set to a minute window
+  by the sysop on the `engine.__message_type` row.
+- Tests: `src/tests/test_global_feed_budget.py`.
+
+## Blocking bug (found by a live run)
+
+The shared budget reserves under the sender `empyre-feed`. That moniker is not an `engine.__member` row, so
+`engine.__message_rate_limit` rejects it on `fk_msg_rate_sender`. With a cap set, every feed item would fail. The unit
+tests did not catch it because they stub the reservation. The default (no cap) never reserves, so the live system is not
+affected today.
+
+Options, for the sysop to choose:
+
+1. **Reserve under the reserved `sysop` moniker.** bbsengine6 already reserves that name (`RESERVED_MONIKERS`), so no
+   player can take it. The row must exist as a member, which needs a one-time setup step.
+2. **Give the feed its own member row** created by an empyre setup step, with the grants and login data that implies.
+
+Until one is chosen, keep `messages.global_rate_limit_per_minute` unset. Do not set it.
+
+## Open
+
+- Choose option 1 or 2 above, then re-run the live burst check (five items against a cap of two: all five news entries
+  stored, feed rows only for the two allowed items).
+
