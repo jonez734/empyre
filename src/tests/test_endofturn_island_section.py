@@ -72,3 +72,19 @@ def test_census_runs_for_the_current_player_only():
     _, store = run(player(moniker="zz_me"), [])
     args, kwargs = store.run_island_census.call_args
     assert args[1] == "zz_me"
+
+
+def test_colony_recorded_this_play_is_passed_to_the_census():
+    p = player()
+    p.island_colony = {"island-a": 250}
+    _, store = run(p, [])
+    args, kwargs = store.run_island_census.call_args
+    assert kwargs.get("colony") == {"island-a": 250}
+
+
+def test_no_colony_this_play_passes_an_empty_map():
+    p = player()
+    p.island_colony = {}
+    _, store = run(p, [])
+    args, kwargs = store.run_island_census.call_args
+    assert kwargs.get("colony") == {}

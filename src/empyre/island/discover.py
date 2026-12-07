@@ -121,4 +121,27 @@ def on_arrival(player, ships_at_sea: int, sea: str, args=None, **kwargs):
     if existing is not None and claim_blocked(existing["resources"]):
         io.echo("The island is defended. Its soldiers must be defeated before it can be claimed.", level="error")
         return None
-    return claim_island(args, player, sea, claim_cost(), target=existing, **kwargs)
+    name = claim_island(args, player, sea, claim_cost(), target=existing, **kwargs)
+    if name is None:
+        return None
+    # Exploring rolls one of the six outcomes (explore.py). The lost colony's serfs land on the claimed island.
+    outcome = roll_explore()
+    colony = apply_colony(args, islandmoniker=name, outcome=outcome, pool=kwargs.get("pool"))
+    # Carried to this play's end of turn report, which hands it to the census as "Colony serfs".
+    if colony:
+        player.island_colony = {**getattr(player, "island_colony", {}), **colony}
+    return name
+
+
+def roll_explore() -> int:
+    """One explore roll, 1..6 (archive isle1-isle6)."""
+    from empyre.island import explore
+
+    return explore.roll_outcome()
+
+
+def apply_colony(args, islandmoniker: str, outcome: int, pool=None) -> dict:
+    """Apply the explore outcome's colony serfs to the island. Returns the colony map for the census."""
+    from empyre.island import colony
+
+    return colony.apply_explore_outcome(args, islandmoniker=islandmoniker, outcome=outcome, pool=pool)
