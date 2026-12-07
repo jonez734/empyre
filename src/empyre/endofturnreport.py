@@ -2,6 +2,8 @@
 # import bbsengine6 as bbsengine
 from bbsengine6 import io, util, bank
 
+from . import census
+from . import census_store
 from . import lib
 from . import player as libplayer
 from .dice import fraction_of_one
@@ -157,6 +159,14 @@ def main(args, **kwargs):
             f"{{lightred}}Loss:       {payables - receivables:>6n}"
         )  # %s{/all}" % ("{:>6n}".format(payables-receivables))) # pluralize(payables-receivables, "credit", "credits")))
     io.echo("{/all}")
+
+    # Islands: each owned island's census, then a total. The census is recorded under this play's timestamp and
+    # applied to island serfs in one transaction (census_store). Players with no islands get no section.
+    islands = census_store.run_island_census(
+        args, player.moniker, turnts=player.datelastplayed, pool=kwargs.get("pool")
+    )
+    for line in census.render(islands):
+        io.echo(f"{{labelcolor}}{line}" if line.strip() else "")
 
     bank_service = bank.BankService(args)
     if receivables > 0:
