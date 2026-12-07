@@ -39,6 +39,10 @@ def run_install(args) -> int:
         if startup_main.verify(args, conn=conn) is not True:
             io.echo("{level.error}empyre --install failed: objects are not all present", level="error")
             return 1
+        # empyre's message identity (empyre:message) owns the news feed's rate-limit row. Created once; a rerun is a no-op.
+        from . import identity
+
+        identity.ensure_empyre_identity(args, conn=conn)
         # Fund empyre_bank from zoid6's pool. Refused when zoid6 --install has not run; a rerun funds nothing.
         from . import bank_install
 
