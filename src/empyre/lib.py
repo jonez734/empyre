@@ -622,7 +622,7 @@ SUBCOMMANDS = (
     "shipyard",
     "dock",
     "investments",
-    "yearlyreport",
+    "endofturnreport",
     "quests",
     "instructions",
 )
@@ -639,7 +639,7 @@ DEFAULT_MODULES = (
     "shipyard",
     "dock",
     "investments",
-    "yearlyreport",
+    "endofturnreport",
 )
 
 

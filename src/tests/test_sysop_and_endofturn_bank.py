@@ -1,4 +1,4 @@
-"""Bank refusals in the sysop coin set and the yearly report are reported to the player.
+"""Bank refusals in the sysop coin set and the end of turn report are reported to the player.
 
 The coin figure shown is the bank's balance, so a refused change must leave the balance and the message consistent.
 """
@@ -9,15 +9,15 @@ import inspect
 from unittest.mock import MagicMock, patch
 
 sysop = importlib.import_module("empyre.sysopoptions")
-yearly = importlib.import_module("empyre.yearlyreport")
+endofturn = importlib.import_module("empyre.endofturnreport")
 
 
 def test_sysop_coin_changes_go_through_the_bank_check():
     assert "bank_transact(" in inspect.getsource(sysop)
 
 
-def test_yearly_report_bank_changes_go_through_the_bank_check():
-    assert inspect.getsource(yearly).count("bank_transact(") >= 2
+def test_endofturn_report_bank_changes_go_through_the_bank_check():
+    assert inspect.getsource(endofturn).count("bank_transact(") >= 2
 
 
 def test_a_refused_sysop_credit_is_reported():

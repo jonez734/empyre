@@ -31,7 +31,7 @@ def test_default_modules_are_unchanged():
         "shipyard",
         "dock",
         "investments",
-        "yearlyreport",
+        "endofturnreport",
     )
 
 

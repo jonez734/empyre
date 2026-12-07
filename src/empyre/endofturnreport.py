@@ -77,7 +77,7 @@ def main(args, **kwargs):
     )  # py
     payables = soldierpay + noblegifts + palacerent
 
-    util.heading("yearly report")
+    util.heading("end of turn report")
     # pn=pn-(py+xx-pt)
 
     # &"{f6:2}{lt. green}PAYABLES{white}"

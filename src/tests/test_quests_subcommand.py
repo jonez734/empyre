@@ -25,7 +25,7 @@ def test_default_modules_are_the_previous_ten_modules():
         "shipyard",
         "dock",
         "investments",
-        "yearlyreport",
+        "endofturnreport",
     )
 
 

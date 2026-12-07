@@ -24,7 +24,7 @@ empyre/src/empyre/
 ├── weather.py              # Weather system module
 ├── disaster.py             # Natural disaster system module
 ├── harvest.py              # Harvest/grain management module
-├── yearlyreport.py         # Annual financial report module
+├── endofturnreport.py      # End of turn report (census, income, expenses)
 ├── investments.py          # Investment/trading module
 ├── dock.py                 # Dock/port management module
 ├── shipyard.py             # Shipyard module
@@ -175,7 +175,7 @@ Each game turn executes the following modules in order:
 6. **shipyard** - Ship building (optional)
 7. **dock** - Ship management (optional)
 8. **investments** - Buy/sell resources
-9. **yearlyreport** - Annual financial summary
+9. **endofturnreport** - End of turn report: census and financial summary
 
 ### 4. Rank System
 

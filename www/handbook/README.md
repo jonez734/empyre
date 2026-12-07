@@ -129,7 +129,7 @@
 - [ ] seasons
 - [ ] fishing for bushels from ships (stigg, ryan)
 - [ ] "You need 1 more coin to purchase a bushel" -- add cost per bushel
-- [ ] enhance "yearly report" similar to empire deluxe.
+- [ ] enhance "end of turn report" similar to empire deluxe.
 - [ ] census report from empire deluxe
 - [ ] allow more than one island?
 - [ ] allow diff cargo per ship?
