@@ -69,3 +69,11 @@ Until one is chosen, keep `messages.global_rate_limit_per_minute` unset. Do not 
 The feed was `empyre:global` and is now `empyre:news`. `sql/migrate_news_channel.sql` renames the channel,
 its stored messages and its message type in place. It is idempotent. Subscriptions and mutes follow the channel by id.
 The old name is removed, with no alias.
+
+## Resolved: app identity
+
+- The feed budget now reserves under `empyre:message`, a namespaced member created by bbsengine6's
+  `ensure_app_identity`. It is created by `empyre --install` and was created on the live database (one row, idempotent).
+- A live burst of five against a cap of two stored all five news items and sent two items to the six subscribers.
+- The sender `empyre-feed` is retired. The `empyre_member` role was never a valid key.
+- casino uses the same helper with `casino:message`, to be added to casino's install.
