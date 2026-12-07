@@ -86,14 +86,11 @@ def main(args, **kwargs):
     # &"{f6:2} Soldiers Pay:"+str$(wa*(ff+2))+"{f6} Palace Rent :"
     # &str$(tr*f%(1)*10)+"{f6} Nobles Gifts:"+str$(x)
 
-    peoplerequire = player.serfs * 5 + 1  # pr plus_emp6_trading.lbl
+    # The serfs need five bushels each (archive pr = x(19)*5). Grain given is what was fed; the shortfall starves serfs.
     grain = player.grain
-    givenpeople = peoplerequire  # gp pr
+    given = max(0, min(grain, census.serf_need(player.serfs)))
 
-    if player.grain < 0:
-        givenpeople = 0
-
-    if givenpeople > grain:
+    if census.serf_need(player.serfs) > grain:
         grnres = player.getresource("grain")
         io.echo(
             "You only have {} to give to your people.".format(
@@ -101,19 +98,15 @@ def main(args, **kwargs):
             )
         )
 
-    serfsstarved = 0  # j
-    newbornserfs = int(fraction_of_one() * (player.serfs // 12) + 10)  # z(3)
-    naturaldeaths = int(fraction_of_one() * (player.serfs // 10) + 30)  # z(1)
-    immigration = int(
-        fraction_of_one() * (player.serfs // 15) + 10
-    )  # z(5)=int(rnd(1)*(x(19)/15)+10)
-
+    mainland = census.mainland_net(player.serfs, given)
     srf = player.getresource("serfs")
     io.echo(f"{{labelcolor}}CENSUS   - {util.pluralize(player.serfs, **srf)}")
-    io.echo(f"{{labelcolor}}  Serfs Starved  {{valuecolor}}{serfsstarved:>6n}")
-    io.echo(f"{{labelcolor}}  Newborn Serfs  {{valuecolor}}{newbornserfs:>6n}")
-    io.echo(f"{{labelcolor}}  Natural Deaths {{valuecolor}}{naturaldeaths:>6n}")
-    io.echo(f"{{labelcolor}}  Immigration    {{valuecolor}}{immigration:>6n}")
+    io.echo(f"{{labelcolor}}  Serfs Starved  {{valuecolor}}{mainland['starved']:>6n}")
+    io.echo(f"{{labelcolor}}  Newborn Serfs  {{valuecolor}}{mainland['births']:>6n}")
+    io.echo(f"{{labelcolor}}  Natural Deaths {{valuecolor}}{mainland['deaths']:>6n}")
+    io.echo(f"{{labelcolor}}  Immigration    {{valuecolor}}{mainland['immigration']:>6n}")
+    # The census changes the mainland serfs once, here, in the same play that records the island census.
+    player.serfs = mainland["end"]
     io.echo(f"{{labelcolor}}EXPENSES - {{valuecolor}}{payables:>6n}{{normalcolor}}")
     io.echo()
     io.echo(

@@ -88,3 +88,40 @@ def test_no_colony_this_play_passes_an_empty_map():
     _, store = run(p, [])
     args, kwargs = store.run_island_census.call_args
     assert kwargs.get("colony") == {}
+
+
+def test_the_report_applies_the_mainland_net_to_serfs():
+    p = player(serfs=1000)
+    p.getresource.return_value = {"singular": "bushel", "plural": "bushels"}
+    with patch.object(endofturn.census, "mainland_net",
+                      return_value={"start": 1000, "births": 10, "deaths": 30, "immigration": 10,
+                                    "starved": 0, "net": -10, "end": 990}) as net:
+        run_with_player(p)
+    net.assert_called_once()
+    assert p.serfs == 990
+
+
+def test_the_report_starves_serfs_when_grain_given_is_short():
+    p = player(serfs=1000, grain=0)
+    p.getresource.return_value = {"singular": "bushel", "plural": "bushels"}
+    with patch.object(endofturn.census, "mainland_net") as net:
+        net.return_value = {"start": 1000, "births": 0, "deaths": 0, "immigration": 0,
+                            "starved": 0, "net": 0, "end": 1000}
+        run_with_player(p)
+    args, kwargs = net.call_args
+    assert kwargs.get("given") == 0 or args[1] == 0
+
+
+def run_with_player(p):
+    """Run the report with the given player, so tests can read the player's state afterwards."""
+    echoed = []
+    with patch.object(endofturn, "census_store") as store, \
+         patch.object(endofturn.io, "echo", side_effect=lambda *a, **k: echoed.append(str(a[0]) if a else "")), \
+         patch.object(endofturn.util, "heading"), \
+         patch.object(endofturn, "bank") as bank, \
+         patch.object(endofturn, "lib"), \
+         patch.object(endofturn, "libplayer"):
+        store.run_island_census.return_value = []
+        bank.BankService.return_value.get_balance.return_value = 0
+        endofturn.main(MagicMock(debug=False), player=p, pool=MagicMock())
+    return echoed
