@@ -18,7 +18,7 @@ PREFIX = "empyre"
 CONFIG_FILE = "empyre.json"
 # The shared budget is one type row and one fixed sender, so every feed item counts against the same minute window.
 FEED_TYPE = CHANNEL
-FEED_SENDER = "empyre-feed"
+FEED_SENDER = "empyre:message"
 WELCOME_TEMPLATE = "global_welcome"
 ANNOUNCE_TEMPLATE = "global_announce"
 
