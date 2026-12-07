@@ -11,6 +11,51 @@ Islands have no immigration and no starvation in the census. Captured serfs (ene
 
 from empyre.dice import fraction_of_one
 
+# Archive: the serf need is five bushels a serf (x(19)*5, mdl.emp.delx1.txt:50940).
+BUSHELS_PER_SERF = 5
+
+
+def serf_need(serfs: int) -> int:
+    """Bushels the serfs need this turn (archive pr = x(19)*5)."""
+    return serfs * BUSHELS_PER_SERF
+
+
+def mainland_starved(serfs: int, given: int) -> int:
+    """Serfs who starve from underfeeding (archive mdl.emp.delx1.txt:51040-51045).
+
+    With grain at or above the need, nobody starves. Below it, starved is
+    int((need - given) / 5) - int(rnd(1) * (need - given) / 5 + 30), floored at 0.
+    """
+    need = serf_need(serfs)
+    if given >= need:
+        return 0
+    short = need - given
+    starved = int(short / 5) - int(fraction_of_one() * short / 5 + 30)
+    return max(0, starved)
+
+
+def mainland_net(serfs: int, given: int) -> dict:
+    """The mainland census for the turn (archive z(1) to z(6), and the end serf count).
+
+    births z(3), immigration z(5), starved j, natural deaths z(1). Net z(6) = births + immigration - starved - deaths.
+    The end count is never negative.
+    """
+    births = int(fraction_of_one() * (serfs // 12) + 10)  # z(3)
+    deaths = int(fraction_of_one() * (serfs // 10) + 30)  # z(1)
+    immigration = int(fraction_of_one() * (serfs // 15) + 10)  # z(5)
+    starved = mainland_starved(serfs, given)  # j
+    net = births + immigration - starved - deaths
+    end = max(0, serfs + net)
+    return {
+        "start": serfs,
+        "births": births,
+        "deaths": deaths,
+        "immigration": immigration,
+        "starved": starved,
+        "net": net,
+        "end": end,
+    }
+
 
 def island_births(serfs: int) -> int:
     """Newborn serfs on an island this turn (archive z(4))."""
