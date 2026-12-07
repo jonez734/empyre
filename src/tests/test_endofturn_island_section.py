@@ -125,3 +125,30 @@ def run_with_player(p):
         bank.BankService.return_value.get_balance.return_value = 0
         endofturn.main(MagicMock(debug=False), player=p, pool=MagicMock())
     return echoed
+
+
+def test_the_player_serf_write_shares_the_island_transaction():
+    """The mainland serf change is saved on the same connection as the island census, in one commit."""
+    p = player(serfs=1000)
+    p.getresource.return_value = {"singular": "bushel", "plural": "bushels"}
+    captured = {}
+
+    def fake_census(args, moniker, turnts, pool=None, colony=None, before_commit=None):
+        captured["before_commit"] = before_commit
+        return []
+
+    with patch.object(endofturn, "census_store") as store, \
+         patch.object(endofturn.census, "mainland_net",
+                      return_value={"start": 1000, "births": 0, "deaths": 0, "immigration": 0,
+                                    "starved": 0, "net": -10, "end": 990}), \
+         patch.object(endofturn.io, "echo"), patch.object(endofturn.util, "heading"), \
+         patch.object(endofturn, "bank") as bank, patch.object(endofturn, "lib"), \
+         patch.object(endofturn, "libplayer"):
+        store.run_island_census.side_effect = fake_census
+        bank.BankService.return_value.get_balance.return_value = 0
+        endofturn.main(MagicMock(debug=False), player=p, pool=MagicMock())
+    assert captured["before_commit"] is not None
+    conn = MagicMock()
+    captured["before_commit"](conn)
+    p.update.assert_called_once()
+    assert p.update.call_args.kwargs.get("commit") is False

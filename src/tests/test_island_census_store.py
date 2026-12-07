@@ -95,3 +95,20 @@ def test_a_failed_history_write_rolls_back_the_serf_change(scratch, test_args, t
 def test_a_player_with_no_islands_writes_nothing(test_args, test_pool):
     result = store.run_island_census(test_args, "zz_nobody_here", turnts=TURN, pool=test_pool)
     assert result == []
+
+
+def test_a_failed_player_write_rolls_back_the_island_history_and_serfs(scratch, test_args, test_pool):
+    """The mainland serf write shares the play's transaction: if it fails, the island writes are rolled back too."""
+    before = island_serfs(test_args, test_pool)
+    failing_player = type("P", (), {})()
+
+    def boom(conn):
+        raise RuntimeError("player write failed")
+
+    with patch.object(store.census, "fraction_of_one", return_value=0.0):
+        with pytest.raises(RuntimeError):
+            store.run_island_census(
+                test_args, PLAYER, turnts=TURN, pool=test_pool, before_commit=boom
+            )
+    assert island_serfs(test_args, test_pool) == before
+    assert history_rows(test_args, test_pool) == {}

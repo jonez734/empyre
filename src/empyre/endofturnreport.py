@@ -155,12 +155,18 @@ def main(args, **kwargs):
 
     # Islands: each owned island's census, then a total. The census is recorded under this play's timestamp and
     # applied to island serfs in one transaction (census_store). Players with no islands get no section.
+    # The player's record (mainland serfs) is written on the same connection, before the one commit, so the island
+    # history, the island serfs, and the mainland serfs succeed or fail together.
+    def _save_player(conn):
+        player.update(conn, commit=False)
+
     islands = census_store.run_island_census(
         args,
         player.moniker,
         turnts=player.datelastplayed,
         pool=kwargs.get("pool"),
         colony=getattr(player, "island_colony", None) or {},
+        before_commit=_save_player,
     )
     for line in census.render(islands):
         io.echo(f"{{labelcolor}}{line}" if line.strip() else "")

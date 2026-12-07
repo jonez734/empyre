@@ -67,11 +67,15 @@ def _set_serfs(cur, islandmoniker, resources, serfs):
     )
 
 
-def run_island_census(args, playermoniker, turnts, pool=None, captured=None, colony=None):
+def run_island_census(args, playermoniker, turnts, pool=None, captured=None, colony=None, before_commit=None):
     """Compute and record the census for every island ``playermoniker`` owns, for the play at ``turnts``.
 
-    ``captured`` and ``colony`` map island moniker to serfs gained this play (default none). Returns the per-island
-    census dicts from empyre.census, in island name order; an empty list when the player owns no islands.
+    ``captured`` and ``colony`` map island moniker to serfs gained this play (default none). ``before_commit(conn)``,
+    when given, runs on the same connection before the single commit, so a caller's own writes (the player's serfs)
+    share this transaction: if it raises, the island history and serf changes are rolled back too.
+
+    Returns the per-island census dicts from empyre.census, in island name order; an empty list when the player owns
+    no islands.
     """
     captured = captured or {}
     colony = colony or {}
@@ -93,5 +97,7 @@ def run_island_census(args, playermoniker, turnts, pool=None, captured=None, col
                 if first_run:
                     _set_serfs(cur, islandmoniker, resources, island["end"])
                 results.append(island)
+        if before_commit is not None:
+            before_commit(c)
         c.commit()
     return results
