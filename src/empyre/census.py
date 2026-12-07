@@ -1,0 +1,74 @@
+"""Per-island census for the end of turn report (handbook/todo/island-census.md).
+
+Pure functions: no database, no I/O. The archive's island formulas (mdl.emp.delx1.txt:51090-51100):
+
+    births  z(4) = int(rnd(1) * (x(20) / 12) + 10)
+    deaths  z(2) = int(rnd(1) * (x(20) / 12) + 10)
+
+Islands have no immigration and no starvation in the census. Captured serfs (enemy-island wins) and colony serfs
+(the lost-colony outcome, isle3) are separate lines, not births.
+"""
+
+from empyre.dice import fraction_of_one
+
+
+def island_births(serfs: int) -> int:
+    """Newborn serfs on an island this turn (archive z(4))."""
+    return int(fraction_of_one() * (serfs // 12) + 10)
+
+
+def island_deaths(serfs: int) -> int:
+    """Natural deaths on an island this turn (archive z(2))."""
+    return int(fraction_of_one() * (serfs // 12) + 10)
+
+
+def island_census(serfs: int, moniker: str = "", captured: int = 0, colony: int = 0) -> dict:
+    """One island's census. Draws the births and deaths once; the caller decides what to store."""
+    births = island_births(serfs)
+    deaths = island_deaths(serfs)
+    net = births - deaths
+    return {
+        "moniker": moniker,
+        "start": serfs,
+        "births": births,
+        "deaths": deaths,
+        "net": net,
+        "captured": captured,
+        "colony": colony,
+        "end": serfs + births - deaths + captured + colony,
+    }
+
+
+def total(islands: list) -> dict | None:
+    """Column sums across islands, or None when there are no islands."""
+    if not islands:
+        return None
+    keys = ("start", "births", "deaths", "net", "captured", "colony", "end")
+    summed = {k: sum(i[k] for i in islands) for k in keys}
+    summed["moniker"] = "Total"
+    return summed
+
+
+def render(islands: list) -> list:
+    """Report lines: each island's figures, then a total. Empty when the player has no islands."""
+    if not islands:
+        return []
+    lines = []
+    for island in islands:
+        lines.append(island["moniker"])
+        lines.append(f"  Serfs at start   {island['start']:>8n}")
+        lines.append(f"  Newborn serfs    {island['births']:>8n}")
+        lines.append(f"  Natural deaths   {island['deaths']:>8n}")
+        lines.append(f"  Captured serfs   {island['captured']:>8n}")
+        lines.append(f"  Colony serfs     {island['colony']:>8n}")
+        lines.append(f"  Serfs at end     {island['end']:>8n}")
+        lines.append("")
+    t = total(islands)
+    lines.append("Total")
+    lines.append(f"  Serfs at start   {t['start']:>8n}")
+    lines.append(f"  Newborn serfs    {t['births']:>8n}")
+    lines.append(f"  Natural deaths   {t['deaths']:>8n}")
+    lines.append(f"  Captured serfs   {t['captured']:>8n}")
+    lines.append(f"  Colony serfs     {t['colony']:>8n}")
+    lines.append(f"  Serfs at end     {t['end']:>8n}")
+    return lines
