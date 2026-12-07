@@ -71,6 +71,10 @@ QUESTS = {
         "title": "Seek Arch-Mage Zircon's Help {yellow}{f6}    Warning: Zircon's help is a gamble!{/all}",
         "callback": "zircon.main",
     },
+    "mermaid": {
+        "title": "Ask the Mermaid of the Reef",
+        "callback": "mermaid.main",
+    },
 }
 
 
