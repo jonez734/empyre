@@ -623,6 +623,7 @@ SUBCOMMANDS = (
     "dock",
     "investments",
     "endofturnreport",
+    "history",
     "quests",
     "instructions",
 )
