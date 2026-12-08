@@ -11,20 +11,21 @@ bots can attack repeatedly.
 - [x] Gate in the combat menu's `run`, before any attack module (`4155298`).
 - [x] Count for island attacks: via the menu gate, which counts every attack that runs. The island commit does not count separately, so there is no double count.
 - [x] Count for the other attack kinds: via the same menu gate.
-- [ ] Apply the migration to `zoid6` (not yet; the gate is inert on live until then).
+- [x] Apply the migration to `zoid6` (`migrate_attacks_per_day.sql`, applied; the columns are live).
 
 Design detail:
 
-- [ ] **Count.** Two columns on `empyre.__player`: `attacksday` (the calendar date the count
+- [x] **Count.** Two columns on `empyre.__player`: `attacksday` (the calendar date the count
   belongs to) and `attackstoday` (attacks made on that date). A new calendar day restarts the
   count at zero.
-- [ ] **Limit.** `combat.attacks_per_day` in `empyre.json`, default 10. A value of 0 means no
+- [x] **Limit.** `combat.attacks_per_day` in `empyre.json`, default 10. A value of 0 means no
   attacks are allowed.
-- [ ] **One gate.** The check sits in the combat menu's `run` (`combat/main.py`), before any attack
+- [x] **One gate.** The check sits in the combat menu's `run` (`combat/main.py`), before any attack
   module runs. Every attack kind goes through it: armies, palace, nobles, joust, senddiplomat,
   and islands. A refused attack spends no turn and writes nothing.
-- [ ] **Count on the locked row.** Island attacks count on the attacker's locked player row, in the
-  same transaction as the result. The other attack kinds count in their own write path.
+- [x] **Count.** Every attack counts once, in the menu gate after it runs (`record_attack_count`). The island
+  commit does not count, so nothing is counted twice. Superseded the earlier plan to count inside the island
+  transaction.
 
 ## Schema
 
@@ -34,9 +35,9 @@ Design detail:
 
 ## Open
 
-- [ ] Confirm: calendar day is the server's local date (`date.today()`), not the player's timezone.
-- [ ] Which calendar day: the server's local day from `datelastplayed`, or the play's own day. The
+- [x] Calendar day is the player's own day: member timezone, UTC fallback (`cae3084`).
+- [x] Which calendar day: resolved above (player's timezone). The
   game has no daily reset today; `turncount` is reset by play rules, not by date.
-- [ ] Offline attacks (`combat/offline.py`) use a separate write path; the gate in `run` covers them
+- [x] Offline attacks (`combat/offline.py`) use a separate write path; the gate in `run` covers them
   when they are started from the menu.
-- [ ] Bot accounts: whether a sysop exemption is wanted.
+- [ ] Bot accounts: deferred. See `attacks-per-day-exemptions.md`.
