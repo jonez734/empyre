@@ -39,6 +39,12 @@ def read_inventory(args, pool=None) -> list:
             return cur.fetchall()
 
 
+def shop_coins(args, pool=None):
+    """The shop's coin balance: the ironworks_bank account."""
+    from bbsengine6 import bank
+    return bank.BankService(args).get_balance(SHOP_ACCOUNT)
+
+
 def read_ledger(args, limit: int = 50) -> list:
     return bank.Transaction(args).get_history(SHOP_ACCOUNT, limit=limit) or []
 

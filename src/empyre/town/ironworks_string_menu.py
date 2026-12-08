@@ -14,8 +14,8 @@ from .ironworks_prompt import inputshopitemname
 def choice_letters(sysop: bool, owner: bool) -> str:
     """The top-level letters offered to this player, in display order. X always leaves."""
     letters = "BSL?"
-    if sysop:
-        letters += "R"
+    if sysop or owner:
+        letters += "O"
     return letters + "X"
 
 
@@ -140,7 +140,8 @@ def _shop_loop(args, player, letters, pool):
             _buy(args, player, pool)
         elif choice == "S":
             _sell(args, player, pool)
-        elif choice == "R":
-            _restock(args, pool)
+        elif choice == "O":
+            from . import ironworks_office
+            ironworks_office.office_main(args, player=player, pool=pool)
         elif choice == "L":
             ironworks_info.list_main(args, player=player, pool=pool)

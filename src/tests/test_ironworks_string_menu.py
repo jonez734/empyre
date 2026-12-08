@@ -16,12 +16,12 @@ def test_a_player_is_offered_buy_sell_and_leave():
     assert choices(sysop=False, owner=False) == "BSL?X"
 
 
-def test_a_sysop_is_offered_restock_and_info():
-    assert set(choices(sysop=True, owner=False)) == set("BSL?XR")
+def test_a_sysop_is_offered_the_office_and_the_list():
+    assert set(choices(sysop=True, owner=False)) == set("BSL?OX")
 
 
-def test_the_owner_is_offered_info_but_not_restock():
-    assert set(choices(sysop=False, owner=True)) == set("BSL?X")
+def test_the_owner_is_offered_the_office_but_not_restock_on_the_shop():
+    assert set(choices(sysop=False, owner=True)) == set("BSL?OX")
 
 
 def test_leave_ends_the_loop_without_asking_for_an_item():
@@ -84,12 +84,10 @@ def test_l_runs_the_list_for_a_player():
     list_main.assert_called_once()
 
 
-def test_r_restocks_for_a_sysop():
+def test_o_opens_the_office_for_a_sysop():
     player = SimpleNamespace(moniker="zz_sysop")
-    answers = iter(["R", "X"])
+    answers = iter(["O", "X"])
     with patch.object(sm.io, "inputchoice", side_effect=lambda *a, **k: next(answers)), \
-         patch.object(sm, "inputshopitemname", return_value="cannons"), \
-         patch.object(sm, "ask_count", return_value=3), \
-         patch.object(sm.cannonball_db, "restock_item", return_value={"success": True, "message": "ok"}) as restock:
+         patch("empyre.town.ironworks_office.office_main", return_value=True) as office:
         sm.run_loop(MagicMock(), player, sysop=True, owner=False, pool=None)
-    restock.assert_called_once()
+    office.assert_called_once()
