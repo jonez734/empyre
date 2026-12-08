@@ -31,7 +31,9 @@ def read_inventory(args, pool=None) -> list:
     with database.connect(args, pool=pool) as conn:
         with database.cursor(conn) as cur:
             cur.execute(
-                "select itemmoniker, count from empyre.__shop_storage where shopmoniker = %s order by itemmoniker",
+                "select s.itemmoniker, s.count, i.price, i.buyprice "
+                "from empyre.__shop_storage s join empyre.__shop_item i on i.moniker = s.itemmoniker "
+                "where s.shopmoniker = %s order by s.itemmoniker",
                 (SHOP,),
             )
             return cur.fetchall()
@@ -41,10 +43,15 @@ def read_ledger(args, limit: int = 50) -> list:
     return bank.Transaction(args).get_history(SHOP_ACCOUNT, limit=limit) or []
 
 
+def _money(value) -> str:
+    return "-" if value is None else f"{int(value):>8}"
+
+
 def render_inventory(rows: list) -> list:
-    lines = ["Inventory:"]
+    """Each item with its count, its sale price (what a player pays), and its buy-back price (what the shop pays)."""
+    lines = ["Inventory:", f"  {'item':<14} {'count':>8} {'sell':>8} {'buy':>8}"]
     for r in rows:
-        lines.append(f"  {r['itemmoniker']:<14} {int(r['count']):>8}")
+        lines.append(f"  {r['itemmoniker']:<14} {int(r['count']):>8} {_money(r.get('price'))} {_money(r.get('buyprice'))}")
     if not rows:
         lines.append("  (no stock rows)")
     return lines
