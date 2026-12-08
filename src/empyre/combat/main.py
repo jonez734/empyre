@@ -28,13 +28,33 @@ MENU = (
 )
 
 
-def combat_menu_options(run, quit_action=None, help_action=None):
+ISLAND_OPTION = {"hotkey": "I", "label": "Attack Island", "callback": "attackisland"}
+
+
+def island_attack_enabled(path=None) -> bool:
+    """combat.island_attack_enabled from empyre.json. Missing file or key means off: island attacks stay hidden until
+    forts and cannonballs are decided (handbook/todo/forts-and-cannonballs.md)."""
+    import json
+    from pathlib import Path
+
+    try:
+        cfg = json.loads(Path(path or "empyre.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return cfg.get("combat", {}).get("island_attack_enabled") is True
+
+
+def combat_menu_options(run, quit_action=None, help_action=None, island_attack=False):
     """The combat menu as menu_next options. ``run(callback, label)`` runs an attack.
 
-    X is the exit, with Q and 6 as its aliases (Cease Fighting). ? is help, not an option.
+    X is the exit, with Q and 6 as its aliases (Cease Fighting). ? is help, not an option. The island attack key (I)
+    is offered only when ``island_attack`` is true, which the caller takes from island_attack_enabled().
     """
+    entries = list(MENU)
+    if island_attack:
+        entries.append(ISLAND_OPTION)
     options = []
-    for m in MENU:
+    for m in entries:
         options.append(
             MenuOption(
                 letter=m["hotkey"],
@@ -131,7 +151,12 @@ def main(args, **kwargs):
 
         read_menu(
             prompt,
-            combat_menu_options(run, quit_action=cease, help_action=showhelp),
+            combat_menu_options(
+                run,
+                quit_action=cease,
+                help_action=showhelp,
+                island_attack=island_attack_enabled(),
+            ),
             state=player,
             mode="key",
             default="X",
