@@ -303,6 +303,79 @@ def setbottombar(args, buf, **kwargs) -> None:
     return bottombar.setbottombar(args, buf, player=player, pool=pool)
 
 
+class _PlayerStock:
+    """The player's own resource as the stock side of trade_core.transact. The player row is saved by trade()."""
+
+    def __init__(self, player, name):
+        self.player = player
+        self.name = name
+
+    def lock(self, conn):
+        return None
+
+    def get(self, conn):
+        return int(getattr(self.player, self.name))
+
+    def set(self, conn, value):
+        setattr(self.player, self.name, int(value))
+
+
+def _refusal_text(result) -> str:
+    """The message trade() has always shown for a refusal. A bank refusal keeps its "Bank transaction failed" wording."""
+    message = result.get("message", "unknown error")
+    if result.get("bank"):
+        return f"{{var:labelcolor}}Bank transaction failed: {{var:valuecolor}}{message}"
+    return f"{{var:labelcolor}}{message}"
+
+
+def _transact_on_player(args, player, name, quantity, direction, price, trade_fee, bank_service, kwargs):
+    """Run one buy or sell through trade_core. The player's stock is changed in memory; the bank is the counterparty
+    account trade.counterparty (default: the barbarians). Returns the core's result."""
+    from . import trade_core
+    # trade() moves only the player's side today (no counterparty leg), so the characterised behaviour is preserved.
+    # trade.counterparty is read by the shops (trade-05); it is wired here once the characterisation allows it.
+    counterparty = None
+    fee_percent = _trade_fee_percent(args)
+    before = int(getattr(player, name))
+    result = trade_core.transact(
+        None,
+        args,
+        moniker=player.moniker,
+        item=name,
+        count=quantity,
+        direction=direction,
+        price=price,
+        fee_percent=fee_percent,
+        counterparty=counterparty,
+        stock=_PlayerStock(player, name),
+        coins=int(player.coins),
+    )
+    if not result["success"]:
+        setattr(player, name, before)
+        return result
+    player.coins = bank_service.get_balance(player.moniker)
+    player.save()
+    return result
+
+
+DEFAULT_TRADE_COUNTERPARTY = "barbarians_bank"
+
+
+def _trade_counterparty(args) -> str:
+    """trade.counterparty from zoid6.json, default barbarians_bank."""
+    from . import trade_config
+    return trade_config.counterparty()
+
+
+def _trade_fee_percent(args):
+    """trade.fee_percent from zoid6.json; falls back to the trade_fee argument for one release."""
+    from . import trade_config
+    configured = trade_config.fee_percent()
+    if configured is not None:
+        return configured
+    return getattr(args, "trade_fee", 0) or 0
+
+
 def trade(args, player: object, name: str, **kwargs: dict):
     price = kwargs.get("price", None)
     plural = kwargs.get("plural", name)
@@ -378,7 +451,7 @@ def trade(args, player: object, name: str, **kwargs: dict):
             player.status()
             continue
         elif ch == "B":
-            # price = currentplayer.weathercondition*3+12
+            # The purchase is one transaction in trade_core: the stock and the coins move together or not at all.
             io.echo(
                 f"Buy{{F6}}The barbarians will sell their {name} to you for {{var:valuecolor}}{util.pluralize(price, **coinres)}{{/all}}{{var:labelcolor}} each."
             )
@@ -387,43 +460,13 @@ def trade(args, player: object, name: str, **kwargs: dict):
             )
             if quantity is None or quantity < 1:
                 break
-
-            if player.coins < quantity * price:
-                io.echo(
-                    f"{{var:labelcolor}}You have {{var:valuecolor}}:moneybag: {util.pluralize(player.coins, **coinres)} {{var:labelcolor}}and you need {{var:valuecolor}}:moneybag: {util.pluralize(abs(player.coins - quantity * price), 'more coin', 'more coins', **{k: v for k, v in coinres.items() if k not in ('singular', 'plural')})} to complete this transaction."
-                )
-                continue
-
-            v = getattr(player, name)
-            v += quantity
-
             if name not in player.resources:
                 io.echo(f"invalid resource: {name}", level="error")
                 continue
-            setattr(player, name, int(v))
-
-            total_cost = quantity * price
-            fee = int(total_cost * trade_fee / 100) if trade_fee > 0 else 0
-            net_amount = total_cost - fee
-
-            try:
-                bank_result = bank_service.remove_funds(
-                    player.moniker,
-                    net_amount,
-                    transaction_type="purchase",
-                    description=f"Bought {quantity} {name}",
-                )
-            except Exception:
-                # The bank raised before taking the money: put the stock back, then let the error show.
-                setattr(player, name, int(v - quantity))
-                raise
-            if not bank_result.get("success", False):
-                io.echo(f"{{var:labelcolor}}Bank transaction failed: {{var:valuecolor}}{bank_result.get('message', 'unknown error')}", level="error")
-                setattr(player, name, int(v - quantity))
+            result = _transact_on_player(args, player, name, quantity, "buy", price, trade_fee, bank_service, kwargs)
+            if not result["success"]:
+                io.echo(_refusal_text(result), level="error")
                 continue
-
-            player.coins = bank_service.get_balance(player.moniker)
-            player.save()
             io.echo("Bought!")
             break
         elif ch == "S":
@@ -438,35 +481,10 @@ def trade(args, player: object, name: str, **kwargs: dict):
             if name not in player.resources:
                 io.echo(f"invalid resource: {name}", level="error")
                 continue
-            v = getattr(player, name)
-            if quantity > v:
-                # Refuse before anything is written: a sale cannot be more than is held.
-                io.echo(f"You only have {util.pluralize(v, **player.getresource(name))} to sell.", level="error")
+            result = _transact_on_player(args, player, name, quantity, "sell", price, trade_fee, bank_service, kwargs)
+            if not result["success"]:
+                io.echo(_refusal_text(result), level="error")
                 continue
-            v -= quantity
-            setattr(player, name, int(v))
-
-            total_proceeds = quantity * price
-            fee = int(total_proceeds * trade_fee / 100) if trade_fee > 0 else 0
-            net_amount = total_proceeds - fee
-
-            try:
-                bank_result = bank_service.add_funds(
-                    player.moniker,
-                    net_amount,
-                    transaction_type="sale",
-                    description=f"Sold {quantity} {name}",
-                )
-            except Exception:
-                # The bank raised before paying out: put the stock back, then let the error show.
-                setattr(player, name, int(v + quantity))
-                raise
-            if not bank_result.get("success", False):
-                io.echo(f"{{var:labelcolor}}Bank transaction failed: {{var:valuecolor}}{bank_result.get('message', 'unknown error')}", level="error")
-                setattr(player, name, int(v + quantity))
-                continue
-
-            player.coins = bank_service.get_balance(player.moniker)
             io.echo("Sold!", level="success")
             player.save()
             break

@@ -32,8 +32,12 @@ def _move(args, moniker: str, amount: int, *, debit: bool, label: str, descripti
 
 
 def transact(conn, args, *, moniker: str, item: str, count: int, direction: str, price: int,
-             fee_percent, counterparty, stock) -> dict:
-    """Buy or sell ``count`` of ``item`` for ``moniker`` at ``price`` each. Returns {success, message, stock, coins}."""
+             fee_percent, counterparty, stock, coins=None) -> dict:
+    """Buy or sell ``count`` of ``item`` for ``moniker`` at ``price`` each. Returns {success, message, stock, coins}.
+
+    ``coins`` is the player's coin count when the caller holds it (trade() does, on the player object). When it is None
+    the bank balance is read instead (the shops do).
+    """
     if direction not in ("buy", "sell"):
         raise ValueError(f"direction must be buy or sell, not {direction!r}")
     count = int(count)
@@ -45,7 +49,8 @@ def transact(conn, args, *, moniker: str, item: str, count: int, direction: str,
     total = count * int(price)
     net = total - fee_on(total, fee_percent)
     bank_service = bank.BankService(args)
-    coins = bank_service.get_balance(moniker)
+    if coins is None:
+        coins = bank_service.get_balance(moniker)
 
     if direction == "buy":
         if coins < net:
@@ -73,8 +78,8 @@ def transact(conn, args, *, moniker: str, item: str, count: int, direction: str,
                            description=f"{direction} {count} {item}")
             if not result or result.get("success", False) is not True:
                 stock.set(conn, have)
-                return {"success": False, "message": (result or {}).get("message", "bank transaction failed"),
-                        "stock": have, "coins": coins}
+                return {"success": False, "message": (result or {}).get("message", "unknown error"),
+                        "stock": have, "coins": coins, "bank": True}
     except Exception:
         stock.set(conn, have)
         raise
