@@ -49,9 +49,21 @@ def fund_app(args: argparse.Namespace, app: str = APP, *, allocation: dict | Non
 IRON_WORKS_ACCOUNT = "ironworks_bank"
 
 
-def create_iron_works(args) -> dict:
-    """Create the Iron Works' own bank account at zero. The shop earns its coins from sales, so the install does not
-    fund it from the pool. A rerun finds the account and changes nothing."""
+def create_iron_works(args, conn=None, config=None) -> dict:
+    """Create the Iron Works' bank account at zero, and its stock rows at the configured starting counts
+    (town.ironworks.start_*). The shop earns its coins from sales, so the account is not funded from the pool. A rerun
+    finds the account and the stock rows and changes nothing."""
+    from empyre.town import ironworks
+
     svc = bank.BankService(args)
     svc.account.get_or_create(IRON_WORKS_ACCOUNT, 0)
+    start = ironworks.starting_stock(config)
+    if conn is not None:
+        with conn.cursor() as cur:
+            for item, count in start.items():
+                cur.execute(
+                    "insert into empyre.__ironworks (item, count, dateupdated) values (%s, %s, now()) "
+                    "on conflict (item) do nothing",
+                    (item, count),
+                )
     return {"success": True, "message": f"{IRON_WORKS_ACCOUNT} ready"}

@@ -50,7 +50,7 @@ def run_install(args) -> int:
             io.echo("{level.error}empyre --install failed: empyre_bank not funded", level="error")
             return 1
         # The Iron Works' own account (zero; its takings come from sales). Created once; a rerun changes nothing.
-        if bank_install.create_iron_works(args).get("success") is not True:
+        if bank_install.create_iron_works(args, conn=conn).get("success") is not True:
             io.echo("{level.error}empyre --install failed: ironworks_bank not created", level="error")
             return 1
     io.echo("{level.ok}empyre --install complete", level="ok")

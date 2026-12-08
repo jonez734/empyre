@@ -50,3 +50,21 @@ def test_the_iron_works_account_is_created_at_install_with_no_pool_funding():
     svc.account.get_or_create.assert_called_once_with("ironworks_bank", 0)
     svc.install_app_account.assert_not_called()
     svc.issue.assert_not_called()
+
+
+def test_the_install_creates_the_iron_works_stock_from_config(tmp_path, monkeypatch):
+    """The stock rows are created at install with the configured starting counts; a rerun changes nothing."""
+    import json as _json
+    from unittest.mock import MagicMock as _MM, patch as _patch
+
+    ironworks = importlib.import_module("empyre.town.ironworks")
+    cfgfile = tmp_path / "empyre.json"
+    cfgfile.write_text(_json.dumps({"town": {"ironworks": {"start_cannons": 12, "start_cannonballs": 300}}}), encoding="utf-8")
+    conn = _MM()
+    cur = _MM()
+    conn.cursor.return_value.__enter__.return_value = cur
+    cur.fetchone.return_value = None
+    with _patch.object(bank_install.bank, "BankService", return_value=_MM()):
+        bank_install.create_iron_works(_MM(), conn=conn, config=str(cfgfile))
+    inserted = {c.args[1][0]: c.args[1][1] for c in cur.execute.call_args_list if "insert into empyre.__ironworks" in c.args[0]}
+    assert inserted == {"cannons": 12, "cannonballs": 300}
