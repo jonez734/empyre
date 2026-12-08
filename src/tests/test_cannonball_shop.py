@@ -7,7 +7,7 @@ stock, and an install moves balls from the player to a fort. Cannons may come wi
 import importlib
 import json
 
-shop = importlib.import_module("empyre.town.cannonballs")
+shop = importlib.import_module("empyre.town.ironworks")
 fortlib = importlib.import_module("empyre.fort.lib")
 
 

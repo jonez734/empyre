@@ -1,4 +1,4 @@
-"""Cannonballs: bought from the town and installed into a fort (handbook/todo/cannonball-supply.md).
+"""The Iron Works: the town shop that sells cannons and cannonballs (handbook/todo/cannonball-supply.md).
 
 Pure rules. The price is town.cannonball_price in empyre.json (default 2 coins a ball). A purchase needs the coins and
 adds to the player's own stock. An install moves balls from the player into one of the island's forts, up to the fort's
@@ -10,6 +10,7 @@ from pathlib import Path
 
 CONFIG_FILE = "empyre.json"
 DEFAULT_PRICE = 2
+DEFAULT_CANNON_PRICE = 50
 
 
 def ball_price(path=None) -> int:
@@ -20,6 +21,23 @@ def ball_price(path=None) -> int:
     except (OSError, ValueError, TypeError, AttributeError):
         return DEFAULT_PRICE
     return value if value >= 1 else DEFAULT_PRICE
+
+
+def cannon_price(path=None) -> int:
+    """town.cannon_price, default 50 coins. A value below one falls back to the default."""
+    try:
+        cfg = json.loads(Path(path or CONFIG_FILE).read_text(encoding="utf-8"))
+        value = int(cfg.get("town", {}).get("cannon_price", DEFAULT_CANNON_PRICE))
+    except (OSError, ValueError, TypeError, AttributeError):
+        return DEFAULT_CANNON_PRICE
+    return value if value >= 1 else DEFAULT_CANNON_PRICE
+
+
+def buy_cannons(count: int, have: int) -> int:
+    """The player's cannon count after buying ``count``. A purchase must be at least one cannon."""
+    if int(count) < 1:
+        raise ValueError("buy at least one cannon")
+    return int(have) + int(count)
 
 
 def cost(count: int, price: int) -> int:
