@@ -34,9 +34,28 @@ def next_moniker(islandmoniker: str, existing: list) -> str:
     return f"{prefix}{highest + 1}"
 
 
-def new_fort_resources(starting: int = CANNONS_PER_FORT) -> dict:
-    """The resources a newly built fort starts with: its cannons, ``starting`` of them."""
-    return {"cannons": {"value": max(int(starting), 0)}}
+def new_fort_resources(starting: int = CANNONS_PER_FORT, balls_per_cannon: int = 0) -> dict:
+    """The resources a newly built fort starts with: its cannons, and cannonballs at ``balls_per_cannon`` each (0 by
+    default, so a fort starts with no balls unless configured)."""
+    starting = max(int(starting), 0)
+    res = {"cannons": {"value": starting}}
+    balls = starting * max(int(balls_per_cannon), 0)
+    if balls:
+        res["cannonballs"] = {"value": balls}
+    return res
+
+
+def balls_per_cannon(path=None) -> int:
+    """fort.cannonballs_per_cannon from empyre.json, default 0 (cannons come without balls)."""
+    from pathlib import Path
+    import json
+
+    try:
+        cfg = json.loads(Path(path or CONFIG_FILE).read_text(encoding="utf-8"))
+        value = int(cfg.get("fort", {}).get("cannonballs_per_cannon", 0))
+    except (OSError, ValueError, TypeError, AttributeError):
+        return 0
+    return max(value, 0)
 
 
 def _island_timber(island: dict) -> int:
