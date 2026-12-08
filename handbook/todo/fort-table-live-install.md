@@ -12,13 +12,17 @@ design.
       classes are skipped, so `--install` does not rewrite the `empyre.player` view.
 - [x] A dry run on a scratch copy of the schema stopped at the superuser gate, as designed. The scratch database was
       dropped.
+- [x] `--install` as `jam` failed at `empyre.__fort`: its foreign key needs `empyre.__island(moniker)`, but `zoid6`'s
+      island key was still `name`. Fixed by `sql/migrate_island_moniker.sql` (renames the key, adds `location` and
+      `acres`, rebuilds `empyre.island`). Applied to `zoid6test` and `zoid6`; re-run is clean; colony foreign key follows.
+- [x] `fort.sql` applies on a copy of the `zoid6` schema (verified).
 
 ## Run on zoid6, as `jam` or `postgres`
 
     scripts/empyre-run.sh --install --databasename zoid6 --bed-disable
     scripts/empyre-run.sh --startup --databasename zoid6 --bed-disable
 
-- [ ] Run `--install`. It creates `__fort` and `fort`, moves every empyre relation to `zoid6`, grants roles, creates
+- [ ] Run `--install` again (the island key is fixed; the fort table can now be created). It creates `__fort` and `fort`, moves every empyre relation to `zoid6`, grants roles, creates
       the `empyre:message` identity, and funds `empyre_bank`.
 - [ ] Run `--startup`. It must report nothing missing.
 
