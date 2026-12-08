@@ -1,7 +1,7 @@
 # @since 20250226
 import argparse
 import copy
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any, Optional
 
 import dateutil.tz
@@ -203,6 +203,9 @@ ATTRIBUTES: dict = {
     "rank": {"default": 0},
     "previousrank": {"default": 0},
     "turncount": {"default": 0},
+    # Attacks per day (combat/main.py gate): the calendar day and the attacks made on it.
+    "attacksday": {"default": None, "type": date},
+    "attackstoday": {"default": 0},
     "soldierpromotioncount": {"default": 0},
     "daterankchanged": {"default": None, "type": datetime},
     # Points: the archive's rating (mdl.emp.delx3.txt:50317-50319). Recomputed by adjust().
