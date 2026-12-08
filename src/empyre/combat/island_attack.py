@@ -59,20 +59,21 @@ def attack_plan(
     if not combat_island.attackable({"forts": s["forts"], "cannons": s["cannons"]}):
         raise ValueError("this island has no fort, or too few cannons, to attack")
 
-    outcome = combat_island.fight(
+    # Cannonballs are spent from the forts as the fight runs (handbook/todo/cannon-spending.md).
+    outcome = combat_island.fight_with_forts(
         attacker_soldiers=attacker_soldiers,
         ships=ships,
         nobles=nobles,
-        forts=s["forts"],
-        cannons=s["cannons"],
+        forts=forts,
         island_soldiers=island_soldiers,
     )
 
-    destroyed = s["forts"] - outcome.forts_left
+    destroyed = s["forts"] - len(outcome.forts_left_list)
     soldiers_lost = attacker_soldiers - outcome.attacker_soldiers_left
 
     if outcome.winner == "attacker":
-        loot = loot_from(island_stock or {}, forts_destroyed=destroyed, forts=s["forts"])
+        # Forts hold the island's possessions: a win takes the destroyed forts' own stock (archive 50337-50352, docs).
+        loot = loot_from_forts(forts, destroyed=destroyed)
         return {
             "winner": "attacker",
             "forts_destroyed": destroyed,
@@ -82,6 +83,8 @@ def attack_plan(
             "attacker_stock_lost": {},
             "soldiers_lost": soldiers_lost,
             "rounds": outcome.rounds,
+            "cannonballs_spent": outcome.cannonballs_spent,
+            "forts_after": outcome.forts_left_list,
         }
 
     # A loss: nothing comes off the island; the attacker's flotilla is hit and a share of their stock is lost.
@@ -94,4 +97,22 @@ def attack_plan(
         "attacker_stock_lost": stock_share(attacker_stock or {}),
         "soldiers_lost": soldiers_lost,
         "rounds": outcome.rounds,
+        "cannonballs_spent": outcome.cannonballs_spent,
+        "forts_after": outcome.forts_left_list,
     }
+
+
+def loot_from_forts(forts_taken: list, destroyed: int) -> dict:
+    """What a win takes from the destroyed forts: each fort's own stock (its resources), not a share of the island.
+
+    ``forts_taken`` is the forts destroyed, in the order they fell. ``destroyed`` is how many of them fell; the first
+    ``destroyed`` entries are taken.
+    """
+    from empyre.fort.lib import STOCK_KEYS, fort_resource
+
+    loot = {k: 0 for k in LOOT_KEYS}
+    for fort in forts_taken[:destroyed]:
+        for name in STOCK_KEYS:
+            if name in loot:
+                loot[name] += fort_resource(fort, name)
+    return loot

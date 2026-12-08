@@ -86,3 +86,50 @@ def fight(attacker_soldiers: int, ships: int, nobles: int, forts: int, cannons: 
             soldiers = max(soldiers - q, 0)
     winner = "attacker" if forts == 0 else "defender"
     return Fight(winner=winner, forts_left=forts, attacker_soldiers_left=soldiers, rounds=rounds)
+
+
+@dataclass
+class FortFight:
+    winner: str
+    forts_left_list: list  # the forts still standing, with their cannonballs after the fight
+    attacker_soldiers_left: int
+    rounds: int
+    cannonballs_spent: int
+
+
+def fight_with_forts(attacker_soldiers: int, ships: int, nobles: int, forts: list, island_soldiers: int = 0) -> FortFight:
+    """The island fight with cannonballs spent (user decision, handbook/todo/cannon-spending.md).
+
+    Same rounds as ``fight``. Each round the attacker loses, the island's forts fire q cannonballs, most-stocked fort
+    first (cannonballs.fire). A round won by the attacker destroys q forts and spends none. Cannons are counted as the
+    defence strength, and are not destroyed (deferred).
+    """
+    from empyre.combat import cannonballs
+
+    cannons = sum(int(((f.get("resources") or {}).get("cannons") or {}).get("value") or 0) for f in forts)
+    count = len(forts)
+    if not attackable({"forts": count, "cannons": cannons}):
+        raise ValueError("this island has no fort, or too few cannons, to attack")
+    q = ratio(attacker_soldiers, count * 10 + island_soldiers)
+    soldiers = attacker_soldiers
+    rounds = 0
+    spent = 0
+    current = list(forts)
+    while current and soldiers > 0:
+        rounds += 1
+        if round_result(ships=ships, nobles=nobles, forts=len(current), cannons=cannons) == "attacker":
+            # A won round destroys the first q forts in the order given (the same order the loot takes them in).
+            current = current[q:] if q < len(current) else []
+        else:
+            before = cannonballs.defence_cannonballs(current)
+            current = cannonballs.fire(current, q)
+            spent += before - cannonballs.defence_cannonballs(current)
+            soldiers = max(soldiers - q, 0)
+    winner = "attacker" if not current else "defender"
+    return FortFight(
+        winner=winner,
+        forts_left_list=current,
+        attacker_soldiers_left=soldiers,
+        rounds=rounds,
+        cannonballs_spent=spent,
+    )
