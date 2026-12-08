@@ -27,3 +27,15 @@ Decisions (from the user):
 ## Notes
 
 - `town/ironworks_screen.py` has an uncommitted edit to the help text that is not part of this plan. Leave it alone.
+
+## Item-agnostic code (in progress)
+
+- `empyre.lib.trade` is the barbarian trading post's interactive loop. It mutates the player in memory and debits
+  the bank, but it does not write shop stock or credit a shop account, and it is not transactional. The shop does
+  not reuse it as its engine. The shop borrows its pattern: the price as a value, `player.getresource` for the
+  resource, and a debit with a refund if it fails.
+- [ ] Remove the per-item purchase and sale functions (`buy_balls`, `buy_cannons`, `sell_to_ironworks`) and the old
+      key-mode callers (`ironworks.py` buy path, `ironworks_menu.py`). The string menu and `buy_item` /
+      `sell_item` / `restock_item` replace them.
+- [ ] Item-specific rules (fort install, the fire rule) stay only where they apply, keyed by `modulepath`, not
+      scattered through the sale code.
