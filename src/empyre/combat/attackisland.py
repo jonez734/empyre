@@ -7,6 +7,13 @@ no fort or cannon) are shown as messages; a busy lock says so and keeps the turn
 from bbsengine6 import io
 
 from . import island_commit
+from .. import player as libplayer
+
+
+def has_turn_left(player) -> bool:
+    """A player may attack an island while turns remain today (player.TURNSPERDAY). play.py spends the turn once per
+    play; an attack does not spend another, so at the cap the attack is refused."""
+    return player.turncount < libplayer.TURNSPERDAY
 
 
 def init(args, **kwargs):
@@ -25,6 +32,10 @@ def main(args, **kwargs):
     player = kwargs.get("player")
     if player is None:
         io.echo("You do not exist! Go Away!", level="error")
+        return False
+
+    if not has_turn_left(player):
+        io.echo("You have no turns left today. The island will have to wait.", level="warn")
         return False
 
     islandmoniker = io.inputstring("{promptcolor}Attack which island? {inputcolor}", "", **kwargs)
