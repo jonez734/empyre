@@ -1,11 +1,15 @@
 # Showing history to the player
 
-Status: planned. Depends on: history-table (done), island-census (done).
+Status: built in `3ef8d68`. Live check pending. Depends on: history-table (done), island-census (done).
 
 Players need a way to see the history the end of turn report records: per island, per turn,
 with the totals. A sysop can look at any player's history by moniker.
 
 ## Entry point
+
+- [x] Subcommand `history` (`3ef8d68`), not a default module.
+
+## Entry point detail
 
 A new menu option in the end of turn area, or a subcommand next to `endofturnreport`
 (`lib.py` SUBCOMMANDS). Name: `history`. It is not part of the default play run; it is
@@ -35,11 +39,11 @@ reached on demand, so a play still ends with the end of turn report.
 - Read only. Use `empyre.history_turn` for the pivot and `empyre.history` for detail.
 - Reads go through the player's own role or the sysop role; no writes.
 
-## Tests (write first)
+## Tests
 
-- A non-sysop sees only their own islands and is never prompted for a moniker.
-- A sysop is prompted, and the moniker they enter is the one read.
-- An unknown moniker prints "no such player" and reads nothing.
-- Totals equal the sum of the island rows for each turn.
-- A player with no islands sees an empty history, not an error.
-- Pagination: a history longer than one page shows the first page and a more prompt.
+- [x] A non-sysop sees only their own islands and is never prompted for a moniker.
+- [x] A sysop is prompted, and the moniker they enter is the one read.
+- [x] An unknown moniker prints "no such player" and reads nothing.
+- [x] Totals equal the sum of the island rows for each turn.
+- [x] A player with no islands sees an empty history, not an error.
+- [x] Pagination: a history longer than one page shows the first page and a more prompt.

@@ -1,6 +1,6 @@
 # Rename: yearlyreport -> endofturnreport
 
-Status: code done, tests green (29 passing). Docs done here. Commit pending.
+Status: done. Committed in `eeab5c5`.
 
 The report shown at the end of each play is now called the end of turn report. The
 archive calls it a census/status report. "Yearly report" was misleading: nothing in
@@ -29,4 +29,4 @@ one play.
 
 ## Remaining
 
-- Commit the rename as one change (module, lists, tests, spec, README, this note).
+- [x] Commit the rename as one change (module, lists, tests, spec, README, this note).

@@ -4,12 +4,12 @@ Status: decided, no code. Applies to: history-table, census-applied-to-serfs.
 
 ## Decisions
 
-- **Report every play.** The history key is the play timestamp (`datelastplayed`),
+- [x] **Report every play.** The history key is the play timestamp (`datelastplayed`),
   so the report has no cap. Turns granted by a sysop (`sysopoptions.py:47`) or by the
   Zircon quest (`quests/zircon/main.py:80`) are reported like any other play.
-- **`TURNSPERDAY` limits play, not the report.** `player.py:17` (99) and the stop in
+- [x] **`TURNSPERDAY` limits play, not the report.** `player.py:17` (99) and the stop in
   `play.py:60` are unchanged.
-- **Keying on `turncount` is rejected.** `turncount` is a lifetime count that a sysop
+- [x] **Keying on `turncount` is rejected.** `turncount` is a lifetime count that a sysop
   can lower, and the Zircon quest subtracts from it. A decrease would reuse turn
   numbers and silently overwrite history rows.
 

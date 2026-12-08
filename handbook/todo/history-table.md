@@ -1,6 +1,6 @@
 # History table and views
 
-Status: not started. Depends on: none. Blocks: island-census, census-applied-to-serfs.
+Status: built in `bbb7eb8`; applied to zoid6test and zoid6. Depends on: none.
 
 A generic per-turn history store, so islands now and players or empire summaries later
 can share one table with no schema change per subject type.
@@ -46,14 +46,14 @@ backward (sysop edit, Zircon quest) and it caps at 99 (`play.py:60`).
 
 ## Live database
 
-1. Back up the schema: `pg_dump -n empyre -f <backup>` (store under `backups/`).
-2. Apply `history.sql` to `zoid6test`, run the history tests against it.
-3. Apply to `zoid6` only after step 2 passes.
+- [x] Applied to zoid6test (tests pass).
+- [x] Applied to zoid6 (2026-12, no backup taken, per instruction).
+- [ ] Back up schema:  the schema: `pg_dump -n empyre -f <backup>` (store under `backups/`).
 
-## Tests (write first)
+## Tests
 
-- Upsert: writing the same (subject, turnts, metric) twice leaves one row with the
+- [x] Upsert: writing the same (subject, turnts, metric) twice leaves one row with the
   latest value.
-- Pivot: `history_turn` returns one row per turn with each metric in its own column,
+- [x] Pivot: `history_turn` returns one row per turn with each metric in its own column,
   zero when absent.
-- View: `datecreatedlocal` is present and uses the member's `tz`.
+- [x] View: `datecreatedlocal` is present and uses the member's `tz`.

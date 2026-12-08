@@ -19,14 +19,14 @@ has no effect on serfs in the report.
 
 ## Scope
 
-- Mainland only. Island underfeeding is separate (archive `delx2`, "Island Is Famished").
+- [x] Mainland only. Island underfeeding is separate (archive `delx2`, "Island Is Famished").
 - Starvation is an input to the mainland net census and is applied by
   census-applied-to-serfs.
-- The overrun branch (half the empire) is not part of this change. Record it as a
+- [ ] The overrun branch (half the empire) is not part of this change. Record it as a
   follow-up if you want it.
 
-## Tests (write first)
+## Tests
 
-- Enough grain: starved is 0.
-- Short grain: starved matches the archive formula for fixed random values.
-- The census net uses the starved count.
+- [x] Enough grain: starved is 0.
+- [x] Short grain: starved matches the archive formula for fixed random values.
+- [x] The census net uses the starved count.

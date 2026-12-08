@@ -1,6 +1,8 @@
 # Per-island census in the end of turn report
 
-Status: not started. Depends on: history-table, endofturnreport-rename.
+Status: built, except captured hook. Depends on: history-table, endofturnreport-rename.
+- [ ] Captured hook (needs island attack live).
+- [x] Colony hook (explore outcome 3, `88021a6`).
 Blocks: census-applied-to-serfs.
 
 The end of turn report currently computes the census only for the mainland
@@ -48,10 +50,10 @@ between plays. Each play's values are written to `empyre.__history`
 - Colony: the isle3 outcome in the sailing encounter records 250 serfs on the
   island that receives them. Needs a hook where isle3 is applied.
 
-## Tests (write first)
+## Tests
 
-- A player with two islands gets two island sections and a total row.
-- A player with no islands gets no island section and no total.
-- Island births and deaths use the island formulas, not the mainland ones.
-- Captured and colony appear on their own lines.
-- Totals equal the sum of the per-island rows.
+- [x] A player with two islands gets two island sections and a total row.
+- [x] A player with no islands gets no island section and no total.
+- [x] Island births and deaths use the island formulas, not the mainland ones.
+- [x] Captured and colony appear on their own lines.
+- [x] Totals equal the sum of the per-island rows.

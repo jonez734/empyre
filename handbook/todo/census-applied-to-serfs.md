@@ -1,6 +1,6 @@
 # Apply the census to serf counts, one transaction per play
 
-Status: not started. Depends on: history-table, island-census.
+Status: built. Depends on: history-table, island-census. Mainland and island serfs and history commit in one transaction (`before_commit`). Bank entries remain on their own path.
 Decision recorded: (a) apply the census.
 
 The archive applies the census to population: `x(19)=x(19)+z(6)` (`mdl.emp.delx1.txt:51140`).
@@ -42,10 +42,10 @@ Islands do not starve in the census (see island-census.md).
 
 ## Tests (write first)
 
-- Applying the census changes serfs by exactly the net census.
-- A second report for the same play does not change serfs again (upsert plus a play
+- [x] Applying the census changes serfs by exactly the net census.
+- [x] A second report for the same play does not change serfs again (upsert plus a play
   guard); only the first write per turnts applies serf changes.
-- A failure in the history write rolls back the serf change.
-- Starvation: with grain below the need, serfs starve by the archive formula; with
+- [x] A failure in the history write rolls back the serf change.
+- [x] Starvation: with grain below the need, serfs starve by the archive formula; with
   enough grain, zero.
-- Islands: serf changes match island births and deaths only.
+- [x] Islands: serf changes match island births and deaths only.
