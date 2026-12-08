@@ -27,3 +27,11 @@ Status: built. Key I in the town opens the Iron Works menu.
 
 - [ ] Live check in a connected session (help text, prompts, and the sysop restock path).
 - [ ] Restock trigger for player sales (see `ironworks-restock.md`).
+
+## Live state on zoid6 (after `empyre --install`)
+
+- [x] `empyre --install` passes; `--startup` reports ok.
+- [x] `empyre.__ironworks` exists with rows `cannons` 0 and `cannonballs` 0.
+- [x] `ironworks_bank` exists at 0.
+- [ ] Starting stock is 0: `town.ironworks.start_cannons` and `start_cannonballs` are not set in `empyre.json`. Set them,
+      or restock from the Iron Works menu as a sysop.
