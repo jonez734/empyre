@@ -21,6 +21,15 @@ def choice_letters(sysop: bool, owner: bool) -> str:
     return letters + "X"
 
 
+def confirm_sale(item: str, count: int, unit: int, total: int, direction: str) -> bool:
+    """Show what the transaction will charge, then ask yes or no. Only an explicit yes returns True; a no, or a cancelled
+    prompt, returns False and the caller changes nothing."""
+    verb = "buy" if direction == "buy" else "sell"
+    io.echo(f"{verb.capitalize()} {count} {item} at {unit} each: total {total}.")
+    answer = io.inputboolean(f"{verb.capitalize()} {count} {item} for {total}? (yes/no) ", "N")
+    return answer is True
+
+
 def ask_count(prompt: str, **kwargs):
     count = io.inputinteger(prompt, 0, **kwargs)
     return None if count is None or count < 1 else count
