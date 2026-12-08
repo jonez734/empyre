@@ -37,3 +37,10 @@ design.
       `PYTHONPATH`. `make venv` cannot finish in this sandbox (a `tar` step cannot read `captures/`), so the venv is
       populated directly.
 - [x] `.venv/` is git-ignored.
+
+## Ownership fix (applied)
+
+- [x] Transferred the eight `opencode`-owned empyre objects to `zoid6` in one transaction (`__history`, its sequence,
+      `__mercs`, `history`, `history_turn`, `island`, `mercs`, `player`). Non-superuser `opencode` is a member of the
+      `zoid6` role, which allows `ALTER ... OWNER TO zoid6`. Grants were unchanged and the views return rows.
+- [x] `--startup` now reports only `empyre.__fort` and `empyre.fort` missing; the installer creates them.
