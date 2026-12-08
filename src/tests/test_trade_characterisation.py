@@ -13,6 +13,14 @@ from empyre.lib import trade
 
 
 @pytest.fixture
+def no_config_fee(monkeypatch):
+    """Without trade.fee_percent in config, the trade_fee argument is the fee (the one-release fallback). These tests
+    characterise that fallback, so they run with the config key absent."""
+    from empyre import trade_config
+    monkeypatch.setattr(trade_config, "fee_percent", lambda *a, **k: None)
+
+
+@pytest.fixture
 def args():
     return argparse.Namespace(debug=False, trade_fee=0, databasename="zoid6test")
 
@@ -94,7 +102,7 @@ def test_a_zero_quantity_buy_does_nothing(args):
 
 # ---- fee ----
 
-def test_a_buy_fee_is_taken_from_the_debit_rounded_down(args):
+def test_a_buy_fee_is_taken_from_the_debit_rounded_down(args, no_config_fee):
     args.trade_fee = 10
     player = _player(stock=5)
     bank = RecordingBank()
@@ -103,7 +111,7 @@ def test_a_buy_fee_is_taken_from_the_debit_rounded_down(args):
     assert bank.calls == [("remove", "tester", 5403, "purchase")]
 
 
-def test_a_sell_fee_is_taken_from_the_credit_rounded_down(args):
+def test_a_sell_fee_is_taken_from_the_credit_rounded_down(args, no_config_fee):
     args.trade_fee = 10
     player = _player(stock=5)
     bank = RecordingBank()

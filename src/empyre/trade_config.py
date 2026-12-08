@@ -10,10 +10,15 @@ from pathlib import Path
 DEFAULT_COUNTERPARTY = "barbarians_bank"
 
 
+def _zoid6_path() -> str:
+    """The bundled zoid6.json, found by package path (the same place the bank allocation is read from)."""
+    from zoid6.api.handler import get_bundled_config_path
+    return get_bundled_config_path()
+
+
 def _block(source=None) -> dict:
     try:
-        from zoid6.api.handler import get_bundled_config_path
-        path = Path(source or get_bundled_config_path())
+        path = Path(source or _zoid6_path())
         cfg = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError, TypeError, ImportError):
         return {}

@@ -49,6 +49,10 @@ def run_install(args) -> int:
         if bank_install.fund_app(args, "empyre").get("success") is not True:
             io.echo("{level.error}empyre --install failed: empyre_bank not funded", level="error")
             return 1
+        # The trading counterparty accounts (barbarians for trade(), the Iron Works shop). Created at zero, once.
+        if bank_install.create_counterparty_accounts(args).get("success") is not True:
+            io.echo("{level.error}empyre --install failed: counterparty accounts not created", level="error")
+            return 1
         # The Iron Works' own account (zero; its takings come from sales). Created once; a rerun changes nothing.
         if bank_install.create_iron_works(args, conn=conn).get("success") is not True:
             io.echo("{level.error}empyre --install failed: ironworks_bank not created", level="error")

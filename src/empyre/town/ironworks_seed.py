@@ -76,3 +76,20 @@ def write_items(conn, items: dict) -> None:
                 "values (%s, %s, %s, now()) on conflict do nothing",
                 ("ironworks", name, spec["stock"]),
             )
+
+
+def counterparty(source=None) -> str:
+    """The bank account the Iron Works trades against: ironworks.counterparty in zoid6.json, default ironworks_bank."""
+    value = _block(source).get("counterparty")
+    return value if isinstance(value, str) and value else "ironworks_bank"
+
+
+def fee_percent(source=None) -> float:
+    """The Iron Works' trading fee in percent: ironworks.fee_percent in zoid6.json. The Iron Works charges none by default."""
+    value = _block(source).get("fee_percent")
+    if value is None:
+        return 0.0
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return 0.0

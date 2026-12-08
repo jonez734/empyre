@@ -52,6 +52,22 @@ IRON_WORKS_ACCOUNT = "ironworks_bank"
 IRON_WORKS_SHOP = "ironworks"
 
 
+def create_counterparty_accounts(args, config=None) -> dict:
+    """Create each trading counterparty account named in config at zero, once: the barbarians (trade()) and the Iron Works.
+    A rerun finds each account and changes nothing. The accounts are not funded; they hold what they take in."""
+    from . import trade_config
+    svc = bank.BankService(args)
+    names = {"barbarians_bank", trade_config.counterparty(config)}
+    try:
+        from empyre.town import ironworks_seed as _seed
+        names.add(_seed.counterparty(config))
+    except Exception:
+        names.add(IRON_WORKS_ACCOUNT)
+    for name in sorted(names):
+        svc.account.get_or_create(name, 0)
+    return {"success": True, "message": "counterparty accounts ready", "accounts": sorted(names)}
+
+
 def create_iron_works(args, conn=None, config=None) -> dict:
     """Create the Iron Works' bank account at zero, and its stock rows at the configured starting counts
     (ironworks.start_* in zoid6.json). The shop earns its coins from sales, so the account is not funded from the pool. A rerun
