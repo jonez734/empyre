@@ -63,6 +63,11 @@ def create_iron_works(args, conn=None, config=None) -> dict:
         with conn.cursor() as cur:
             for item, count in start.items():
                 cur.execute(
+                    "insert into empyre.__shop_item (moniker, location, status, dateupdated, modulepath) "
+                    "values (%s, %s, %s, now(), %s) on conflict (moniker) do nothing",
+                    (item, "town", "open", "ironworks_screen"),
+                )
+                cur.execute(
                     "insert into empyre.__shop_storage (shopmoniker, itemmoniker, count, dateupdated) "
                     "values (%s, %s, %s, now()) on conflict do nothing",
                     (IRON_WORKS_SHOP, item, count),

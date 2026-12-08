@@ -62,6 +62,50 @@ def test_engine_member(test_args, test_pool):
         conn.commit()
 
 
+IRONWORKS_SHOP = "ironworks"
+
+
+def seed_iron_works_stock(test_args, test_pool, cannons, cannonballs):
+    """Make the Iron Works hold ``cannons`` and ``cannonballs`` in its shop storage, as the install does. Creates the shop,
+    its items and the stock rows if missing, so the tests run on any database the install has run against."""
+    with database.connect(test_args, pool=test_pool) as c:
+        with database.cursor(c) as cur:
+            cur.execute(
+                "insert into empyre.__shop (moniker, location, status, dateupdated, modulepath) "
+                "values (%s, 'town', 'open', now(), 'ironworks_screen') on conflict (moniker) do nothing",
+                (IRONWORKS_SHOP,),
+            )
+            for item in ("cannons", "cannonballs"):
+                cur.execute(
+                    "insert into empyre.__shop_item (moniker, location, status, dateupdated, modulepath) "
+                    "values (%s, 'town', 'open', now(), 'ironworks_screen') on conflict (moniker) do nothing",
+                    (item,),
+                )
+            for item, count in (("cannons", cannons), ("cannonballs", cannonballs)):
+                cur.execute(
+                    "insert into empyre.__shop_storage (shopmoniker, itemmoniker, count, dateupdated) "
+                    "values (%s, %s, %s, now()) on conflict (shopmoniker, itemmoniker) do update set count = excluded.count",
+                    (IRONWORKS_SHOP, item, count),
+                )
+        c.commit()
+
+
+def clear_iron_works_stock(test_args, test_pool):
+    """Remove the test stock rows. The shop and its items are left, as the install leaves them."""
+    with database.connect(test_args, pool=test_pool) as c:
+        with database.cursor(c) as cur:
+            cur.execute("delete from empyre.__shop_storage where shopmoniker = %s", (IRONWORKS_SHOP,))
+        c.commit()
+
+
+@pytest.fixture(scope="function")
+def iron_works_stock(test_args, test_pool):
+    """The Iron Works with 4 cannons and 10 cannonballs in stock, for the stock tests. Restored to empty after."""
+    seed_iron_works_stock(test_args, test_pool, cannons=4, cannonballs=10)
+    yield
+    clear_iron_works_stock(test_args, test_pool)
+
+
 @pytest.fixture(scope="function")
 def db_conn(test_args, test_pool, test_engine_member):
     conn = test_pool.getconn()

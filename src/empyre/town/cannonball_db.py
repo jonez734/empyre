@@ -17,11 +17,15 @@ from . import ironworks as cannonballs
 SHOP_ACCOUNT = "ironworks_bank"
 
 
+# The Iron Works stock lives in empyre.__shop_storage, one row per (shop, item).
+SHOP = "ironworks"
+
+
 def _stock_row(args, item: str, pool=None):
     """(count) for an item, or None when the item has no stock row."""
     with database.connect(args, pool=pool) as conn:
         with database.cursor(conn) as cur:
-            cur.execute("select count from empyre.__ironworks where item = %s", (item,))
+            cur.execute("select count from empyre.__shop_storage where shopmoniker = %s and itemmoniker = %s", (SHOP, item))
             row = cur.fetchone()
     return None if row is None else int(row["count"])
 
@@ -30,14 +34,14 @@ def _sell_stock(args, item: str, count: int, pool=None) -> dict:
     """Check the stock covers ``count`` and deplete it, in one locked update. Refused when sold out."""
     with database.connect(args, pool=pool) as conn:
         with database.cursor(conn) as cur:
-            cur.execute("select count from empyre.__ironworks where item = %s for update", (item,))
+            cur.execute("select count from empyre.__shop_storage where shopmoniker = %s and itemmoniker = %s for update", (SHOP, item))
             row = cur.fetchone()
             if row is None:
                 return {"success": False, "message": f"the Iron Works has no {item}"}
             if not cannonballs.can_sell(int(row["count"]), count):
                 return {"success": False, "message": f"the Iron Works has only {row['count']} {item} left"}
-            cur.execute("update empyre.__ironworks set count = %s, dateupdated = now() where item = %s",
-                        (cannonballs.deplete(int(row["count"]), count), item))
+            cur.execute("update empyre.__shop_storage set count = %s, dateupdated = now() where shopmoniker = %s and itemmoniker = %s",
+                        (cannonballs.deplete(int(row["count"]), count), SHOP, item))
         conn.commit()
     return {"success": True}
 
@@ -47,12 +51,12 @@ def restock(args, item: str, count: int, sysop: bool, pool=None) -> dict:
     try:
         with database.connect(args, pool=pool) as conn:
             with database.cursor(conn) as cur:
-                cur.execute("select count from empyre.__ironworks where item = %s for update", (item,))
+                cur.execute("select count from empyre.__shop_storage where shopmoniker = %s and itemmoniker = %s for update", (SHOP, item))
                 row = cur.fetchone()
                 if row is None:
                     return {"success": False, "message": f"the Iron Works has no {item}"}
                 new = cannonballs.restock(int(row["count"]), count, sysop=sysop)
-                cur.execute("update empyre.__ironworks set count = %s, dateupdated = now() where item = %s", (new, item))
+                cur.execute("update empyre.__shop_storage set count = %s, dateupdated = now() where shopmoniker = %s and itemmoniker = %s", (new, SHOP, item))
             conn.commit()
     except (PermissionError, ValueError) as e:
         return {"success": False, "message": str(e)}
@@ -202,7 +206,7 @@ def sell_to_ironworks(args, playermoniker: str, item: str, count: int, price: in
             have = int((pres.get(item) or {}).get("value") or 0)
             if have < int(count):
                 return {"success": False, "message": f"you only have {have} {item}"}
-            cur.execute("select count from empyre.__ironworks where item = %s for update", (item,))
+            cur.execute("select count from empyre.__shop_storage where shopmoniker = %s and itemmoniker = %s for update", (SHOP, item))
             srow = cur.fetchone()
             if srow is None:
                 return {"success": False, "message": f"the Iron Works has no {item} row"}
@@ -219,8 +223,8 @@ def sell_to_ironworks(args, playermoniker: str, item: str, count: int, price: in
             pres[item] = {"value": have - int(count)}
             cur.execute("update empyre.__player set resources = %s where moniker = %s",
                         (json.dumps(pres), playermoniker))
-            cur.execute("update empyre.__ironworks set count = %s, dateupdated = now() where item = %s",
-                        (cannonballs.add_stock(int(srow["count"]), count), item))
+            cur.execute("update empyre.__shop_storage set count = %s, dateupdated = now() where shopmoniker = %s and itemmoniker = %s",
+                        (cannonballs.add_stock(int(srow["count"]), count), SHOP, item))
         conn.commit()
     return {"success": True, "message": f"sold {count} {item} to the Iron Works for {total} coins"}
 

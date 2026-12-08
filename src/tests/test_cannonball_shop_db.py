@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 import pytest
 
+
 from bbsengine6 import bank, database
 
 shop = importlib.import_module("empyre.town.ironworks")
@@ -75,20 +76,35 @@ def shop_account(test_args, test_pool):
         c.commit()
 
 
+def _seed_stock(test_args, test_pool, cannons, cannonballs):
+    with database.connect(test_args, pool=test_pool) as c:
+        with database.cursor(c) as cur:
+            for item in ("cannons", "cannonballs"):
+                cur.execute("insert into empyre.__shop_item (moniker, location, status, dateupdated, modulepath) "
+                            "values (%s, 'town', 'open', now(), 'ironworks_screen') on conflict (moniker) do nothing", (item,))
+            cur.execute("insert into empyre.__shop (moniker, location, status, dateupdated, modulepath) "
+                        "values ('ironworks', 'town', 'open', now(), 'ironworks_screen') on conflict (moniker) do nothing")
+            for item, count in (("cannons", cannons), ("cannonballs", cannonballs)):
+                cur.execute("insert into empyre.__shop_storage (shopmoniker, itemmoniker, count, dateupdated) "
+                            "values ('ironworks', %s, %s, now()) on conflict (shopmoniker, itemmoniker) do update set count = excluded.count",
+                            (item, count))
+        c.commit()
+
+
+def _clear_stock(test_args, test_pool):
+    with database.connect(test_args, pool=test_pool) as c:
+        with database.cursor(c) as cur:
+            cur.execute("delete from empyre.__shop_storage where shopmoniker = 'ironworks'")
+        c.commit()
+
+
 @pytest.fixture
 def stocked(test_args, test_pool):
-    """The Iron Works' stock rows as the install creates them, so a sale has stock to take."""
-    with database.connect(test_args, pool=test_pool) as c:
-        with database.cursor(c) as cur:
-            cur.execute("create table if not exists empyre.__ironworks (item text primary key, count bigint not null default 0 check (count >= 0), dateupdated timestamptz)")
-            cur.execute("delete from empyre.__ironworks where item in ('cannons','cannonballs')")
-            cur.execute("insert into empyre.__ironworks (item, count) values ('cannons', 100), ('cannonballs', 1000)")
-        c.commit()
+    """The Iron Works stock, seeded in the shop storage, so a sale has stock to take."""
+    from empyre.town import ironworks as _ironworks  # noqa: F401  (the shop rules this file exercises)
+    _seed_stock(test_args, test_pool, cannons=100, cannonballs=1000)
     yield
-    with database.connect(test_args, pool=test_pool) as c:
-        with database.cursor(c) as cur:
-            cur.execute("delete from empyre.__ironworks where item in ('cannons','cannonballs')")
-        c.commit()
+    _clear_stock(test_args, test_pool)
 
 
 def player_balls(test_args, test_pool):

@@ -66,3 +66,13 @@ def test_startup_is_clean_when_the_ironworks_shop_record_exists():
          patch.object(startup_mod, "_relation_owners", return_value={}):
         missing = startup_mod._missing_items(MagicMock(), conn)
     assert not any("shop record" in m for m in missing)
+
+
+def test_the_install_seeds_the_iron_works_item_rows():
+    conn = MagicMock()
+    cur = MagicMock()
+    conn.cursor.return_value.__enter__.return_value = cur
+    with patch.object(install_bank.bank, "BankService", return_value=MagicMock()):
+        install_bank.create_iron_works(MagicMock(), conn=conn, config=None)
+    item_inserts = [c.args[1][0] for c in cur.execute.call_args_list if "insert into empyre.__shop_item" in c.args[0]]
+    assert set(item_inserts) == {"cannons", "cannonballs"}
