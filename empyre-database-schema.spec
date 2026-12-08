@@ -6,6 +6,10 @@ This file documents the database schema for the Empyre empire building game. Bot
 
 The `empyre` schema contains base tables (prefixed with `__`) and public views that provide timezone-adjusted data to clients.
 
+Each table lives in its own file, `__<name>.sql`, with its table grants. Each view lives in `<name>.sql`, with its view grants
+(`handbook/todo/sql-table-view-split.md`). Every view carries the player's timezone (`engine.__member.tz`) as `<column>local`.
+`empyre --install` loads the table files first, then the views, and `empyre --startup` verifies them.
+
 ## Tables
 
 ### empyre.__player
@@ -124,6 +128,65 @@ Hired mercenary teams.
 | contractstart | timestamptz | | Contract start |
 | contractduration | interval | | Contract duration |
 
+### empyre.__history
+
+Per-turn history for any subject (islands now; players and empire summaries later). Long format: one row per
+(subject, turn, metric), so a new metric is a new row, not a column.
+
+| Column | Type | Constraints | Description |
+|--------|------|-------------|--------------|
+| id | bigserial | PK | Row identifier |
+| subjecttype | text | UNIQUE with the rest | `island` (others later) |
+| subjectkey | citext | UNIQUE with the rest | The island or player moniker |
+| turnts | timestamptz | UNIQUE with the rest | The play's `datelastplayed`; the turn key (not `turncount`, which can move backward) |
+| metric | text | UNIQUE with the rest | `births`, `natural_deaths`, `captured`, `colony` |
+| value | bigint | not null | The metric's value for that turn |
+| datecreated | timestamptz | default now() | Write time |
+
+Unique on `(subjecttype, subjectkey, turnts, metric)`. Writes upsert, so re-running a play replaces its values.
+
+### empyre.__shop
+
+The shop record: one row per shop. The Iron Works is `ironworks`, created by `empyre --install` (open, no owner).
+
+| Column | Type | Constraints | Description |
+|--------|------|-------------|--------------|
+| moniker | citext | PK | Shop moniker (`ironworks`) |
+| location | text | | Where the shop is (`town`) |
+| status | text | | `open` or closed |
+| ownermoniker | citext | FK → empyre.__player(moniker), set null | Owner; null until a sysop sets one |
+| dateupdated | timestamptz | | Last update |
+| modulepath | text | | The screen that runs the shop (`ironworks_screen`) |
+
+### empyre.__shop_item
+
+An item a shop can sell. The Iron Works sells `cannons` and `cannonballs`, seeded by the install.
+
+| Column | Type | Constraints | Description |
+|--------|------|-------------|--------------|
+| moniker | citext | PK | Item name |
+| location | text | | Where it is sold |
+| status | text | | `open` or closed |
+| ownermoniker | citext | FK → empyre.__player(moniker), set null | Owner |
+| dateupdated | timestamptz | | Last update |
+| modulepath | text | | The screen that sells it |
+
+### empyre.__shop_storage
+
+Stock: how many of an item a shop holds. One row per (shop, item).
+
+| Column | Type | Constraints | Description |
+|--------|------|-------------|--------------|
+| shopmoniker | citext | PK (with itemmoniker), FK → empyre.__shop, cascade | The shop |
+| itemmoniker | citext | PK (with shopmoniker), FK → empyre.__shop_item, cascade | The item |
+| count | bigint | not null, default 0, >= 0 | Units in stock |
+| dateupdated | timestamptz | | Last change |
+| price | bigint | | Price, if set per shop |
+| modulepath | text | | The screen that handles the item |
+
+A sale takes its count from stock first; a sale larger than the stock is refused. A sysop restocks with no coins. The
+primary key on `(shopmoniker, itemmoniker)` makes the install's insert-if-missing real.
+
 ## Views
 
 Views wrap base tables and provide timezone-adjusted timestamps based on the current user's preferences. All views join with `engine.__member` to obtain the user's timezone (`tz`).
@@ -178,7 +241,12 @@ Wraps `empyre.__colony` with timezone-adjusted timestamps.
 
 ### empyre.newsentry
 
-Wraps `empyre.__newsentry` for news display.
+Wraps `empyre.__newsentry` for news display, with the send time in the player's timezone.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| * | * | All columns from __newsentry |
+| datecreatedlocal | timestamptz | User's local creation time |
 
 ### empyre.mercs
 
@@ -191,22 +259,78 @@ Wraps `empyre.__mercs` with timezone-adjusted timestamps and computed contract e
 | contractend | timestamptz | Computed contract end (absolute) |
 | contractendlocal | timestamptz | User's local contract end |
 
+### empyre.history
+
+Wraps `empyre.__history` with the write time in the player's timezone.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| * | * | All columns from __history |
+| datecreatedlocal | timestamptz | User's local write time |
+
+### empyre.history_turn
+
+Pivot of `empyre.__history`: one row per subject and turn, each metric in its own column (a missing metric reads as 0).
+
+| Column | Type | Description |
+|--------|------|-------------|
+| subjecttype | text | Subject type |
+| subjectkey | citext | Subject moniker |
+| turnts | timestamptz | The turn (the play's `datelastplayed`) |
+| turntslocal | timestamp | The turn in the user's timezone (a local time, no zone) |
+| births | numeric | Newborns that turn |
+| natural_deaths | numeric | Natural deaths that turn |
+| captured | numeric | Serfs captured that turn |
+| colony | numeric | Colony serfs that turn |
+
+### empyre.shop
+
+Wraps `empyre.__shop` with the update time in the player's timezone.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| * | * | All columns from __shop |
+| dateupdatedlocal | timestamptz | User's local update time |
+
+### empyre.shop_item
+
+Wraps `empyre.__shop_item` with the update time in the player's timezone.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| * | * | All columns from __shop_item |
+| dateupdatedlocal | timestamptz | User's local update time |
+
+### empyre.shop_storage
+
+Wraps `empyre.__shop_storage` with the update time in the player's timezone.
+
+| Column | Type | Description |
+|--------|------|-------------|
+| * | * | All columns from __shop_storage |
+| dateupdatedlocal | timestamptz | User's local update time |
+
 ## SQL Files
 
-The schema is split across multiple SQL files:
+Each table and view has its own file. The install loads the table files first (`__<name>.sql`), then the views (`<name>.sql`).
 
 | File | Contents |
 |------|----------|
-| schema.sql | Schema creation and grants |
-| player.sql | Player table and view |
-| ship.sql | Ship table |
-| shipview.sql | Ship view |
-| island.sql | Island table and view |
-| fort.sql | Fort table and view |
-| colony.sql | Colony table and view |
-| newsentry.sql | News entry table and view |
-| mercs.sql | Mercenaries table and view |
-| empyre.sql | Master file that includes all above |
+| `__player.sql`, `player.sql` | Player table; player view |
+| `__ship.sql`, `ship.sql` | Ship table; ship view |
+| `__island.sql`, `island.sql` | Island table; island view |
+| `__fort.sql`, `fort.sql` | Fort table; fort view |
+| `__colony.sql`, `colony.sql` | Colony table; colony view |
+| `__newsentry.sql`, `newsentry.sql` | News table; news view |
+| `__mercs.sql`, `mercs.sql` | Mercenaries table; mercs view |
+| `__history.sql`, `history.sql` | History table; history and history_turn views |
+| `__shop.sql`, `shop.sql` | Shop table; shop view |
+| `__shop_item.sql`, `shop_item.sql` | Shop item table; shop item view |
+| `__shop_storage.sql`, `shop_storage.sql` | Shop stock table; shop storage view |
+| `migrate_shop_storage.sql` | One-off: brings an existing `__shop_storage` to its current shape (runs before the classes) |
+
+The class list is `CLASSES` in `src/empyre/startup/main.py`. `empyre --install` creates each missing class from its file, then
+the owner pass moves every empyre object to `zoid6`, then it ensures the Iron Works shop record exists.
 
 ## Row Security
 

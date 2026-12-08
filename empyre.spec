@@ -16,7 +16,7 @@ empyre/src/empyre/
 ├── market.py               # Market/commodity trading module
 ├── player.py               # Player class and player management functions
 ├── play.py                 # Main game loop - turn processing
-├── startup.py              # Initialization and database setup
+├── startup/               # Install and startup verification (main.py: CLASSES, install_objects, verify)
 ├── instructions.py         # Display game instructions
 ├── NEW_PLAYER_QUICKSTART.md # New player quickstart guide
 ├── playerstatus.py         # Display player status
@@ -35,18 +35,22 @@ empyre/src/empyre/
 ├── unloadship.py          # Unload ship cargo
 ├── install.py             # Installation module
 ├── quests.py-original     # Original quests module (backup)
-├── sql/                   # SQL schema files
+├── sql/                   # SQL schema files (table in __<name>.sql, view in <name>.sql)
 │   ├── __init__.py
-│   ├── schema.sql         # Main schema creation
-│   ├── empyre.sql        # Master SQL file (includes all)
-│   ├── player.sql        # Player table definition
-│   ├── island.sql        # Island table definition
-│   ├── fort.sql          # Fort table definition
-│   ├── colony.sql        # Colony table definition
-│   ├── ship.sql          # Ship table definition
-│   ├── shipview.sql      # Ship view definition
-│   ├── newsentry.sql    # News entries table
-│   └── mercs.sql        # Mercenaries table
+│   ├── schema.sql         # Schema creation and grants
+│   ├── __player.sql / player.sql      # Player table; player view
+│   ├── __ship.sql / ship.sql          # Ship table; ship view
+│   ├── __island.sql / island.sql      # Island table; island view
+│   ├── __fort.sql / fort.sql          # Fort table; fort view
+│   ├── __colony.sql / colony.sql      # Colony table; colony view
+│   ├── __newsentry.sql / newsentry.sql # News table; news view
+│   ├── __mercs.sql / mercs.sql        # Mercenaries table; mercs view
+│   ├── __history.sql / history.sql    # History table; history and history_turn views
+│   ├── __shop.sql / shop.sql          # Shop table; shop view
+│   ├── __shop_item.sql / shop_item.sql         # Shop item table; view
+│   ├── __shop_storage.sql / shop_storage.sql   # Shop stock table; view
+│   ├── migrate_*.sql      # One-off migrations (shop_storage runs before the classes)
+│   └── empyre_member_role.sql, empyre.sql      # Role setup and the legacy master include
 ├── town/                  # Town activities submodule
 │   ├── __init__.py
 │   ├── lib.py            # Town module utilities
@@ -57,7 +61,11 @@ empyre/src/empyre/
 │   ├── realtorsadvice.py # Land purchase advice
 │   ├── juicebar.py      # Juice bar (stub)
 │   ├── soldierpromotion.py # Promote soldiers to nobles
-│   └── changetaxrate.py # Change tax rate
+│   ├── changetaxrate.py # Change tax rate
+│   ├── ironworks.py     # Iron Works rules: prices, stock, buy-back, starting stock (zoid6.json)
+│   ├── ironworks_menu.py # Iron Works menu (menu_next): buy, sell, sysop restock
+│   ├── ironworks_screen.py # Iron Works town screen (key I)
+│   └── cannonball_db.py # Iron Works purchases, sales, restock, install, and owner (database)
 ├── ship/                  # Ship management submodule
 │   ├── __init__.py
 │   ├── lib.py            # Ship utilities and Ship class
@@ -139,7 +147,7 @@ Players manage the following resources:
 | exports | 0 | Trade exports |
 
 Not counters on the player (rows in their own tables): ships (`empyre.__ship`), forts (`empyre.__fort`), islands
-(`empyre.__island`). Island stock (serfs, soldiers, timber and so on) lives in `empyre.__island.resources`. Island serfs
+(`empyre.__island`), and the Iron Works stock (`empyre.__shop_storage`, the shop's cannons and cannonballs, not the player's). Island stock (serfs, soldiers, timber and so on) lives in `empyre.__island.resources`. Island serfs
 are summed over every island a player owns (`islandlib.getresource(args, moniker, "serfs")`) and count toward points and
 the win test.
 
