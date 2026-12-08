@@ -626,6 +626,7 @@ SUBCOMMANDS = (
     "history",
     "quests",
     "instructions",
+    "ironworks",
 )
 
 # The modules a plain empyre run starts. Kept separate from SUBCOMMANDS so adding a subcommand does not change the

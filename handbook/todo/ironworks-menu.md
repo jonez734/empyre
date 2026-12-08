@@ -45,3 +45,9 @@ Status: built. Key I in the town opens the Iron Works menu.
 - [x] `ironworks_bank` exists at 0.
 - [ ] Set `ironworks.start_cannons` / `start_cannonballs` in `zoid6.json`, or restock as a sysop.
 - [x] Dropped `empyre.__ironworks` and `empyre.__ironworks_shop` on zoid6 (in one transaction). Their rows matched the shop model: stock 0 and 0, owner null. Backed up first to `backups/zoid6-ironworks-pre-drop.sql` and `backups/zoid6-ironworks-schema-pre-drop.sql` (not committed). `--startup` still passes.
+
+## Direct run
+
+- [x] `empyre ironworks` runs the Iron Works directly, as `town` and `dock` do. `src/empyre/ironworks.py` sets the
+      bottom bar and runs the menu. It is a subcommand (`SUBCOMMANDS`), not a default module, so a plain run is unchanged.
+- [ ] Check `empyre ironworks` in a connected session.
