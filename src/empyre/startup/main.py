@@ -21,6 +21,7 @@ CLASSES = (
     ("empyre.__newsentry", "newsentry.sql"),
     ("empyre.__mercs", "mercs.sql"),
     ("empyre.__history", "history.sql"),
+    ("empyre.__ironworks", "ironworks.sql"),
     ("empyre.player", None),
     ("empyre.island", None),
     ("empyre.fort", None),
