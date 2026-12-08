@@ -11,6 +11,24 @@ from bbsengine6 import bank, database
 
 from . import ironworks as cannonballs
 
+# The Iron Works' own bank account. Its coins are the shop's takings. It is created at install (zero balance).
+SHOP_ACCOUNT = "ironworks_bank"
+
+
+def _take_and_credit(svc, playermoniker: str, total: int, reason: str, label: str) -> dict:
+    """Debit the player and credit the Iron Works account. Refused when the shop account does not exist, before any coin
+    moves. If the credit is refused after the debit, the debit is reversed, so the player keeps the coins."""
+    if not svc.account.get(SHOP_ACCOUNT):
+        return {"success": False, "message": "the Iron Works is closed: its account does not exist yet"}
+    charged = svc.remove_funds(playermoniker, total, transaction_type=f"{label}_purchase", description=reason)
+    if not charged or charged.get("success") is False:
+        return {"success": False, "message": (charged or {}).get("message", "the bank refused the charge")}
+    credited = svc.add_funds(SHOP_ACCOUNT, total, transaction_type=f"{label}_sale", description=reason)
+    if not credited or credited.get("success") is False:
+        svc.add_funds(playermoniker, total, transaction_type=f"{label}_refund", description=reason)
+        return {"success": False, "message": (credited or {}).get("message", "the Iron Works could not take the coins")}
+    return {"success": True}
+
 
 def buy_balls(args, playermoniker: str, count: int, price: int, pool=None) -> dict:
     """Charge ``count * price`` coins and add ``count`` balls to the player's stock. Refused when the coins are short."""
@@ -22,11 +40,9 @@ def buy_balls(args, playermoniker: str, count: int, price: int, pool=None) -> di
     if not cannonballs.can_afford(svc.get_balance(playermoniker), total):
         return {"success": False, "message": f"you need {total} coins for {count} cannonballs"}
 
-    # The charge is trade()'s debit: remove_funds on the player's account. A refusal stops here, before any stock change.
-    charged = svc.remove_funds(playermoniker, total, transaction_type="cannonball_purchase",
-                               description=f"cannonballs x{count}")
-    if not charged or charged.get("success") is False:
-        return {"success": False, "message": (charged or {}).get("message", "the bank refused the charge")}
+    paid = _take_and_credit(svc, playermoniker, total, f"cannonballs x{count}", "cannonball")
+    if paid["success"] is False:
+        return paid
 
     with database.connect(args, pool=pool) as conn:
         with database.cursor(conn) as cur:
@@ -85,10 +101,9 @@ def buy_cannons(args, playermoniker: str, count: int, price: int, pool=None) -> 
     if not cannonballs.can_afford(svc.get_balance(playermoniker), total):
         return {"success": False, "message": f"you need {total} coins for {count} cannons"}
 
-    charged = svc.remove_funds(playermoniker, total, transaction_type="cannon_purchase",
-                               description=f"cannons x{count}")
-    if not charged or charged.get("success") is False:
-        return {"success": False, "message": (charged or {}).get("message", "the bank refused the charge")}
+    paid = _take_and_credit(svc, playermoniker, total, f"cannons x{count}", "cannon")
+    if paid["success"] is False:
+        return paid
 
     with database.connect(args, pool=pool) as conn:
         with database.cursor(conn) as cur:
