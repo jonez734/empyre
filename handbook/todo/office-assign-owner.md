@@ -12,7 +12,7 @@ Status: building.
 
 ## Steps (tests first, one commit per step)
 
-- [ ] 1 `O` is in the office letters for a sysop only (`RLIOX`); the owner's letters stay `LIX`.
+- [x] 1 `O` is in the office letters for a sysop only (`RLIOX`); the owner's letters stay `LIX`.
 - [ ] 2 `O` prompts for a moniker with tab completion over `empyre.__player`; a blank clears the owner.
 - [ ] 3 A name calls `set_owner(sysop=True)`; a blank calls `clear_owner` (ownermoniker to null). Both show the message.
 - [ ] 4 The office help text lists `O owner`.

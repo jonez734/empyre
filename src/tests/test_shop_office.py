@@ -20,7 +20,7 @@ def test_restock_is_no_longer_on_the_shop_top_level():
 
 
 def test_the_office_letters_for_a_sysop():
-    assert set(office.choice_letters(sysop=True, owner=False)) == set("RLIX")
+    assert set(office.choice_letters(sysop=True, owner=False)) == set("RLIOX")
 
 
 def test_the_office_letters_for_the_owner_have_no_restock():

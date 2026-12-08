@@ -14,7 +14,7 @@ def choice_letters(sysop: bool, owner: bool) -> str:
     """The office letters for this role. R is sysop only; L and I are for a sysop or the owner; X goes back."""
     letters = "LI"
     if sysop:
-        letters = "RLI"
+        letters = "RLIO"
     return letters + "X"
 
 
@@ -29,6 +29,11 @@ def detailed_inventory(args, pool=None) -> None:
         io.echo(f"  {r['itemmoniker']:<14} {int(r['count']):>8} {ironworks_info._money(price)} "
                 f"{ironworks_info._money(buy)} {ratio:>7}")
     io.echo(f"Shop coins: {ironworks_info.shop_coins(args, pool=pool)}")
+
+
+def assign_owner(args, pool=None) -> None:
+    """O: a sysop names the owner of the Iron Works, or leaves it blank to clear the owner. Implemented in step 2."""
+    io.echo("Assign owner: not built yet.", level="info")
 
 
 def office_main(args, **kwargs) -> bool:
@@ -59,3 +64,5 @@ def office_main(args, **kwargs) -> bool:
                 io.echo(line)
         elif choice == "I":
             detailed_inventory(args, pool=pool)
+        elif choice == "O" and sysop:
+            assign_owner(args, pool=pool)
