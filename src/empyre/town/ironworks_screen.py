@@ -1,9 +1,10 @@
-"""The Iron Works screen (town key I): buy cannons or cannonballs. Rules in ironworks.py; purchases in cannonball_db.py."""
+"""The Iron Works (town key I): a menu_next menu of buy, sell and (sysop) restock options. See ironworks_menu.py."""
 
-from bbsengine6 import io
+from bbsengine6 import io, member
+from bbsengine6.menu_next import read_menu
 
-from . import cannonball_db
 from . import ironworks
+from . import ironworks_menu
 
 
 def init(args, **kwargs):
@@ -23,42 +24,31 @@ def main(args, **kwargs):
     if player is None:
         io.echo("You do not exist! Go Away!", level="error")
         return False
-    io.echo("{f6}Welcome to the Iron Works.")
-    io.echo(f"Cannons cost {ironworks.cannon_price()} coins each.")
-    io.echo(f"Cannonballs cost {ironworks.ball_price()} coins each.")
-    from bbsengine6 import member
     sysop = member.checkflag(args, "SYSOP", **kwargs) is True
-    choices = "CBX" + ("R" if sysop else "")
-    prompt = "[C]annons, cannon[B]alls, or [X] to leave" + (", [R]estock" if sysop else "")
-    choice = io.inputchar(f"{{promptcolor}}{prompt}: {{inputcolor}}", choices, "X", **kwargs)
-    if choice in ("", "X"):
-        return True
-    if choice == "R":
-        from . import cannonball_db as _db
-        item = io.inputchar("{promptcolor}Restock [C]annons or cannon[B]alls: {inputcolor}", "CB", "", **kwargs)
-        name = {"C": "cannons", "B": "cannonballs"}.get(item)
-        if name is None:
-            return True
-        count = io.inputinteger(f"{{promptcolor}}How many {name} to add? {{inputcolor}}", 0, **kwargs)
-        if count is None or count < 1:
-            io.echo("Nothing restocked.", level="info")
-            return True
-        result = _db.restock(args, name, count, sysop=True, pool=kwargs.get("pool"))
-        io.echo(result["message"], level="success" if result["success"] else "error")
-        return result["success"]
-    if choice == "C":
-        count = io.inputinteger("{promptcolor}How many cannons? {inputcolor}", 0, **kwargs)
-        if count is None or count < 1:
-            io.echo("No cannons bought.", level="info")
-            return True
-        result = cannonball_db.buy_cannons(args, player.moniker, count=count,
-                                           price=ironworks.cannon_price(), pool=kwargs.get("pool"))
-    else:
-        count = io.inputinteger("{promptcolor}How many cannonballs? {inputcolor}", 0, **kwargs)
-        if count is None or count < 1:
-            io.echo("No cannonballs bought.", level="info")
-            return True
-        result = cannonball_db.buy_balls(args, player.moniker, count=count,
-                                         price=ironworks.ball_price(), pool=kwargs.get("pool"))
-    io.echo(result["message"], level="success" if result["success"] else "error")
-    return result["success"]
+    done = False
+
+    def run(key):
+        ironworks_menu.run_option(args, player, key, **kwargs)
+
+    def quit_shop(_state=None):
+        nonlocal done
+        done = True
+
+    def show_help(**_kw):
+        io.echo("{f6}Welcome to the Iron Works.")
+        io.echo(f"Cannons: buy {ironworks.cannon_price()}, the shop pays {ironworks.buy_price('cannons')}.")
+        io.echo(f"Cannonballs: buy {ironworks.ball_price()}, the shop pays {ironworks.buy_price('cannonballs')}.")
+
+    while not done:
+        options = ironworks_menu.ironworks_options(run, sysop=sysop, quit_action=quit_shop)
+        keys = "".join(o.letter for o in options if o.letter != "X")
+        read_menu(
+            f"{{promptcolor}}iron works [{{optioncolor}}(X){keys}{{promptcolor}}]: {{inputcolor}}",
+            options,
+            state=player,
+            mode="key",
+            default="X",
+            help=show_help,
+            reader=io.inputchoice,
+        )
+    return True
