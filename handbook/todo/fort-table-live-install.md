@@ -58,3 +58,10 @@ design.
 - [ ] `zoid6_bank` does not exist on zoid6 (`bank.__account` has no `*_bank` rows). `zoid6 --install` must run as
       superuser to create it and issue the pool; `opencode` is refused (not a superuser).
 - [ ] After `zoid6 --install`, run `scripts/empyre-run.sh --install --databasename zoid6 --bed-disable`, then `--startup`.
+
+## Done
+
+- [x] `zoid6 --install` (as jam): `zoid6_bank` created and issued 10,000,000.
+- [x] `empyre --install` (as jam): `empyre_bank` created and funded with 100,000. `zoid6_bank` now 9,900,000.
+- [x] `empyre --startup` on zoid6: `startup check ok`.
+- [x] Fort table and view live on zoid6, owned by zoid6.
