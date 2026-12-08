@@ -11,6 +11,8 @@ create table if not exists empyre.__player (
     "points" bigint,
     "datewon" timestamptz,
     "turncount" bigint,
+    "attacksday" date,
+    "attackstoday" bigint,
     "weatherconditions" bigint,
     "soldierpromotioncount" bigint,
     "combatvictorycount" bigint,
