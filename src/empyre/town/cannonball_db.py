@@ -245,3 +245,98 @@ def set_owner(args, playermoniker, sysop: bool, pool=None) -> dict:
     except psycopg.Error as e:  # e.g. the foreign key refusing an unknown owner: report it, do not crash the screen
         return {"success": False, "message": str(e).splitlines()[0]}
     return {"success": True, "message": f"the Iron Works is owned by {playermoniker}"}
+
+
+# ---- Generic item operations: price and stock come from the item's row (handbook/todo/ironworks-data-driven.md) ----
+
+def _item_row(args, item: str, pool=None):
+    """The open item's row (price, buyprice, hotkey), or None when the shop does not sell it."""
+    with database.connect(args, pool=pool) as conn:
+        with database.cursor(conn) as cur:
+            cur.execute("select moniker, price, buyprice, hotkey from empyre.__shop_item "
+                        "where moniker = %s and status = 'open'", (item,))
+            return cur.fetchone()
+
+
+def buy_item(args, playermoniker: str, item: str, count: int, pool=None) -> dict:
+    """The player buys ``count`` of ``item`` at the item's sale price. Stock, then coins, then the player's stock."""
+    row = _item_row(args, item, pool=pool)
+    if row is None:
+        return {"success": False, "message": f"the Iron Works does not sell {item}"}
+    if int(count) < 1:
+        return {"success": False, "message": "buy at least one"}
+    total = cannonballs.cost(count, row["price"])
+    svc = bank.BankService(args)
+    if not cannonballs.can_afford(svc.get_balance(playermoniker), total):
+        return {"success": False, "message": f"you need {total} coins for {count} {item}"}
+    stocked = _sell_stock(args, item, count, pool=pool)
+    if stocked["success"] is False:
+        return stocked
+    paid = _take_and_credit(svc, playermoniker, total, f"{item} x{count}", item)
+    if paid["success"] is False:
+        return paid
+    with database.connect(args, pool=pool) as conn:
+        with database.cursor(conn) as cur:
+            cur.execute("select resources from empyre.__player where moniker = %s for update", (playermoniker,))
+            res = dict(cur.fetchone()["resources"] or {})
+            have = int((res.get(item) or {}).get("value") or 0)
+            res[item] = {"value": have + int(count)}
+            cur.execute("update empyre.__player set resources = %s where moniker = %s",
+                        (json.dumps(res), playermoniker))
+        conn.commit()
+    return {"success": True, "message": f"bought {count} {item} for {total} coins"}
+
+
+def sell_item(args, playermoniker: str, item: str, count: int, pool=None) -> dict:
+    """The player sells ``count`` of ``item`` to the shop at the item's buy price. Refused when the player lacks them."""
+    row = _item_row(args, item, pool=pool)
+    if row is None:
+        return {"success": False, "message": f"the Iron Works does not buy {item}"}
+    if int(count) < 1:
+        return {"success": False, "message": "sell at least one"}
+    total = cannonballs.buy_cost(count, row["buyprice"])
+    svc = bank.BankService(args)
+    if not svc.account.get(SHOP_ACCOUNT):
+        return {"success": False, "message": "the Iron Works is closed: its account does not exist yet"}
+    if not cannonballs.can_buy_from_player(svc.get_balance(SHOP_ACCOUNT), total):
+        return {"success": False, "message": "the Iron Works cannot afford that many right now"}
+    with database.connect(args, pool=pool) as conn:
+        with database.cursor(conn) as cur:
+            cur.execute("select resources from empyre.__player where moniker = %s for update", (playermoniker,))
+            prow = cur.fetchone()
+            if prow is None:
+                return {"success": False, "message": "no such player"}
+            pres = dict(prow["resources"] or {})
+            have = int((pres.get(item) or {}).get("value") or 0)
+            if have < int(count):
+                return {"success": False, "message": f"you only have {have} {item}"}
+            cur.execute("select count from empyre.__shop_storage where shopmoniker = %s and itemmoniker = %s for update",
+                        (SHOP, item))
+            srow = cur.fetchone()
+            if srow is None:
+                return {"success": False, "message": f"the Iron Works has no {item} stock row"}
+            paid = svc.remove_funds(SHOP_ACCOUNT, total, transaction_type=f"{item}_buyback",
+                                    description=f"bought {count} {item} from {playermoniker}")
+            if not paid or paid.get("success") is False:
+                return {"success": False, "message": (paid or {}).get("message", "the Iron Works could not pay")}
+            received = svc.add_funds(playermoniker, total, transaction_type=f"{item}_sold_to_ironworks",
+                                     description=f"sold {count} {item} to the Iron Works")
+            if not received or received.get("success") is False:
+                svc.add_funds(SHOP_ACCOUNT, total, transaction_type=f"{item}_buyback_refund",
+                              description=f"refund: sale of {count} {item}")
+                return {"success": False, "message": (received or {}).get("message", "the sale could not be paid")}
+            pres[item] = {"value": have - int(count)}
+            cur.execute("update empyre.__player set resources = %s where moniker = %s",
+                        (json.dumps(pres), playermoniker))
+            cur.execute("update empyre.__shop_storage set count = %s, dateupdated = now() "
+                        "where shopmoniker = %s and itemmoniker = %s",
+                        (cannonballs.add_stock(int(srow["count"]), count), SHOP, item))
+        conn.commit()
+    return {"success": True, "message": f"sold {count} {item} to the Iron Works for {total} coins"}
+
+
+def restock_item(args, item: str, count: int, sysop: bool, pool=None) -> dict:
+    """A sysop adds ``count`` of ``item`` to the shop's stock. Takes no coins. Refused for anyone else."""
+    if _item_row(args, item, pool=pool) is None:
+        return {"success": False, "message": f"the Iron Works does not sell {item}"}
+    return restock(args, item, count, sysop=sysop, pool=pool)
