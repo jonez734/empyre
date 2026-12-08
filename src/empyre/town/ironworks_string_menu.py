@@ -55,7 +55,7 @@ def _buy(args, player, pool):
     if not confirm_sale(item, count, quote["unit"], quote["total"], "buy"):
         io.echo("Cancelled. Nothing was bought.", level="info")
         return
-    result = cannonball_db.buy_item(args, player.moniker, item, count, pool=pool)
+    result = cannonball_db.buy_item(args, player.moniker, item, count, confirmed_unit=quote["unit"], pool=pool)
     io.echo(result["message"], level="success" if result["success"] else "error")
 
 
@@ -71,7 +71,7 @@ def _sell(args, player, pool):
     if not confirm_sale(item, count, quote["unit"], quote["total"], "sell"):
         io.echo("Cancelled. Nothing was sold.", level="info")
         return
-    result = cannonball_db.sell_item(args, player.moniker, item, count, pool=pool)
+    result = cannonball_db.sell_item(args, player.moniker, item, count, confirmed_unit=quote["unit"], pool=pool)
     io.echo(result["message"], level="success" if result["success"] else "error")
 
 

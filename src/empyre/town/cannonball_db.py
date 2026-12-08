@@ -199,19 +199,45 @@ class _Both:
         self.items.apply(conn, delta)
 
 
-def _shop_trade(args, playermoniker: str, item: str, count: int, direction: str, price: int, pool=None) -> dict:
-    """One buy or sell for the Iron Works in one transaction through trade_core. The shop charges no fee. A refusal or an
-    error rolls the whole thing back, the shop's stock and the player's items with it."""
+def _price_column(direction: str) -> str:
+    return "price" if direction == "buy" else "buyprice"
+
+
+def _shop_trade(args, playermoniker: str, item: str, count: int, direction: str, confirmed_unit: int, pool=None) -> dict:
+    """One buy or sell for the Iron Works in one transaction through trade_core. The shop charges no fee.
+
+    The price is read here, inside the transaction, under the item's stock lock, and compared with the unit price the
+    player confirmed. A sysop edit made after the confirm therefore refuses the sale: nothing is written, and the player
+    must confirm again. A refusal or an error rolls the whole thing back.
+    """
     from empyre import trade_core
     if int(count) < 1:
         return {"success": False, "message": "at least one"}
+    column = _price_column(direction)
     with database.connect(args, pool=pool) as conn:
         try:
+            shop_stock = _ShopStock(item)
+            items = _PlayerItems(playermoniker, item)
+            items.lock(conn)
+            shop_stock.lock(conn)
+            with database.cursor(conn) as cur:
+                cur.execute(f"select {column} as unit from empyre.__shop_item where moniker = %s and status = 'open'",
+                            (item,))
+                row = cur.fetchone()
+            if row is None:
+                conn.rollback()
+                return {"success": False, "message": f"the Iron Works does not trade {item}"}
+            current_unit = int(row["unit"])
+            if current_unit != int(confirmed_unit):
+                conn.rollback()
+                return {"success": False,
+                        "message": f"the price changed to {current_unit} each; confirm again",
+                        "price_changed": True, "unit": current_unit}
             result = trade_core.transact(
                 conn, args,
-                moniker=playermoniker, item=item, count=count, direction=direction, price=price,
+                moniker=playermoniker, item=item, count=count, direction=direction, price=current_unit,
                 fee_percent=0, counterparty=SHOP_ACCOUNT,
-                stock=_Both(_ShopStock(item), _PlayerItems(playermoniker, item)),
+                stock=_Both(shop_stock, items),
             )
         except LookupError as e:
             conn.rollback()
@@ -226,20 +252,14 @@ def _shop_trade(args, playermoniker: str, item: str, count: int, direction: str,
     return result
 
 
-def buy_item(args, playermoniker: str, item: str, count: int, pool=None) -> dict:
-    """The player buys ``count`` of ``item`` at the item's sale price, in one transaction."""
-    row = _item_row(args, item, pool=pool)
-    if row is None:
-        return {"success": False, "message": f"the Iron Works does not sell {item}"}
-    return _shop_trade(args, playermoniker, item, count, "buy", row["price"], pool=pool)
+def buy_item(args, playermoniker: str, item: str, count: int, confirmed_unit: int, pool=None) -> dict:
+    """The player buys ``count`` of ``item`` at the unit price they confirmed. Refused if the price has changed."""
+    return _shop_trade(args, playermoniker, item, count, "buy", confirmed_unit, pool=pool)
 
 
-def sell_item(args, playermoniker: str, item: str, count: int, pool=None) -> dict:
-    """The player sells ``count`` of ``item`` to the shop at the item's buy price, in one transaction."""
-    row = _item_row(args, item, pool=pool)
-    if row is None:
-        return {"success": False, "message": f"the Iron Works does not buy {item}"}
-    return _shop_trade(args, playermoniker, item, count, "sell", row["buyprice"], pool=pool)
+def sell_item(args, playermoniker: str, item: str, count: int, confirmed_unit: int, pool=None) -> dict:
+    """The player sells ``count`` of ``item`` at the buy-back price they confirmed. Refused if the price has changed."""
+    return _shop_trade(args, playermoniker, item, count, "sell", confirmed_unit, pool=pool)
 
 
 def restock_item(args, item: str, count: int, sysop: bool, pool=None) -> dict:

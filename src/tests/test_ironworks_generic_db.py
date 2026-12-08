@@ -65,7 +65,7 @@ def coins(test_args, moniker):
 
 
 def test_buy_item_charges_the_row_price_not_a_passed_price(world, test_args, test_pool):
-    result = shop.buy_item(test_args, PLAYER, "cannons", 2, pool=test_pool)
+    result = shop.buy_item(test_args, PLAYER, "cannons", 2, confirmed_unit=50, pool=test_pool)
     assert result["success"] is True
     assert coins(test_args, PLAYER) == 500 - 2 * 50
     assert held(test_args, test_pool, "cannons") == 6
@@ -78,21 +78,21 @@ def test_buy_item_refuses_when_the_coins_are_short_and_changes_nothing(world, te
         with database.cursor(c) as cur:
             cur.execute("update bank.__account set balance=10 where moniker=%s", (PLAYER,))
         c.commit()
-    result = shop.buy_item(test_args, PLAYER, "cannons", 1, pool=test_pool)
+    result = shop.buy_item(test_args, PLAYER, "cannons", 1, confirmed_unit=50, pool=test_pool)
     assert result["success"] is False
     assert stock(test_args, test_pool, "cannons") == 10
     assert held(test_args, test_pool, "cannons") == 4
 
 
 def test_buy_item_refuses_when_the_stock_is_short(world, test_args, test_pool):
-    result = shop.buy_item(test_args, PLAYER, "cannons", 11, pool=test_pool)
+    result = shop.buy_item(test_args, PLAYER, "cannons", 11, confirmed_unit=50, pool=test_pool)
     assert result["success"] is False
     assert stock(test_args, test_pool, "cannons") == 10
     assert coins(test_args, PLAYER) == 500
 
 
 def test_sell_item_pays_the_row_buy_price(world, test_args, test_pool):
-    result = shop.sell_item(test_args, PLAYER, "cannons", 3, pool=test_pool)
+    result = shop.sell_item(test_args, PLAYER, "cannons", 3, confirmed_unit=25, pool=test_pool)
     assert result["success"] is True
     assert coins(test_args, PLAYER) == 500 + 3 * 25
     assert held(test_args, test_pool, "cannons") == 1
@@ -100,7 +100,7 @@ def test_sell_item_pays_the_row_buy_price(world, test_args, test_pool):
 
 
 def test_sell_item_refuses_when_the_player_lacks_the_items(world, test_args, test_pool):
-    result = shop.sell_item(test_args, PLAYER, "cannons", 5, pool=test_pool)
+    result = shop.sell_item(test_args, PLAYER, "cannons", 5, confirmed_unit=25, pool=test_pool)
     assert result["success"] is False
     assert held(test_args, test_pool, "cannons") == 4
     assert coins(test_args, PLAYER) == 500
@@ -120,14 +120,14 @@ def test_restock_item_is_refused_for_a_non_sysop(world, test_args, test_pool):
 
 
 def test_an_item_that_is_not_in_the_shop_is_refused(world, test_args, test_pool):
-    result = shop.buy_item(test_args, PLAYER, "dragons", 1, pool=test_pool)
+    result = shop.buy_item(test_args, PLAYER, "dragons", 1, confirmed_unit=2, pool=test_pool)
     assert result["success"] is False
 
 
 def test_a_sold_out_item_refuses_the_sale(world, test_args, test_pool):
-    shop.buy_item(test_args, PLAYER, "cannons", 10, pool=test_pool)
+    shop.buy_item(test_args, PLAYER, "cannons", 10, confirmed_unit=50, pool=test_pool)
     assert stock(test_args, test_pool, "cannons") == 0
-    result = shop.buy_item(test_args, PLAYER, "cannons", 1, pool=test_pool)
+    result = shop.buy_item(test_args, PLAYER, "cannons", 1, confirmed_unit=50, pool=test_pool)
     assert result["success"] is False
 
 
@@ -137,7 +137,7 @@ def test_a_refused_buy_back_does_not_take_the_players_items(world, test_args, te
         with database.cursor(c) as cur:
             cur.execute("update bank.__account set balance=0 where moniker=%s", (SHOP_ACCOUNT,))
         c.commit()
-    result = shop.sell_item(test_args, PLAYER, "cannons", 2, pool=test_pool)
+    result = shop.sell_item(test_args, PLAYER, "cannons", 2, confirmed_unit=25, pool=test_pool)
     assert result["success"] is False
     assert held(test_args, test_pool, "cannons") == 4
     assert stock(test_args, test_pool, "cannons") == 10

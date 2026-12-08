@@ -1,6 +1,6 @@
 # Iron Works: confirm the total before a buy or sell, and no price change in between
 
-Status: building.
+Status: done. Race guard: the price is read under the item's stock lock inside the transaction and compared with the confirmed unit; three of the five race tests fail when the guard is removed.
 
 ## Decisions (from the user)
 
@@ -17,11 +17,11 @@ into the transaction and comparing it, under the same row lock, to the price in 
 
 ## Steps (each a separate commit, test first)
 
-- [ ] 1 Inventory shows sale and buy-back prices (`ironworks_info.py`).
-- [ ] 2 Confirm helper `confirm_sale(item, count, unit, total, direction)` returns True only for yes.
-- [ ] 3 Buy and sell ask for the count, confirm, then transact only on yes. A no changes nothing.
-- [ ] 4 Price-change guard inside the transaction. Changed price refuses with "the price changed to X; confirm again".
-- [ ] 5 Race test: a price change between confirm and charge leaves stock, coins, and items unchanged.
+- [x] 1 Inventory shows sale and buy-back prices (`ironworks_info.py`).
+- [x] 2 Confirm helper `confirm_sale(item, count, unit, total, direction)` returns True only for yes.
+- [x] 3 Buy and sell ask for the count, confirm, then transact only on yes. A no changes nothing.
+- [x] 4 Price-change guard inside the transaction. Changed price refuses with "the price changed to X; confirm again".
+- [x] 5 Race test: a price change between confirm and charge leaves stock, coins, and items unchanged.
 
 ## Not confirmed
 

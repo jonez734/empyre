@@ -66,7 +66,7 @@ def test_a_refused_sale_to_the_player_leaves_the_shop_stock_unchanged(shop_world
     def refuse(self, moniker, amount, **kw):
         return {"success": False, "message": "frozen"}
     with patch.object(bank.BankService, "remove_funds", refuse):
-        result = shop.buy_item(test_args, PLAYER, ITEM, 2, pool=test_pool)
+        result = shop.buy_item(test_args, PLAYER, ITEM, 2, confirmed_unit=50, pool=test_pool)
     assert result["success"] is False
     assert _stock(test_args, test_pool) == 10
     assert _held(test_args, test_pool) == 2
@@ -77,13 +77,13 @@ def test_a_raising_bank_call_leaves_the_shop_stock_and_the_players_items_unchang
         raise RuntimeError("bank is down")
     with patch.object(bank.BankService, "remove_funds", boom):
         with pytest.raises(RuntimeError):
-            shop.buy_item(test_args, PLAYER, ITEM, 2, pool=test_pool)
+            shop.buy_item(test_args, PLAYER, ITEM, 2, confirmed_unit=50, pool=test_pool)
     assert _stock(test_args, test_pool) == 10
     assert _held(test_args, test_pool) == 2
 
 
 def test_a_successful_purchase_moves_stock_items_and_coins_together(shop_world, test_args, test_pool):
-    result = shop.buy_item(test_args, PLAYER, ITEM, 2, pool=test_pool)
+    result = shop.buy_item(test_args, PLAYER, ITEM, 2, confirmed_unit=50, pool=test_pool)
     assert result["success"] is True
     assert _stock(test_args, test_pool) == 8
     assert _held(test_args, test_pool) == 4
@@ -94,7 +94,7 @@ def test_a_refused_buy_back_leaves_the_players_items_and_the_shop_stock_unchange
     def refuse(self, moniker, amount, **kw):
         return {"success": False, "message": "no"}
     with patch.object(bank.BankService, "remove_funds", refuse):
-        result = shop.sell_item(test_args, PLAYER, ITEM, 1, pool=test_pool)
+        result = shop.sell_item(test_args, PLAYER, ITEM, 1, confirmed_unit=25, pool=test_pool)
     assert result["success"] is False
     assert _held(test_args, test_pool) == 2
     assert _stock(test_args, test_pool) == 10
