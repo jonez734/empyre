@@ -3,7 +3,6 @@ create table if not exists empyre.__shop_storage (
     "itemmoniker" citext not null constraint fk_empyre_shop_item references empyre.__shop_item(moniker) on update cascade on delete cascade,
     "count" bigint not null default 0 check ("count" >= 0),
     "dateupdated" timestamptz,
-    "price" bigint,
     "modulepath" text,
     primary key ("shopmoniker", "itemmoniker")
 );
