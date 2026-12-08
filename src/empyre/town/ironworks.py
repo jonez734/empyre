@@ -1,6 +1,6 @@
 """The Iron Works: the town shop that sells cannons and cannonballs (handbook/todo/cannonball-supply.md).
 
-Pure rules. The price is town.cannonball_price in empyre.json (default 2 coins a ball). A purchase needs the coins and
+Pure rules. The price is ironworks.cannonball_price in zoid6.json (default 2 coins a ball). A purchase needs the coins and
 adds to the player's own stock. An install moves balls from the player into one of the island's forts, up to the fort's
 cap. Coins and stock are written by the caller, inside its transaction.
 """
@@ -8,27 +8,42 @@ cap. Coins and stock are written by the caller, inside its transaction.
 import json
 from pathlib import Path
 
-CONFIG_FILE = "empyre.json"
+# The Iron Works economy keys live in zoid6.json under "ironworks" (the shared economy, next to bank_accounts). The
+# loader reads the bundled file by its package path, as the bank allocation does.
+
+
+def _zoid6_json_path():
+    from zoid6.api.handler import get_bundled_config_path
+
+    return get_bundled_config_path()
+
+
+def _ironworks_block(source=None) -> dict:
+    """The ``ironworks`` section of zoid6.json. A missing file or section is an empty block (defaults apply)."""
+    try:
+        cfg = json.loads(Path(source or _zoid6_json_path()).read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError, AttributeError, ImportError):
+        return {}
+    block = cfg.get("ironworks", {})
+    return block if isinstance(block, dict) else {}
 DEFAULT_PRICE = 2
 DEFAULT_CANNON_PRICE = 50
 
 
-def ball_price(path=None) -> int:
-    """town.cannonball_price, default 2 coins. A value below one falls back to the default."""
+def ball_price(source=None) -> int:
+    """ironworks.cannonball_price in zoid6.json, default 2 coins. A value below one falls back to the default."""
     try:
-        cfg = json.loads(Path(path or CONFIG_FILE).read_text(encoding="utf-8"))
-        value = int(cfg.get("town", {}).get("cannonball_price", DEFAULT_PRICE))
-    except (OSError, ValueError, TypeError, AttributeError):
+        value = int(_ironworks_block(source).get("cannonball_price", DEFAULT_PRICE))
+    except (TypeError, ValueError):
         return DEFAULT_PRICE
     return value if value >= 1 else DEFAULT_PRICE
 
 
-def cannon_price(path=None) -> int:
-    """town.cannon_price, default 50 coins. A value below one falls back to the default."""
+def cannon_price(source=None) -> int:
+    """ironworks.cannon_price in zoid6.json, default 50 coins. A value below one falls back to the default."""
     try:
-        cfg = json.loads(Path(path or CONFIG_FILE).read_text(encoding="utf-8"))
-        value = int(cfg.get("town", {}).get("cannon_price", DEFAULT_CANNON_PRICE))
-    except (OSError, ValueError, TypeError, AttributeError):
+        value = int(_ironworks_block(source).get("cannon_price", DEFAULT_CANNON_PRICE))
+    except (TypeError, ValueError):
         return DEFAULT_CANNON_PRICE
     return value if value >= 1 else DEFAULT_CANNON_PRICE
 
@@ -108,13 +123,9 @@ def main(args, **kwargs):
 STOCK_ITEMS = ("cannons", "cannonballs")
 
 
-def starting_stock(path=None) -> dict:
-    """town.ironworks.start_cannons and start_cannonballs from empyre.json. Missing or negative counts are zero."""
-    try:
-        cfg = json.loads(Path(path or CONFIG_FILE).read_text(encoding="utf-8"))
-        block = cfg.get("town", {}).get("ironworks", {})
-    except (OSError, ValueError, TypeError, AttributeError):
-        block = {}
+def starting_stock(source=None) -> dict:
+    """ironworks.start_cannons and start_cannonballs in zoid6.json. Missing or negative counts are zero."""
+    block = _ironworks_block(source)
     out = {}
     for item in STOCK_ITEMS:
         try:
@@ -152,14 +163,13 @@ DEFAULT_BUY = {"cannons": 25, "cannonballs": 1}
 DEFAULT_RETAIL = {"cannons": DEFAULT_CANNON_PRICE, "cannonballs": DEFAULT_PRICE}
 
 
-def buy_price(item: str, path=None) -> int:
-    """What the Iron Works pays a player for one ``item``: town.ironworks.buy_<item>_price. A value below one, or a value
-    not below the retail price, falls back to the default (the buy price must stay under retail)."""
+def buy_price(item: str, source=None) -> int:
+    """What the Iron Works pays a player for one ``item``: ironworks.buy_<item>_price in zoid6.json. A value below one,
+    or a value not below the retail price, falls back to the default (the buy price must stay under retail)."""
     key = {"cannons": "buy_cannon_price", "cannonballs": "buy_cannonball_price"}[item]
     try:
-        cfg = json.loads(Path(path or CONFIG_FILE).read_text(encoding="utf-8"))
-        value = int(cfg.get("town", {}).get("ironworks", {}).get(key, DEFAULT_BUY[item]))
-    except (OSError, ValueError, TypeError, AttributeError):
+        value = int(_ironworks_block(source).get(key, DEFAULT_BUY[item]))
+    except (TypeError, ValueError):
         return DEFAULT_BUY[item]
     if value < 1 or value >= DEFAULT_RETAIL[item]:
         return DEFAULT_BUY[item]

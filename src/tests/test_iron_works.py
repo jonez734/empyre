@@ -1,7 +1,7 @@
 """The Iron Works: the town shop that sells cannons and cannonballs (key I).
 
-Pure rules and the menu entry. Cannons are priced by town.cannon_price (default 50 coins); cannonballs by
-town.cannonball_price (default 2 coins). Both are charged through the bank before any stock changes.
+Pure rules and the menu entry. Cannons are priced by ironworks.cannon_price in zoid6.json (default 50 coins); cannonballs by
+ironworks.cannonball_price (default 2 coins). Both are charged through the bank before any stock changes.
 """
 
 import importlib
@@ -34,15 +34,15 @@ def test_the_default_cannon_price_is_fifty(tmp_path):
 
 
 def test_the_cannon_price_is_read_from_config(tmp_path):
-    assert works.cannon_price(cfg(tmp_path, town={"cannon_price": 80})) == 80
+    assert works.cannon_price(source=cfg(tmp_path, ironworks={"cannon_price": 80})) == 80
 
 
 def test_a_cannon_price_below_one_falls_back_to_the_default(tmp_path):
-    assert works.cannon_price(cfg(tmp_path, town={"cannon_price": 0})) == 50
+    assert works.cannon_price(source=cfg(tmp_path, ironworks={"cannon_price": 0})) == 50
 
 
 def test_the_cannonball_price_still_comes_from_the_shared_key(tmp_path):
-    assert works.ball_price(cfg(tmp_path, town={"cannonball_price": 3})) == 3
+    assert works.ball_price(source=cfg(tmp_path, ironworks={"cannonball_price": 3})) == 3
 
 
 def test_buying_cannons_adds_them_to_the_stock():
@@ -59,8 +59,8 @@ def test_buying_zero_cannons_is_refused():
 
 def test_the_starting_stock_is_read_from_config(tmp_path):
     p = tmp_path / "empyre.json"
-    p.write_text(json.dumps({"town": {"ironworks": {"start_cannons": 12, "start_cannonballs": 300}}}), encoding="utf-8")
-    assert works.starting_stock(str(p)) == {"cannons": 12, "cannonballs": 300}
+    p.write_text(json.dumps({"ironworks": {"start_cannons": 12, "start_cannonballs": 300}}), encoding="utf-8")
+    assert works.starting_stock(source=str(p)) == {"cannons": 12, "cannonballs": 300}
 
 
 def test_the_starting_stock_defaults_to_none(tmp_path):
@@ -69,8 +69,8 @@ def test_the_starting_stock_defaults_to_none(tmp_path):
 
 def test_a_negative_starting_stock_is_refused_and_taken_as_zero(tmp_path):
     p = tmp_path / "empyre.json"
-    p.write_text(json.dumps({"town": {"ironworks": {"start_cannons": -4}}}), encoding="utf-8")
-    assert works.starting_stock(str(p))["cannons"] == 0
+    p.write_text(json.dumps({"ironworks": {"start_cannons": -4}}), encoding="utf-8")
+    assert works.starting_stock(source=str(p))["cannons"] == 0
 
 
 def test_a_sale_is_allowed_when_stock_covers_it():
@@ -115,8 +115,8 @@ def test_a_restock_must_be_at_least_one():
 
 def test_the_iron_works_buy_price_for_cannons_is_read_from_config(tmp_path):
     p = tmp_path / "empyre.json"
-    p.write_text(json.dumps({"town": {"ironworks": {"buy_cannon_price": 30}}}), encoding="utf-8")
-    assert works.buy_price("cannons", str(p)) == 30
+    p.write_text(json.dumps({"ironworks": {"buy_cannon_price": 30}}), encoding="utf-8")
+    assert works.buy_price("cannons", source=str(p)) == 30
 
 
 def test_the_iron_works_buy_price_defaults_below_retail(tmp_path):
@@ -127,8 +127,8 @@ def test_the_iron_works_buy_price_defaults_below_retail(tmp_path):
 
 def test_the_buy_price_must_be_below_the_retail_price(tmp_path):
     p = tmp_path / "empyre.json"
-    p.write_text(json.dumps({"town": {"ironworks": {"buy_cannon_price": 80}}}), encoding="utf-8")
-    assert works.buy_price("cannons", str(p)) == works.DEFAULT_BUY["cannons"]
+    p.write_text(json.dumps({"ironworks": {"buy_cannon_price": 80}}), encoding="utf-8")
+    assert works.buy_price("cannons", source=str(p)) == works.DEFAULT_BUY["cannons"]
 
 
 def test_a_restock_purchase_pays_the_player_count_times_the_buy_price():

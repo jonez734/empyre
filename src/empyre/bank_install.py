@@ -51,7 +51,7 @@ IRON_WORKS_ACCOUNT = "ironworks_bank"
 
 def create_iron_works(args, conn=None, config=None) -> dict:
     """Create the Iron Works' bank account at zero, and its stock rows at the configured starting counts
-    (town.ironworks.start_*). The shop earns its coins from sales, so the account is not funded from the pool. A rerun
+    (ironworks.start_* in zoid6.json). The shop earns its coins from sales, so the account is not funded from the pool. A rerun
     finds the account and the stock rows and changes nothing."""
     from empyre.town import ironworks
 

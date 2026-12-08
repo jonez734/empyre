@@ -58,8 +58,8 @@ def test_the_install_creates_the_iron_works_stock_from_config(tmp_path, monkeypa
     from unittest.mock import MagicMock as _MM, patch as _patch
 
     ironworks = importlib.import_module("empyre.town.ironworks")
-    cfgfile = tmp_path / "empyre.json"
-    cfgfile.write_text(_json.dumps({"town": {"ironworks": {"start_cannons": 12, "start_cannonballs": 300}}}), encoding="utf-8")
+    cfgfile = tmp_path / "zoid6.json"
+    cfgfile.write_text(_json.dumps({"ironworks": {"start_cannons": 12, "start_cannonballs": 300}}), encoding="utf-8")
     conn = _MM()
     cur = _MM()
     conn.cursor.return_value.__enter__.return_value = cur

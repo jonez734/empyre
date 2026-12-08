@@ -4,9 +4,9 @@ Status: built. Key I in the town opens the Iron Works menu.
 
 ## Options
 
-- [x] C  Buy cannons (retail `town.cannon_price`, default 50).
-- [x] B  Buy cannonballs (retail `town.cannonball_price`, default 2).
-- [x] S  Sell cannons or cannonballs to the Iron Works at its buy price (`town.ironworks.buy_*_price`).
+- [x] C  Buy cannons (retail `ironworks.cannon_price` in zoid6.json, default 50).
+- [x] B  Buy cannonballs (retail `ironworks.cannonball_price` in zoid6.json, default 2).
+- [x] S  Sell cannons or cannonballs to the Iron Works at its buy price (`ironworks.buy_*_price` in zoid6.json).
 - [x] R  Restock (sysop only; `MenuOption.sysop_only`, and the option is left out for everyone else).
 - [x] X  Leave the Iron Works (Q as an alias).
 
@@ -33,5 +33,5 @@ Status: built. Key I in the town opens the Iron Works menu.
 - [x] `empyre --install` passes; `--startup` reports ok.
 - [x] `empyre.__ironworks` exists with rows `cannons` 0 and `cannonballs` 0.
 - [x] `ironworks_bank` exists at 0.
-- [ ] Starting stock is 0: `town.ironworks.start_cannons` and `start_cannonballs` are not set in `empyre.json`. Set them,
+- [ ] Starting stock is 0: `ironworks.start_cannons` and `start_cannonballs` in zoid6.json are 0. Set them,
       or restock from the Iron Works menu as a sysop.

@@ -22,11 +22,11 @@ def test_the_default_price_is_two_coins_a_ball(tmp_path):
 
 
 def test_the_price_is_read_from_config(tmp_path):
-    assert shop.ball_price(cfg(tmp_path, town={"cannonball_price": 5})) == 5
+    assert shop.ball_price(source=cfg(tmp_path, ironworks={"cannonball_price": 5})) == 5
 
 
 def test_a_price_below_one_is_refused_and_falls_back_to_the_default(tmp_path):
-    assert shop.ball_price(cfg(tmp_path, town={"cannonball_price": 0})) == 2
+    assert shop.ball_price(source=cfg(tmp_path, ironworks={"cannonball_price": 0})) == 2
 
 
 def test_the_cost_is_the_count_times_the_price():

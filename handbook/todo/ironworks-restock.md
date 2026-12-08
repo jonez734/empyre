@@ -4,7 +4,7 @@ Status: core built (`9dc8505`, `fcec244`). The restock is not yet on the screen 
 
 ## Rule
 
-- The Iron Works pays a player less than retail: `town.ironworks.buy_cannon_price` (default 25, retail 50) and
+- The Iron Works pays a player less than retail: `ironworks.buy_cannon_price` in zoid6.json (default 25, retail 50) and
   `buy_cannonball_price` (default 1, retail 2). A configured price at or above retail falls back to the default.
 - A player sells `N` items. `ironworks_bank` pays the player `N * buy price`, and the Iron Works stock rises by `N`.
 - Refused, with nothing changed, when the player does not hold `N`, or the shop's account cannot pay the total.
