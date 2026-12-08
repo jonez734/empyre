@@ -26,7 +26,7 @@ IRONWORKS_MENU = (
 EXIT_LABEL = "Leave the Iron Works"
 
 
-def ironworks_options(run, sysop: bool, quit_action=None):
+def ironworks_options(run, sysop: bool, owner: bool = False, quit_action=None):
     """The Iron Works options as menu_next MenuOptions. ``run(key)`` runs the chosen screen. Restock is included only for
     a sysop; X is the exit, with Q as its alias."""
     options = []
@@ -39,6 +39,14 @@ def ironworks_options(run, sysop: bool, quit_action=None):
                 label=label,
                 sysop_only=sysop_only,
                 action=(lambda _state, k=key: run(k)),
+            )
+        )
+    if sysop or owner:
+        options.append(
+            MenuOption(
+                letter="V",
+                label="View the Iron Works inventory and accounts",
+                action=(lambda _state: run("V")),
             )
         )
     options.append(
@@ -113,4 +121,7 @@ def run_option(args, player, key: str, **kwargs) -> bool:
         return _sell(args, player, kwargs)
     if key == "R":
         return _restock(args, kwargs)
+    if key == "V":
+        from . import ironworks_info
+        return ironworks_info.main(args, player=player, **kwargs) is True
     return True

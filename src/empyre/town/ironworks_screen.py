@@ -25,6 +25,10 @@ def main(args, **kwargs):
         io.echo("You do not exist! Go Away!", level="error")
         return False
     sysop = member.checkflag(args, "SYSOP", **kwargs) is True
+    # The owner sees the info screen (V) too; the owner is read once, before the menu is built.
+    from . import ironworks_info
+    owner = ironworks_info.read_owner(args, pool=kwargs.get("pool"))
+    is_owner = owner is not None and owner == player.moniker
     done = False
 
     def run(key):
@@ -40,7 +44,7 @@ def main(args, **kwargs):
         io.echo(f"Cannonballs: buy {ironworks.ball_price()}, the shop pays {ironworks.buy_price('cannonballs')}.")
 
     while not done:
-        options = ironworks_menu.ironworks_options(run, sysop=sysop, quit_action=quit_shop)
+        options = ironworks_menu.ironworks_options(run, sysop=sysop, owner=is_owner, quit_action=quit_shop)
         keys = "".join(o.letter for o in options if o.letter != "X")
         read_menu(
             f"{{promptcolor}}iron works [{{optioncolor}}(X){keys}{{promptcolor}}]: {{inputcolor}}",
