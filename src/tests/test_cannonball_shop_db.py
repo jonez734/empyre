@@ -12,7 +12,7 @@ import pytest
 
 from bbsengine6 import bank, database
 
-shop = importlib.import_module("empyre.town.cannonballs")
+shop = importlib.import_module("empyre.town.ironworks")
 dbshop = importlib.import_module("empyre.town.cannonball_db")
 
 PLAYER = "zz_ball_p"
@@ -111,3 +111,26 @@ def test_an_install_of_a_fort_on_another_island_is_refused(world, test_args, tes
     assert result["success"] is False
     assert fort_balls(test_args, test_pool) == 0
     assert player_balls(test_args, test_pool) == 10
+
+
+def cannons_of(test_args, test_pool):
+    with database.connect(test_args, pool=test_pool) as c:
+        with database.cursor(c) as cur:
+            cur.execute("select resources from empyre.__player where moniker = %s", (PLAYER,))
+            return int((cur.fetchone()["resources"].get("cannons") or {}).get("value") or 0)
+
+
+def test_buying_cannons_charges_the_coins_and_adds_the_cannons(world, test_args, test_pool):
+    give_coins(test_args, 200)
+    result = dbshop.buy_cannons(test_args, PLAYER, count=3, price=50, pool=test_pool)
+    assert result["success"] is True
+    assert cannons_of(test_args, test_pool) == 3
+    assert coins_of(test_args) == 50
+
+
+def test_buying_cannons_without_enough_coins_changes_nothing(world, test_args, test_pool):
+    give_coins(test_args, 40)
+    result = dbshop.buy_cannons(test_args, PLAYER, count=1, price=50, pool=test_pool)
+    assert result["success"] is False
+    assert cannons_of(test_args, test_pool) == 0
+    assert coins_of(test_args) == 40

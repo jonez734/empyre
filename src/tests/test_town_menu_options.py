@@ -19,7 +19,7 @@ def test_the_town_options_are_menu_next_options():
 
 def test_the_option_keys_are_the_town_keys_plus_the_exit():
     opts = town_mod.town_menu_options(lambda *a, **k: None)
-    assert sorted(o.letter for o in opts) == sorted(["C", "L", "P", "R", "T", "E", "B", "Y", "X"])
+    assert sorted(o.letter for o in opts) == sorted(["C", "L", "P", "R", "T", "E", "I", "Y", "X"])
 
 
 def test_x_is_the_exit_and_q_its_alias():

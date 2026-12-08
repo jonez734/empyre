@@ -9,7 +9,7 @@ import json
 
 from bbsengine6 import bank, database
 
-from . import cannonballs
+from . import ironworks as cannonballs
 
 
 def buy_balls(args, playermoniker: str, count: int, price: int, pool=None) -> dict:
@@ -70,3 +70,34 @@ def install_balls(args, playermoniker: str, islandmoniker: str, fortmoniker: str
     except ValueError as e:
         return {"success": False, "message": str(e)}
     return {"success": True, "message": f"installed {after - held} cannonballs in {fortmoniker}"}
+
+
+def buy_cannons(args, playermoniker: str, count: int, price: int, pool=None) -> dict:
+    """Charge ``count * price`` coins and add ``count`` cannons to the player's stock. Refused when the coins are short.
+
+    Same order as buy_balls: the bank charge comes first, and only an accepted charge changes the stock.
+    """
+    try:
+        total = cannonballs.cost(count, price)
+    except (TypeError, ValueError):
+        return {"success": False, "message": "bad count or price"}
+    svc = bank.BankService(args)
+    if not cannonballs.can_afford(svc.get_balance(playermoniker), total):
+        return {"success": False, "message": f"you need {total} coins for {count} cannons"}
+
+    charged = svc.remove_funds(playermoniker, total, transaction_type="cannon_purchase",
+                               description=f"cannons x{count}")
+    if not charged or charged.get("success") is False:
+        return {"success": False, "message": (charged or {}).get("message", "the bank refused the charge")}
+
+    with database.connect(args, pool=pool) as conn:
+        with database.cursor(conn) as cur:
+            cur.execute("select resources from empyre.__player where moniker = %s for update", (playermoniker,))
+            row = cur.fetchone()
+            res = dict(row["resources"] or {})
+            have = int((res.get("cannons") or {}).get("value") or 0)
+            res["cannons"] = {"value": cannonballs.buy_cannons(count, have)}
+            cur.execute("update empyre.__player set resources = %s where moniker = %s",
+                        (json.dumps(res), playermoniker))
+        conn.commit()
+    return {"success": True, "message": f"bought {count} cannons for {total} coins"}
