@@ -4,10 +4,11 @@ R restock (sysop only), L accounting log (sysop and owner), I detailed inventory
 Access is decided before any figure is read: a player who is neither a sysop nor the owner is refused with no read.
 """
 
-from bbsengine6 import io, member
+from bbsengine6 import database, io, member
 
 from . import ironworks_info
 from . import cannonball_db
+from .cannonball_db import clear_owner, set_owner
 
 
 def choice_letters(sysop: bool, owner: bool) -> str:
@@ -32,8 +33,21 @@ def detailed_inventory(args, pool=None) -> None:
 
 
 def assign_owner(args, pool=None) -> None:
-    """O: a sysop names the owner of the Iron Works, or leaves it blank to clear the owner. Implemented in step 2."""
-    io.echo("Assign owner: not built yet.", level="info")
+    """O: a sysop names the owner of the Iron Works, or leaves the answer blank to clear the owner.
+
+    The name is tab-completed over the player records. set_owner checks the player exists and writes the one shop row.
+    """
+    from bbsengine6.io.completemoniker import completemoniker
+    # The lookup connection serves completion only, and is closed when the prompt returns (as the player prompt does).
+    with database.connect(args, pool=pool) as lookup:
+        answer = io.inputstring("Owner moniker (blank to clear): ",
+                                completer=completemoniker(lookup, "empyre.player", ["moniker"]))
+    name = (answer or "").strip()
+    if not name:
+        result = clear_owner(args, sysop=True, pool=pool)
+    else:
+        result = set_owner(args, name, sysop=True, pool=pool)
+    io.echo(result["message"], level="success" if result["success"] else "error")
 
 
 def office_main(args, **kwargs) -> bool:

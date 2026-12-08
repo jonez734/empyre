@@ -199,6 +199,17 @@ class _Both:
         self.items.apply(conn, delta)
 
 
+def clear_owner(args, sysop: bool, pool=None) -> dict:
+    """Clear the Iron Works' owner: the shop is unowned. Sysop only."""
+    if sysop is not True:
+        return {"success": False, "message": "only a sysop may change the Iron Works owner"}
+    with database.connect(args, pool=pool) as conn:
+        with database.cursor(conn) as cur:
+            cur.execute("update empyre.__shop set ownermoniker = null, dateupdated = now() where moniker = 'ironworks'")
+        conn.commit()
+    return {"success": True, "message": "the Iron Works has no owner"}
+
+
 def _price_column(direction: str) -> str:
     return "price" if direction == "buy" else "buyprice"
 
