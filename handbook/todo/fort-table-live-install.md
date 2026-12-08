@@ -44,3 +44,9 @@ design.
       `__mercs`, `history`, `history_turn`, `island`, `mercs`, `player`). Non-superuser `opencode` is a member of the
       `zoid6` role, which allows `ALTER ... OWNER TO zoid6`. Grants were unchanged and the views return rows.
 - [x] `--startup` now reports only `empyre.__fort` and `empyre.fort` missing; the installer creates them.
+
+## Status check after ownership transfer
+
+- [x] Re-read on zoid6: no empyre object owned by `opencode`. The earlier ownership listing was captured before the
+      transfer.
+- [ ] Remaining: `empyre.__fort` and `empyre.fort` (created by `--install` as superuser).
