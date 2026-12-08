@@ -12,6 +12,8 @@ from typing import Any
 
 from bbsengine6 import bank, io
 
+from empyre.town import ironworks_seed
+
 APP = "empyre"
 POOL_ACCOUNT = "zoid6_bank"
 
@@ -54,22 +56,9 @@ def create_iron_works(args, conn=None, config=None) -> dict:
     """Create the Iron Works' bank account at zero, and its stock rows at the configured starting counts
     (ironworks.start_* in zoid6.json). The shop earns its coins from sales, so the account is not funded from the pool. A rerun
     finds the account and the stock rows and changes nothing."""
-    from empyre.town import ironworks
-
     svc = bank.BankService(args)
     svc.account.get_or_create(IRON_WORKS_ACCOUNT, 0)
-    start = ironworks.starting_stock(config)
+    items = ironworks_seed.seed_items(config)
     if conn is not None:
-        with conn.cursor() as cur:
-            for item, count in start.items():
-                cur.execute(
-                    "insert into empyre.__shop_item (moniker, location, status, dateupdated, modulepath) "
-                    "values (%s, %s, %s, now(), %s) on conflict (moniker) do nothing",
-                    (item, "town", "open", "ironworks_screen"),
-                )
-                cur.execute(
-                    "insert into empyre.__shop_storage (shopmoniker, itemmoniker, count, dateupdated) "
-                    "values (%s, %s, %s, now()) on conflict do nothing",
-                    (IRON_WORKS_SHOP, item, count),
-                )
+        ironworks_seed.write_items(conn, items)
     return {"success": True, "message": f"{IRON_WORKS_ACCOUNT} ready"}
