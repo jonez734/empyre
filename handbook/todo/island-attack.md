@@ -23,10 +23,11 @@ Status: rules and lock-and-commit built and tested against zoid6test. Not playab
      archive's behaviour for partial damage, if any.
 3. **Attack messages.** Attacker and owner get a result screen. The news entry is written,
    but no message is shown to either player yet.
-4. **Turn cost: check built, cost undecided.** `attackisland` refuses an island attack at the
-   daily cap (`player.TURNSPERDAY`), via `has_turn_left`. Tests: `test_island_attack_turn.py`.
-   The attack does not spend an extra turn (play.py spends one per play). Whether an island
-   attack should cost a turn of its own is undecided; the archive shows no such cost.
+4. **Turn cost: built.** An island attack costs one turn, win or lose, spent on the locked
+   attacker row in the same transaction (`island_commit._apply`). A busy lock or a refused
+   attack keeps the turn. `attackisland` refuses at the daily cap (`has_turn_left`). Purpose:
+   throttle how often a player can attack, including bots. Tests: `test_island_attack_commit.py`,
+   `test_island_attack_turn.py`.
 5. **Live check.** Run the attack in a connected session against zoid6test, including a real
    `busy` lock from a second session.
 6. **Lock wait config.** `combat.lock_wait_seconds` comes from `empyre.json`; confirm the

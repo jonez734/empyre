@@ -93,6 +93,11 @@ def _apply(cur, attacker_row, owner_row, island_row, forts, result: dict, island
     a_res = _with_value(a_res, "soldiers", max(0, _soldiers_of(a_res) - result["soldiers_lost"]))
 
     cur.execute("update empyre.__player set resources = %s where moniker = %s", (json.dumps(a_res), attacker_row["moniker"]))
+    # An attack costs one turn, win or lose (turncount is the daily count, play.py). Spent on the locked row.
+    cur.execute(
+        "update empyre.__player set turncount = coalesce(turncount, 0) + 1 where moniker = %s",
+        (attacker_row["moniker"],),
+    )
     cur.execute("update empyre.__island set resources = %s where moniker = %s", (json.dumps(i_res), islandmoniker))
     _write_news(cur, attacker_row["moniker"], owner_row["moniker"], islandmoniker, result)
     return a_res, i_res

@@ -164,3 +164,47 @@ def test_the_island_is_locked_before_the_players_and_players_in_moniker_order(wo
     assert order[0] == ("island", ISL)
     players = [m for kind, m in order if kind == "player"]
     assert players == sorted(players)
+
+
+def turncount_of(test_args, test_pool, moniker):
+    with database.connect(test_args, pool=test_pool) as c:
+        with database.cursor(c) as cur:
+            cur.execute("select turncount from empyre.__player where moniker = %s", (moniker,))
+            return int(cur.fetchone()["turncount"] or 0)
+
+
+def set_turncount(test_args, test_pool, moniker, value):
+    with database.connect(test_args, pool=test_pool) as c:
+        with database.cursor(c) as cur:
+            cur.execute("update empyre.__player set turncount = %s where moniker = %s", (value, moniker))
+        c.commit()
+
+
+def test_a_won_attack_spends_one_turn(world, test_args, test_pool):
+    set_turncount(test_args, test_pool, ATT, 5)
+    with patch.object(combat_island, "fight", return_value=win()):
+        commit.attack_island(test_args, ATT, ISL, pool=test_pool)
+    assert turncount_of(test_args, test_pool, ATT) == 6
+
+
+def test_a_lost_attack_also_spends_one_turn(world, test_args, test_pool):
+    set_turncount(test_args, test_pool, ATT, 5)
+    with patch.object(combat_island, "fight", return_value=loss()), patch.object(
+        flow, "stock_share", side_effect=lambda stock: {k: 0 for k in stock}
+    ):
+        commit.attack_island(test_args, ATT, ISL, pool=test_pool)
+    assert turncount_of(test_args, test_pool, ATT) == 6
+
+
+def test_a_busy_attack_keeps_the_turn(world, test_args, test_pool):
+    set_turncount(test_args, test_pool, ATT, 5)
+    with patch.object(commit, "_lock_island", side_effect=commit.LockBusy("busy")):
+        commit.attack_island(test_args, ATT, ISL, pool=test_pool)
+    assert turncount_of(test_args, test_pool, ATT) == 5
+
+
+def test_a_refused_attack_on_own_island_keeps_the_turn(world, test_args, test_pool):
+    set_turncount(test_args, test_pool, OWN, 5)
+    with pytest.raises(ValueError):
+        commit.attack_island(test_args, OWN, ISL, pool=test_pool)
+    assert turncount_of(test_args, test_pool, OWN) == 5
