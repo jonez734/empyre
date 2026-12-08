@@ -6,6 +6,6 @@
 set -eu
 here="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(cd "$here/.." && pwd)"
-PYTHONPATH="$here/src:$work/bbsengine6/py/src:$work/bed/src${PYTHONPATH:+:$PYTHONPATH}"
+PYTHONPATH="$here/src:$work/bbsengine6/py/src:$work/bed/src:$work/zoid6/src${PYTHONPATH:+:$PYTHONPATH}"
 export PYTHONPATH
 exec "$here/.venv/bin/python" -m empyre "$@"
