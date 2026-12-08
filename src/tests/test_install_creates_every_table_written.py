@@ -19,7 +19,7 @@ def classes():
 
 def test_the_ironworks_table_is_created_by_the_install():
     assert "empyre.__ironworks" in classes()
-    assert ("empyre.__ironworks", "ironworks.sql") in startup.CLASSES
+    assert ("empyre.__ironworks", "__ironworks.sql") in startup.CLASSES
 
 
 def test_every_table_written_at_install_is_in_the_class_list():

@@ -10,7 +10,8 @@ import pytest
 
 from bbsengine6 import database
 
-SQL_PATH = Path(__file__).resolve().parents[1] / "empyre" / "sql" / "history.sql"
+SQL_PATH = Path(__file__).resolve().parents[1] / "empyre" / "sql" / "__history.sql"
+VIEW_PATH = Path(__file__).resolve().parents[1] / "empyre" / "sql" / "history.sql"
 SUBJECT = "zz_history_test"
 TURN_A = "2026-01-01 00:00:00+00"
 TURN_B = "2026-01-02 00:00:00+00"
@@ -40,8 +41,10 @@ def test_history_is_long_format_not_per_metric_columns():
 
 def test_history_views_are_defined_with_grants():
     sql = sql_text()
-    assert "create or replace view empyre.history as" in sql
-    assert "create or replace view empyre.history_turn as" in sql
+    views = VIEW_PATH.read_text(encoding="utf-8")
+    assert "create or replace view empyre.history as" in views
+    assert "create view empyre.history_turn as" in views
+    assert "grant select on empyre.history to term, web, sysop" in views
     assert "grant select on empyre.__history to term, web, sysop" in sql
 
 

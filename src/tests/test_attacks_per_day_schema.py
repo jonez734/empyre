@@ -6,7 +6,7 @@ SQL = Path(__file__).resolve().parents[1] / "empyre" / "sql"
 
 
 def test_fresh_create_has_the_attack_columns():
-    text = (SQL / "player.sql").read_text(encoding="utf-8")
+    text = (SQL / "__player.sql").read_text(encoding="utf-8")
     assert '"attacksday" date' in text
     assert '"attackstoday" bigint' in text
 

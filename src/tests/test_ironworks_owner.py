@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-SQL = Path(__file__).resolve().parents[1] / "empyre" / "sql" / "ironworks.sql"
+SQL = Path(__file__).resolve().parents[1] / "empyre" / "sql" / "__ironworks_shop.sql"
 startup = importlib.import_module("empyre.startup.main")
 
 

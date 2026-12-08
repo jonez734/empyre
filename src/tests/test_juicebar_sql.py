@@ -28,5 +28,5 @@ def test_mercs_hiredby_matches_the_player_moniker_type():
     # The foreign key needs the same type as empyre.__player.moniker (citext). A text column fails to create it.
     from pathlib import Path
 
-    sql = (Path(__file__).resolve().parents[1] / "empyre" / "sql" / "mercs.sql").read_text(encoding="utf-8")
+    sql = (Path(__file__).resolve().parents[1] / "empyre" / "sql" / "__mercs.sql").read_text(encoding="utf-8")
     assert "hiredbymoniker citext" in sql
