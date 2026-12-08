@@ -144,3 +144,40 @@ def restock(stock: int, count: int, sysop: bool) -> int:
     if int(count) < 1:
         raise ValueError("restock at least one")
     return int(stock) + int(count)
+
+
+# ---- Restock: the Iron Works buys from players at a lower price than it sells (handbook/todo/ironworks-restock.md) ----
+
+DEFAULT_BUY = {"cannons": 25, "cannonballs": 1}
+DEFAULT_RETAIL = {"cannons": DEFAULT_CANNON_PRICE, "cannonballs": DEFAULT_PRICE}
+
+
+def buy_price(item: str, path=None) -> int:
+    """What the Iron Works pays a player for one ``item``: town.ironworks.buy_<item>_price. A value below one, or a value
+    not below the retail price, falls back to the default (the buy price must stay under retail)."""
+    key = {"cannons": "buy_cannon_price", "cannonballs": "buy_cannonball_price"}[item]
+    try:
+        cfg = json.loads(Path(path or CONFIG_FILE).read_text(encoding="utf-8"))
+        value = int(cfg.get("town", {}).get("ironworks", {}).get(key, DEFAULT_BUY[item]))
+    except (OSError, ValueError, TypeError, AttributeError):
+        return DEFAULT_BUY[item]
+    if value < 1 or value >= DEFAULT_RETAIL[item]:
+        return DEFAULT_BUY[item]
+    return value
+
+
+def buy_cost(count: int, price: int) -> int:
+    """What the Iron Works pays for ``count`` items at ``price`` each."""
+    return int(count) * int(price)
+
+
+def can_buy_from_player(shop_coins: int, cost: int) -> bool:
+    """The Iron Works can buy only what its own account can pay for."""
+    return int(shop_coins) >= int(cost)
+
+
+def add_stock(stock: int, count: int) -> int:
+    """The stock after the Iron Works buys ``count`` from a player. Must be at least one."""
+    if int(count) < 1:
+        raise ValueError("buy at least one")
+    return int(stock) + int(count)

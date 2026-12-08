@@ -111,3 +111,42 @@ def test_a_restock_must_be_at_least_one():
     except ValueError:
         return
     raise AssertionError("restock must add at least one")
+
+
+def test_the_iron_works_buy_price_for_cannons_is_read_from_config(tmp_path):
+    p = tmp_path / "empyre.json"
+    p.write_text(json.dumps({"town": {"ironworks": {"buy_cannon_price": 30}}}), encoding="utf-8")
+    assert works.buy_price("cannons", str(p)) == 30
+
+
+def test_the_iron_works_buy_price_defaults_below_retail(tmp_path):
+    none = str(tmp_path / "none.json")
+    assert works.buy_price("cannons", none) == 25
+    assert works.buy_price("cannonballs", none) == 1
+
+
+def test_the_buy_price_must_be_below_the_retail_price(tmp_path):
+    p = tmp_path / "empyre.json"
+    p.write_text(json.dumps({"town": {"ironworks": {"buy_cannon_price": 80}}}), encoding="utf-8")
+    assert works.buy_price("cannons", str(p)) == works.DEFAULT_BUY["cannons"]
+
+
+def test_a_restock_purchase_pays_the_player_count_times_the_buy_price():
+    assert works.buy_cost(count=4, price=25) == 100
+
+
+def test_the_shop_cannot_buy_more_than_it_can_pay_for():
+    assert works.can_buy_from_player(shop_coins=99, cost=100) is False
+    assert works.can_buy_from_player(shop_coins=100, cost=100) is True
+
+
+def test_a_buy_from_a_player_adds_to_stock():
+    assert works.add_stock(stock=5, count=3) == 8
+
+
+def test_a_buy_from_a_player_must_be_at_least_one():
+    try:
+        works.add_stock(stock=5, count=0)
+    except ValueError:
+        return
+    raise AssertionError("buying zero must be refused")
