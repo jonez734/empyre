@@ -50,6 +50,12 @@ def assign_owner(args, pool=None) -> None:
     io.echo(result["message"], level="success" if result["success"] else "error")
 
 
+def office_help(**_kw) -> None:
+    """The office's help: every key it offers, so the O here (owner) is explained beside the shop's O (office)."""
+    io.echo("{f6}The office.")
+    io.echo("R restock  L ledger  I inventory  O owner (assign or clear)  X back")
+
+
 def office_main(args, **kwargs) -> bool:
     """Open the office for a sysop or the owner. Anyone else is refused before any figure is read."""
     player = kwargs.get("player")
@@ -67,7 +73,7 @@ def office_main(args, **kwargs) -> bool:
             return False
     letters = choice_letters(sysop=sysop, owner=True)
     while True:
-        choice = io.inputchoice(f"office [{letters}]: ", letters, "X")
+        choice = io.inputchoice(f"office [{letters}]: ", letters, "X", help=office_help)
         if choice in (None, "", "X"):
             return True
         if choice == "R" and sysop:
