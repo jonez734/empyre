@@ -1,6 +1,6 @@
 # 02 transact() core tests (written first, failing)
 
-Status: open. Depends on: 01. Blocks: 03.
+Status: done (11 passing, `src/tests/test_trade_core.py`). Depends on: 01. Blocks: 03.
 
 Run against `zoid6test` with scratch rows, removed afterwards.
 

@@ -1,6 +1,6 @@
 # 03 transact() core implementation
 
-Status: open. Depends on: 02. Blocks: 04, 05.
+Status: done (`src/empyre/trade_core.py`). Depends on: 02. Blocks: 04, 05.
 
 File: `src/empyre/trade_core.py`.
 
