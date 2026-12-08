@@ -23,11 +23,12 @@ def main(args, **kwargs):
                 if database.createschema(args, "empyre") is False:
                     io.echo(" FAIL ", level="error")
                     return False
-            for t in ("__player", '__ship", "__island", "__shop", "__shop_storage"):
-                if database.importsql(args, f) is False:
+            # Tables first (the __<name>.sql files), then the views that read them.
+            for t in ("__player", "__ship", "__island", "__shop", "__shop_item", "__shop_storage"):
+                if database.importsql(args, t) is False:
                     io.echo(" FAIL ", level="error")
                     return False
-            for f in ("player", "ships", "colony", "island", "shop", "shop_storage"):
+            for f in ("player", "ship", "island", "shop", "shop_item", "shop_storage"):
                 if database.importsql(args, f) is False:
                     io.echo(" FAIL ", level="error")
                     return False

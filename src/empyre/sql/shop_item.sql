@@ -6,4 +6,4 @@ create or replace view empyre.shop_item as
     left outer join engine.__member as currentmember on (currentmember.loginid = CURRENT_USER)
 ;
 
-grant select on empyre.shop_storage to web, term, sysop;
+grant select on empyre.shop_item to web, term, sysop;
