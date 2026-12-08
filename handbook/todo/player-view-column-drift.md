@@ -1,13 +1,18 @@
 # empyre.player view and column name drift
 
-Status: found while applying the attacks-per-day migration. Needs a decision before the view is changed.
+Status: resolved. Canonical name: `daterankchanged` (the repo's `sql/player.sql`).
 
-The repo defines the `daterankchanged` column in `sql/player.sql`, but the live tables disagree:
+Found while applying the attacks-per-day migration. `zoid6` had `datepromoted`; `zoid6test` had
+`daterankchanged` with an out-of-date view.
 
-- [x] `zoid6`: `empyre.__player` has `datepromoted`. The `empyre.player` view refers to `datepromoted`.
-- [x] `zoid6test`: `empyre.__player` has `daterankchanged`, and its view is out of date.
-- [ ] Decide the canonical name (`daterankchanged` in the repo, or `datepromoted` live). A rename on `zoid6` needs a migration that is safe to re-run.
-- [ ] Recreate `empyre.player` so it includes `attacksday` and `attackstoday`. The view is built with `p.*`, so it keeps the columns it had at creation, and Postgres will not rename view columns with `create or replace`. A drop and recreate is needed. Nothing depends on the view; the grants are `empyre_member`, `sysop`, `term`, `web` (select) and `term`, `sysop` (all on the table).
-- [ ] Do not re-run any migration that recreates the view until the column name is decided. Doing so on `zoid6` failed once and left the view missing for a moment; it was restored by hand.
+- [x] Decide the canonical name: `daterankchanged`.
+- [x] Rename migration `sql/migrate_rank_changed_column.sql`: renames `datepromoted` to `daterankchanged` only if the
+      old name exists and the new one does not, then rebuilds `empyre.player`. Safe to re-run.
+- [x] Applied to `zoid6test`, then re-run there: ok.
+- [x] Applied to `zoid6`, then re-run there: ok. The view has the table's columns, the two attack fields, and both
+      local-time columns. Grants unchanged.
+- [x] Full suite after the rename: 1428 passed, 37 skipped, 2 xfailed.
+- [ ] The bbsengine6 capture `captures/player_new.py` still says `datepromoted`. It is a historical snapshot; leave it.
 
-Current state: `attacksday` and `attackstoday` exist on `zoid6` and `zoid6test`. The `empyre.player` view does not show them yet, so `load()` reads the table, not the view, for the attack fields.
+Earlier incident: a view recreate on `zoid6` failed after the view had been dropped; it was restored by hand before
+this migration was written. The migration now checks before it renames.
