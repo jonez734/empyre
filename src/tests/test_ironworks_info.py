@@ -63,20 +63,6 @@ def test_an_empty_ledger_is_an_empty_log_not_an_error():
     assert info.render_ledger([]) == ["No transactions yet."]
 
 
-def test_the_info_screen_is_offered_as_V_to_sysops_and_owner_only():
-    menu = importlib.import_module("empyre.town.ironworks_menu")
-    keys_sysop = {o.letter for o in menu.ironworks_options(lambda *a: None, sysop=True, owner=False)}
-    keys_owner = {o.letter for o in menu.ironworks_options(lambda *a: None, sysop=False, owner=True)}
-    keys_other = {o.letter for o in menu.ironworks_options(lambda *a: None, sysop=False, owner=False)}
-    assert "V" in keys_sysop and "V" in keys_owner
-    assert "V" not in keys_other
-
-
-def test_the_menu_option_V_runs_the_info_screen():
-    menu = importlib.import_module("empyre.town.ironworks_menu")
-    with patch.object(info, "main", return_value=True) as run_info:
-        menu.run_option(MagicMock(), SimpleNamespace(moniker="zz_sysop"), "V", pool=None)
-    run_info.assert_called_once()
 
 
 def test_the_screen_passes_the_owner_to_the_menu():

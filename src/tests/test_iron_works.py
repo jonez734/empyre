@@ -1,7 +1,6 @@
 """The Iron Works: the town shop that sells cannons and cannonballs (key I).
 
-Pure rules and the menu entry. Cannons are priced by ironworks.cannon_price in zoid6.json (default 50 coins); cannonballs by
-ironworks.cannonball_price (default 2 coins). Both are charged through the bank before any stock changes.
+Pure stock and cost rules. Prices come from the database (empyre.__shop_item); the seed is tested separately.
 """
 
 import importlib
@@ -29,48 +28,18 @@ def test_the_iron_works_menu_option_is_built():
     assert "Iron Works" in opts["I"].label
 
 
-def test_the_default_cannon_price_is_fifty(tmp_path):
-    assert works.cannon_price(str(tmp_path / "none.json")) == 50
 
 
-def test_the_cannon_price_is_read_from_config(tmp_path):
-    assert works.cannon_price(source=cfg(tmp_path, ironworks={"cannon_price": 80})) == 80
 
 
-def test_a_cannon_price_below_one_falls_back_to_the_default(tmp_path):
-    assert works.cannon_price(source=cfg(tmp_path, ironworks={"cannon_price": 0})) == 50
 
 
-def test_the_cannonball_price_still_comes_from_the_shared_key(tmp_path):
-    assert works.ball_price(source=cfg(tmp_path, ironworks={"cannonball_price": 3})) == 3
 
 
-def test_buying_cannons_adds_them_to_the_stock():
-    assert works.buy_cannons(count=2, have=5) == 7
 
 
-def test_buying_zero_cannons_is_refused():
-    try:
-        works.buy_cannons(count=0, have=5)
-    except ValueError:
-        return
-    raise AssertionError("zero cannons must be refused")
 
 
-def test_the_starting_stock_is_read_from_config(tmp_path):
-    p = tmp_path / "empyre.json"
-    p.write_text(json.dumps({"ironworks": {"start_cannons": 12, "start_cannonballs": 300}}), encoding="utf-8")
-    assert works.starting_stock(source=str(p)) == {"cannons": 12, "cannonballs": 300}
-
-
-def test_the_starting_stock_defaults_to_none(tmp_path):
-    assert works.starting_stock(str(tmp_path / "none.json")) == {"cannons": 0, "cannonballs": 0}
-
-
-def test_a_negative_starting_stock_is_refused_and_taken_as_zero(tmp_path):
-    p = tmp_path / "empyre.json"
-    p.write_text(json.dumps({"ironworks": {"start_cannons": -4}}), encoding="utf-8")
-    assert works.starting_stock(source=str(p))["cannons"] == 0
 
 
 def test_a_sale_is_allowed_when_stock_covers_it():
@@ -113,22 +82,10 @@ def test_a_restock_must_be_at_least_one():
     raise AssertionError("restock must add at least one")
 
 
-def test_the_iron_works_buy_price_for_cannons_is_read_from_config(tmp_path):
-    p = tmp_path / "empyre.json"
-    p.write_text(json.dumps({"ironworks": {"buy_cannon_price": 30}}), encoding="utf-8")
-    assert works.buy_price("cannons", source=str(p)) == 30
 
 
-def test_the_iron_works_buy_price_defaults_below_retail(tmp_path):
-    none = str(tmp_path / "none.json")
-    assert works.buy_price("cannons", none) == 25
-    assert works.buy_price("cannonballs", none) == 1
 
 
-def test_the_buy_price_must_be_below_the_retail_price(tmp_path):
-    p = tmp_path / "empyre.json"
-    p.write_text(json.dumps({"ironworks": {"buy_cannon_price": 80}}), encoding="utf-8")
-    assert works.buy_price("cannons", source=str(p)) == works.DEFAULT_BUY["cannons"]
 
 
 def test_a_restock_purchase_pays_the_player_count_times_the_buy_price():

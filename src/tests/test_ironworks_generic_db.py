@@ -122,3 +122,22 @@ def test_restock_item_is_refused_for_a_non_sysop(world, test_args, test_pool):
 def test_an_item_that_is_not_in_the_shop_is_refused(world, test_args, test_pool):
     result = shop.buy_item(test_args, PLAYER, "dragons", 1, pool=test_pool)
     assert result["success"] is False
+
+
+def test_a_sold_out_item_refuses_the_sale(world, test_args, test_pool):
+    shop.buy_item(test_args, PLAYER, "cannons", 10, pool=test_pool)
+    assert stock(test_args, test_pool, "cannons") == 0
+    result = shop.buy_item(test_args, PLAYER, "cannons", 1, pool=test_pool)
+    assert result["success"] is False
+
+
+def test_a_refused_buy_back_does_not_take_the_players_items(world, test_args, test_pool):
+    """The shop cannot pay: the player keeps the items and the shop keeps the stock."""
+    with database.connect(test_args) as c:
+        with database.cursor(c) as cur:
+            cur.execute("update bank.__account set balance=0 where moniker=%s", (SHOP_ACCOUNT,))
+        c.commit()
+    result = shop.sell_item(test_args, PLAYER, "cannons", 2, pool=test_pool)
+    assert result["success"] is False
+    assert held(test_args, test_pool, "cannons") == 4
+    assert stock(test_args, test_pool, "cannons") == 10

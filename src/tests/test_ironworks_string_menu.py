@@ -69,3 +69,23 @@ def test_the_choice_prompt_lists_only_the_letters_offered():
     with patch.object(sm.io, "inputchoice", return_value="X") as ic:
         sm.run_loop(MagicMock(), SimpleNamespace(moniker="zz_p"), sysop=False, owner=False, pool=None)
     assert ic.call_args.args[1] == "BSX"
+
+
+def test_v_runs_the_info_screen():
+    player = SimpleNamespace(moniker="zz_sysop")
+    answers = iter(["V", "X"])
+    with patch.object(sm.io, "inputchoice", side_effect=lambda *a, **k: next(answers)), \
+         patch.object(sm.ironworks_info, "main", return_value=True) as info_main:
+        sm.run_loop(MagicMock(), player, sysop=True, owner=False, pool=None)
+    info_main.assert_called_once()
+
+
+def test_r_restocks_for_a_sysop():
+    player = SimpleNamespace(moniker="zz_sysop")
+    answers = iter(["R", "X"])
+    with patch.object(sm.io, "inputchoice", side_effect=lambda *a, **k: next(answers)), \
+         patch.object(sm, "inputshopitemname", return_value="cannons"), \
+         patch.object(sm, "ask_count", return_value=3), \
+         patch.object(sm.cannonball_db, "restock_item", return_value={"success": True, "message": "ok"}) as restock:
+        sm.run_loop(MagicMock(), player, sysop=True, owner=False, pool=None)
+    restock.assert_called_once()
