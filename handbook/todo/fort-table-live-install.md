@@ -22,9 +22,14 @@ design.
     scripts/empyre-run.sh --install --databasename zoid6 --bed-disable
     scripts/empyre-run.sh --startup --databasename zoid6 --bed-disable
 
-- [ ] Run `--install` again (the island key is fixed; the fort table can now be created). It creates `__fort` and `fort`, moves every empyre relation to `zoid6`, grants roles, creates
+- [x] Run `--install` again: all 18 classes now ok (fort table and view created). The run then stopped at bank funding.
+- [ ] Bank funding needs zoid6's install first. `zoid6_bank` was 0 on `zoid6`, and `empyre --install` refuses to fund
+      `empyre_bank` from an empty pool. Run in this order, as superuser:
+        1. `zoid6 --install` (issues the 10,000,000 pool to `zoid6_bank`; bed's install is present).
+        2. `scripts/empyre-run.sh --install --databasename zoid6 --bed-disable` (funds `empyre_bank` with 100,000).
+      Both are idempotent: a rerun funds nothing more. It creates `__fort` and `fort`, moves every empyre relation to `zoid6`, grants roles, creates
       the `empyre:message` identity, and funds `empyre_bank`.
-- [ ] Run `--startup`. It must report nothing missing.
+- [ ] Run `--startup`. It must report nothing missing (objects owned by `opencode` are moved by the install's owner pass).
 
 ## Environment
 
