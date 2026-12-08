@@ -37,6 +37,8 @@ def test_buy_asks_for_an_item_then_buys_it_then_loops_until_leave():
     with patch.object(sm.io, "inputchoice", side_effect=lambda *a, **k: next(answers)), \
          patch.object(sm, "inputshopitemname", return_value="cannons") as ask, \
          patch.object(sm, "ask_count", return_value=2), \
+         patch.object(sm, "item_quote", return_value={"unit": 50, "total": 100}), \
+         patch.object(sm, "confirm_sale", return_value=True), \
          patch.object(sm.cannonball_db, "buy_item", return_value={"success": True, "message": "ok"}) as buy:
         sm.run_loop(MagicMock(), player, sysop=False, owner=False, pool=None)
     ask.assert_called_once()
@@ -50,6 +52,8 @@ def test_sell_asks_for_an_item_and_sells_it():
     with patch.object(sm.io, "inputchoice", side_effect=lambda *a, **k: next(answers)), \
          patch.object(sm, "inputshopitemname", return_value="cannonballs"), \
          patch.object(sm, "ask_count", return_value=5), \
+         patch.object(sm, "item_quote", return_value={"unit": 25, "total": 125}), \
+         patch.object(sm, "confirm_sale", return_value=True), \
          patch.object(sm.cannonball_db, "sell_item", return_value={"success": True, "message": "ok"}) as sell:
         sm.run_loop(MagicMock(), player, sysop=False, owner=False, pool=None)
     assert sell.call_args.args[2] == "cannonballs"

@@ -35,6 +35,14 @@ def ask_count(prompt: str, **kwargs):
     return None if count is None or count < 1 else count
 
 
+def item_quote(args, item: str, direction: str, count: int, pool=None) -> dict:
+    """The unit price and total for ``count`` of ``item``, read from the item row. A buy is at the sale price; a sell is
+    at the buy-back price."""
+    row = cannonball_db._item_row(args, item, pool=pool)
+    unit = int(row["price"] if direction == "buy" else row["buyprice"])
+    return {"unit": unit, "total": unit * int(count)}
+
+
 def _buy(args, player, pool):
     item = inputshopitemname(args, pool=pool, prompt="Buy which item? ")
     if item is None:
@@ -42,6 +50,10 @@ def _buy(args, player, pool):
     count = ask_count(f"How many {item}? ")
     if count is None:
         io.echo("Nothing bought.", level="info")
+        return
+    quote = item_quote(args, item, "buy", count, pool=pool)
+    if not confirm_sale(item, count, quote["unit"], quote["total"], "buy"):
+        io.echo("Cancelled. Nothing was bought.", level="info")
         return
     result = cannonball_db.buy_item(args, player.moniker, item, count, pool=pool)
     io.echo(result["message"], level="success" if result["success"] else "error")
@@ -54,6 +66,10 @@ def _sell(args, player, pool):
     count = ask_count(f"How many {item} to sell? ")
     if count is None:
         io.echo("Nothing sold.", level="info")
+        return
+    quote = item_quote(args, item, "sell", count, pool=pool)
+    if not confirm_sale(item, count, quote["unit"], quote["total"], "sell"):
+        io.echo("Cancelled. Nothing was sold.", level="info")
         return
     result = cannonball_db.sell_item(args, player.moniker, item, count, pool=pool)
     io.echo(result["message"], level="success" if result["success"] else "error")
