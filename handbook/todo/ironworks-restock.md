@@ -1,6 +1,6 @@
 # Iron Works: restock by buying from players
 
-Status: core built (`9dc8505`, `fcec244`). The restock is not yet on the screen or live.
+Status: built. The buy-back is on the Iron Works menu as `S` (`ironworks_menu.py`), and the sale logic is in `cannonball_db.sell_to_ironworks`. The trigger is still open.
 
 ## Rule
 
@@ -19,13 +19,13 @@ Status: core built (`9dc8505`, `fcec244`). The restock is not yet on the screen 
 
 ## To build
 
-- [ ] Restock entry on the Iron Works screen: a player chooses the item and count to sell (open to every player, not
-      only sysops).
-- [ ] Show the buy price and the shop's coins on the screen, so a player sees whether the shop can pay.
+- [x] Restock entry on the Iron Works menu: option `S` lets any player sell cannons or cannonballs to the shop (`ironworks_menu.py`).
+- [x] The buy price is shown when a player chooses `S`. The shop's coins are not yet shown.
+- [ ] Show the shop's coin balance on the screen, so a player sees whether it can pay.
 - [ ] Live check in a connected session.
 
 ## Open
 
 - [ ] Whether a player sells to the shop only when stock is low (the user's phrase "when it is time for a restock").
       Decide the trigger: a player-initiated sale at any time, or only when the stock is under a threshold.
-- [ ] Whether the sysop's restock (`R`, no coins) remains, alongside the player buyback.
+- [x] The sysop's restock (`R`, no coins) remains, alongside the player buy-back (`S`). Both are on the menu.

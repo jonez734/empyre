@@ -1,6 +1,6 @@
 # Iron Works: inventory, restock, and player trade
 
-Status: stock, install, and sysop restock built. Player trade saved for later. Decisions from the user:
+Status: built on the shop model. Stock lives in `empyre.__shop_storage` (one row per shop and item). Player trade is saved for later (`ironworks-player-trade.md`). Decisions from the user:
 
 - Starting stock comes from config keys.
 - A sysop can restock. No supplier for now.
@@ -9,7 +9,7 @@ Status: stock, install, and sysop restock built. Player trade saved for later. D
 
 ## Inventory
 
-- [x] Stock table `empyre.__ironworks` (item, count). Items: `cannons`, `cannonballs`. (`sql/ironworks.sql`, `30f37e9`)
+- [x] Stock in `empyre.__shop_storage` (shopmoniker, itemmoniker, count), with items in `empyre.__shop_item` (`cannons`, `cannonballs`). Originally built as `empyre.__ironworks` (`30f37e9`); moved to the shop model afterwards (`ae65b09`).
 - [x] A sale takes its count from stock. A sale larger than stock is refused, with no coins taken and no stock changed. (`30f37e9`)
 - [x] Starting stock from config: `ironworks.start_cannons`, `ironworks.start_cannonballs` in zoid6.json (default 0). (`70258a2`)
 - [x] The stock row is created at install with the configured starting count. A rerun changes nothing. (`70258a2`)

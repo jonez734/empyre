@@ -26,6 +26,6 @@ price rules decided first.
 
 ## Notes
 
-- Player-held cannons and cannonballs are the player's stock (`resources`). Shop stock is `empyre.__ironworks`.
+- Player-held cannons and cannonballs are the player's stock (`resources`). Shop stock is `empyre.__shop_storage` (shop `ironworks`).
 - Ownership of the trade depends on the security-definer decision: a trade that moves another player's stock may need
   a definer function. Not decided.

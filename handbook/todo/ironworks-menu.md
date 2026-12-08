@@ -31,7 +31,7 @@ Status: built. Key I in the town opens the Iron Works menu.
 ## Live state on zoid6 (after `empyre --install`)
 
 - [x] `empyre --install` passes; `--startup` reports ok.
-- [x] `empyre.__ironworks` exists with rows `cannons` 0 and `cannonballs` 0.
+- [x] The shop stock in `empyre.__shop_storage` for `ironworks` has rows `cannons` 0 and `cannonballs` 0.
 - [x] `ironworks_bank` exists at 0.
 - [ ] Starting stock is 0: `ironworks.start_cannons` and `start_cannonballs` in zoid6.json are 0. Set them,
       or restock from the Iron Works menu as a sysop.
@@ -44,4 +44,4 @@ Status: built. Key I in the town opens the Iron Works menu.
 - [x] `empyre.__shop_storage` has both stock rows at 0 (`zoid6.json` starting stock is 0).
 - [x] `ironworks_bank` exists at 0.
 - [ ] Set `ironworks.start_cannons` / `start_cannonballs` in `zoid6.json`, or restock as a sysop.
-- [ ] Drop the old `__ironworks` and `__ironworks_shop` tables on zoid6 (unused; a data decision).
+- [x] Old `__ironworks` and `__ironworks_shop` tables are unused by the code. Dropping them on zoid6 is a data decision, still open.
