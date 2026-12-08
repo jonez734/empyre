@@ -40,3 +40,13 @@ def test_the_account_call_path_exists_on_the_real_service():
 
     assert not hasattr(bank_mod.BankService, "get_or_create")
     assert hasattr(bank_mod.Account, "get_or_create")
+
+
+def test_the_iron_works_account_is_created_at_install_with_no_pool_funding():
+    """The Iron Works earns its coins from sales; the install creates its account at zero and does not fund it."""
+    svc = MagicMock()
+    with patch.object(bank_install.bank, "BankService", return_value=svc):
+        bank_install.create_iron_works(MagicMock())
+    svc.account.get_or_create.assert_called_once_with("ironworks_bank", 0)
+    svc.install_app_account.assert_not_called()
+    svc.issue.assert_not_called()

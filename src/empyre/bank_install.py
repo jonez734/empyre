@@ -44,3 +44,14 @@ def fund_app(args: argparse.Namespace, app: str = APP, *, allocation: dict | Non
         io.echo(f"{app} --install: bank funding failed: {result.get('message')}", level="error")
         return {"success": False, "message": result.get("message", "funding failed")}
     return result
+
+
+IRON_WORKS_ACCOUNT = "ironworks_bank"
+
+
+def create_iron_works(args) -> dict:
+    """Create the Iron Works' own bank account at zero. The shop earns its coins from sales, so the install does not
+    fund it from the pool. A rerun finds the account and changes nothing."""
+    svc = bank.BankService(args)
+    svc.account.get_or_create(IRON_WORKS_ACCOUNT, 0)
+    return {"success": True, "message": f"{IRON_WORKS_ACCOUNT} ready"}
