@@ -17,7 +17,7 @@ Status: building.
 - [x] 02 Core tests (`trade-02-core-tests.md`). Written first, failing.
 - [x] 03 Core implementation `empyre/trade_core.py` (`trade-03-core.md`).
 - [x] 04 `trade()` delegates to the core (`trade-04-delegate.md`).
-- [ ] 05 Iron Works switches to the core (`trade-05-ironworks.md`).
+- [x] 05 Iron Works switches to the core (`trade-05-ironworks.md`).
 - [ ] 06 Config keys and install seed (`trade-06-config.md`).
 
 ## Rules for every step

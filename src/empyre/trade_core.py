@@ -3,7 +3,10 @@
 Moves stock and money for one buy or sell. It never prints and never commits: the caller owns the connection.
 
 Semantics:
-- ``stock`` is the adapter for the holding that changes: a buy adds to it, a sell takes from it.
+- ``stock`` is the adapter for the holding that changes. The core never infers a gain or a loss: the caller passes the
+  signed change in that holding (``delta``), and the adapter applies it. A player's buy is +count to the player's items
+  and -count to the shop's row; a player's sell is the reverse. The adapter's ``check(conn, delta)`` returns None when the
+  holding can take the change, or the refusal message.
 - The money moved is ``total - fee`` on both sides (the fee is withheld, as trade() does today).
 - A buy debits ``moniker`` and, when ``counterparty`` is given, credits it. A sell debits ``counterparty`` and credits
   ``moniker``. With no counterparty only the player's side moves, which is trade()'s current behaviour.
@@ -35,8 +38,11 @@ def transact(conn, args, *, moniker: str, item: str, count: int, direction: str,
              fee_percent, counterparty, stock, coins=None) -> dict:
     """Buy or sell ``count`` of ``item`` for ``moniker`` at ``price`` each. Returns {success, message, stock, coins}.
 
-    ``coins`` is the player's coin count when the caller holds it (trade() does, on the player object). When it is None
-    the bank balance is read instead (the shops do).
+    ``stock`` is an adapter with ``lock(conn)``, ``check(conn, delta)`` (None, or the refusal message) and
+    ``apply(conn, delta)``. ``delta`` is the signed change in the **player's** holding: ``+count`` on a buy, ``-count`` on
+    a sell. An adapter whose own row moves the other way (the shop's stock) negates it inside ``check`` and ``apply``.
+
+    ``coins`` is the player's coin count when the caller holds it; None reads the bank balance (the shops do).
     """
     if direction not in ("buy", "sell"):
         raise ValueError(f"direction must be buy or sell, not {direction!r}")
@@ -45,44 +51,44 @@ def transact(conn, args, *, moniker: str, item: str, count: int, direction: str,
         return {"success": False, "message": "quantity must be at least one", "stock": None, "coins": None}
 
     stock.lock(conn)
-    have = int(stock.get(conn))
     total = count * int(price)
     net = total - fee_on(total, fee_percent)
     bank_service = bank.BankService(args)
     if coins is None:
         coins = bank_service.get_balance(moniker)
 
+    # The delta is the change in the player's holding. The stock adapter decides what it means for its own row
+    # (a shop's row moves the opposite way to the player's items).
     if direction == "buy":
         if coins < net:
-            return {"success": False, "message": f"you need {net - coins} more coins",
-                    "stock": have, "coins": coins}
-        new_stock = have + count
+            return {"success": False, "message": f"you need {net - coins} more coins", "stock": None, "coins": coins}
+        delta = count
     else:
-        if count > have:
-            return {"success": False, "message": f"you only have {have} to sell",
-                    "stock": have, "coins": coins}
-        new_stock = have - count
+        delta = -count
 
-    stock.set(conn, new_stock)
+    refusal = stock.check(conn, delta)
+    if refusal is not None:
+        return {"success": False, "message": refusal, "stock": None, "coins": coins}
+
+    stock.apply(conn, delta)
     try:
         if direction == "buy":
-            steps = [(moniker, net, True, "purchase"), ]
+            steps = [(moniker, net, True, "purchase")]
             if counterparty:
                 steps.append((counterparty, net, False, "sale"))
         else:
-            steps = [(moniker, net, False, "sale"), ]
+            steps = [(moniker, net, False, "sale")]
             if counterparty:
                 steps.insert(0, (counterparty, net, True, "purchase"))
         for who, amount, debit, label in steps:
             result = _move(args, who, amount, debit=debit, label=label,
                            description=f"{direction} {count} {item}")
             if not result or result.get("success", False) is not True:
-                stock.set(conn, have)
+                stock.apply(conn, -delta)
                 return {"success": False, "message": (result or {}).get("message", "unknown error"),
-                        "stock": have, "coins": coins, "bank": True}
+                        "stock": None, "coins": coins, "bank": True}
     except Exception:
-        stock.set(conn, have)
+        stock.apply(conn, -delta)
         raise
 
-    return {"success": True, "message": "ok", "stock": new_stock,
-            "coins": bank_service.get_balance(moniker)}
+    return {"success": True, "message": "ok", "stock": None, "coins": bank_service.get_balance(moniker)}

@@ -16,7 +16,7 @@ ITEM = "zz_core_widget"
 
 
 class CountingStock:
-    """A stock adapter over a plain resource dict on the player row. Records the order of lock and get."""
+    """A stock adapter over a plain resource dict on the player row. Records lock, check and apply in order."""
 
     def __init__(self, moniker, item):
         self.moniker = moniker
@@ -29,18 +29,24 @@ class CountingStock:
             cur.execute("select resources from empyre.__player where moniker = %s for update", (self.moniker,))
             cur.fetchone()
 
-    def get(self, conn):
-        self.events.append("get")
+    def _current(self, conn):
         with database.cursor(conn) as cur:
             cur.execute("select resources from empyre.__player where moniker = %s", (self.moniker,))
             return int((cur.fetchone()["resources"].get(self.item) or {}).get("value") or 0)
 
-    def set(self, conn, value):
-        self.events.append("set")
+    def check(self, conn, delta):
+        self.events.append("check")
+        have = self._current(conn)
+        if have + delta < 0:
+            return f"you only have {have} to sell"
+        return None
+
+    def apply(self, conn, delta):
+        self.events.append("apply")
         with database.cursor(conn) as cur:
             cur.execute("select resources from empyre.__player where moniker = %s", (self.moniker,))
             res = dict(cur.fetchone()["resources"] or {})
-            res[self.item] = {"value": int(value)}
+            res[self.item] = {"value": self._current(conn) + int(delta)}
             cur.execute("update empyre.__player set resources = %s where moniker = %s",
                         (json.dumps(res), self.moniker))
 
@@ -208,7 +214,7 @@ def test_the_stock_is_locked_before_it_is_read(world, test_args, test_pool):
     with database.connect(test_args, pool=test_pool) as c:
         _transact(test_args, c, count=1, direction="buy", price=100, stock=stock)
         c.commit()
-    assert stock.events[:2] == ["lock", "get"]
+    assert stock.events[:2] == ["lock", "check"]
 
 
 # ---- the core does not print, and does not commit ----

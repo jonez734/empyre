@@ -23,20 +23,6 @@ SHOP = "ironworks"
 
 
 
-def _sell_stock(args, item: str, count: int, pool=None) -> dict:
-    """Check the stock covers ``count`` and deplete it, in one locked update. Refused when sold out."""
-    with database.connect(args, pool=pool) as conn:
-        with database.cursor(conn) as cur:
-            cur.execute("select count from empyre.__shop_storage where shopmoniker = %s and itemmoniker = %s for update", (SHOP, item))
-            row = cur.fetchone()
-            if row is None:
-                return {"success": False, "message": f"the Iron Works has no {item}"}
-            if not cannonballs.can_sell(int(row["count"]), count):
-                return {"success": False, "message": f"the Iron Works has only {row['count']} {item} left"}
-            cur.execute("update empyre.__shop_storage set count = %s, dateupdated = now() where shopmoniker = %s and itemmoniker = %s",
-                        (cannonballs.deplete(int(row["count"]), count), SHOP, item))
-        conn.commit()
-    return {"success": True}
 
 
 def restock(args, item: str, count: int, sysop: bool, pool=None) -> dict:
@@ -54,21 +40,6 @@ def restock(args, item: str, count: int, sysop: bool, pool=None) -> dict:
     except (PermissionError, ValueError) as e:
         return {"success": False, "message": str(e)}
     return {"success": True, "message": f"restocked {count} {item}; now {new}"}
-
-
-def _take_and_credit(svc, playermoniker: str, total: int, reason: str, label: str) -> dict:
-    """Debit the player and credit the Iron Works account. Refused when the shop account does not exist, before any coin
-    moves. If the credit is refused after the debit, the debit is reversed, so the player keeps the coins."""
-    if not svc.account.get(SHOP_ACCOUNT):
-        return {"success": False, "message": "the Iron Works is closed: its account does not exist yet"}
-    charged = svc.remove_funds(playermoniker, total, transaction_type=f"{label}_purchase", description=reason)
-    if not charged or charged.get("success") is False:
-        return {"success": False, "message": (charged or {}).get("message", "the bank refused the charge")}
-    credited = svc.add_funds(SHOP_ACCOUNT, total, transaction_type=f"{label}_sale", description=reason)
-    if not credited or credited.get("success") is False:
-        svc.add_funds(playermoniker, total, transaction_type=f"{label}_refund", description=reason)
-        return {"success": False, "message": (credited or {}).get("message", "the Iron Works could not take the coins")}
-    return {"success": True}
 
 
 
@@ -137,81 +108,138 @@ def _item_row(args, item: str, pool=None):
             return cur.fetchone()
 
 
+class _ShopStock:
+    """A shop item's stock row (empyre.__shop_storage) as one side of trade_core.transact.
+
+    The core passes the change in the player's holding. The shop's row moves the other way: a player's buy takes stock
+    out of the shop, so the adapter negates the delta. Locked for update.
+    """
+
+    def __init__(self, item):
+        self.item = item
+
+    def lock(self, conn):
+        with database.cursor(conn) as cur:
+            cur.execute("select count from empyre.__shop_storage where shopmoniker = %s and itemmoniker = %s for update",
+                        (SHOP, self.item))
+            if cur.fetchone() is None:
+                raise LookupError(f"the Iron Works has no {self.item} stock row")
+
+    def _current(self, conn) -> int:
+        with database.cursor(conn) as cur:
+            cur.execute("select count from empyre.__shop_storage where shopmoniker = %s and itemmoniker = %s",
+                        (SHOP, self.item))
+            return int(cur.fetchone()["count"])
+
+    def check(self, conn, delta):
+        have = self._current(conn)
+        if have - int(delta) < 0:
+            return f"the Iron Works has only {have} {self.item} left"
+        return None
+
+    def apply(self, conn, delta):
+        with database.cursor(conn) as cur:
+            cur.execute("update empyre.__shop_storage set count = count - %s, dateupdated = now() "
+                        "where shopmoniker = %s and itemmoniker = %s", (int(delta), SHOP, self.item))
+
+
+class _PlayerItems:
+    """The player's items (resources) on the player row. Applies the core's delta as given."""
+
+    def __init__(self, moniker, item):
+        self.moniker = moniker
+        self.item = item
+
+    def lock(self, conn):
+        with database.cursor(conn) as cur:
+            cur.execute("select resources from empyre.__player where moniker = %s for update", (self.moniker,))
+            if cur.fetchone() is None:
+                raise LookupError("no such player")
+
+    def _held(self, conn) -> int:
+        with database.cursor(conn) as cur:
+            cur.execute("select resources from empyre.__player where moniker = %s", (self.moniker,))
+            return int((cur.fetchone()["resources"].get(self.item) or {}).get("value") or 0)
+
+    def check(self, conn, delta):
+        have = self._held(conn)
+        if have + int(delta) < 0:
+            return f"you only have {have} {self.item}"
+        return None
+
+    def apply(self, conn, delta):
+        with database.cursor(conn) as cur:
+            cur.execute("select resources from empyre.__player where moniker = %s", (self.moniker,))
+            res = dict(cur.fetchone()["resources"] or {})
+            res[self.item] = {"value": self._held(conn) + int(delta)}
+            cur.execute("update empyre.__player set resources = %s where moniker = %s",
+                        (json.dumps(res), self.moniker))
+
+
+class _Both:
+    """The shop's row and the player's items, moved together. A refusal on either side refuses the whole; an apply
+    runs on both, so one connection's rollback undoes both."""
+
+    def __init__(self, shop_stock, items):
+        self.shop_stock = shop_stock
+        self.items = items
+
+    def lock(self, conn):
+        self.shop_stock.lock(conn)
+        self.items.lock(conn)
+
+    def check(self, conn, delta):
+        refusal = self.shop_stock.check(conn, delta)
+        if refusal is not None:
+            return refusal
+        return self.items.check(conn, delta)
+
+    def apply(self, conn, delta):
+        self.shop_stock.apply(conn, delta)
+        self.items.apply(conn, delta)
+
+
+def _shop_trade(args, playermoniker: str, item: str, count: int, direction: str, price: int, pool=None) -> dict:
+    """One buy or sell for the Iron Works in one transaction through trade_core. The shop charges no fee. A refusal or an
+    error rolls the whole thing back, the shop's stock and the player's items with it."""
+    from empyre import trade_core
+    if int(count) < 1:
+        return {"success": False, "message": "at least one"}
+    with database.connect(args, pool=pool) as conn:
+        try:
+            result = trade_core.transact(
+                conn, args,
+                moniker=playermoniker, item=item, count=count, direction=direction, price=price,
+                fee_percent=0, counterparty=SHOP_ACCOUNT,
+                stock=_Both(_ShopStock(item), _PlayerItems(playermoniker, item)),
+            )
+        except LookupError as e:
+            conn.rollback()
+            return {"success": False, "message": str(e)}
+        except Exception:
+            conn.rollback()
+            raise
+        if result["success"]:
+            conn.commit()
+        else:
+            conn.rollback()
+    return result
+
+
 def buy_item(args, playermoniker: str, item: str, count: int, pool=None) -> dict:
-    """The player buys ``count`` of ``item`` at the item's sale price. Stock, then coins, then the player's stock."""
+    """The player buys ``count`` of ``item`` at the item's sale price, in one transaction."""
     row = _item_row(args, item, pool=pool)
     if row is None:
         return {"success": False, "message": f"the Iron Works does not sell {item}"}
-    if int(count) < 1:
-        return {"success": False, "message": "buy at least one"}
-    total = cannonballs.cost(count, row["price"])
-    svc = bank.BankService(args)
-    if not cannonballs.can_afford(svc.get_balance(playermoniker), total):
-        return {"success": False, "message": f"you need {total} coins for {count} {item}"}
-    stocked = _sell_stock(args, item, count, pool=pool)
-    if stocked["success"] is False:
-        return stocked
-    paid = _take_and_credit(svc, playermoniker, total, f"{item} x{count}", item)
-    if paid["success"] is False:
-        return paid
-    with database.connect(args, pool=pool) as conn:
-        with database.cursor(conn) as cur:
-            cur.execute("select resources from empyre.__player where moniker = %s for update", (playermoniker,))
-            res = dict(cur.fetchone()["resources"] or {})
-            have = int((res.get(item) or {}).get("value") or 0)
-            res[item] = {"value": have + int(count)}
-            cur.execute("update empyre.__player set resources = %s where moniker = %s",
-                        (json.dumps(res), playermoniker))
-        conn.commit()
-    return {"success": True, "message": f"bought {count} {item} for {total} coins"}
+    return _shop_trade(args, playermoniker, item, count, "buy", row["price"], pool=pool)
 
 
 def sell_item(args, playermoniker: str, item: str, count: int, pool=None) -> dict:
-    """The player sells ``count`` of ``item`` to the shop at the item's buy price. Refused when the player lacks them."""
+    """The player sells ``count`` of ``item`` to the shop at the item's buy price, in one transaction."""
     row = _item_row(args, item, pool=pool)
     if row is None:
         return {"success": False, "message": f"the Iron Works does not buy {item}"}
-    if int(count) < 1:
-        return {"success": False, "message": "sell at least one"}
-    total = cannonballs.buy_cost(count, row["buyprice"])
-    svc = bank.BankService(args)
-    if not svc.account.get(SHOP_ACCOUNT):
-        return {"success": False, "message": "the Iron Works is closed: its account does not exist yet"}
-    if not cannonballs.can_buy_from_player(svc.get_balance(SHOP_ACCOUNT), total):
-        return {"success": False, "message": "the Iron Works cannot afford that many right now"}
-    with database.connect(args, pool=pool) as conn:
-        with database.cursor(conn) as cur:
-            cur.execute("select resources from empyre.__player where moniker = %s for update", (playermoniker,))
-            prow = cur.fetchone()
-            if prow is None:
-                return {"success": False, "message": "no such player"}
-            pres = dict(prow["resources"] or {})
-            have = int((pres.get(item) or {}).get("value") or 0)
-            if have < int(count):
-                return {"success": False, "message": f"you only have {have} {item}"}
-            cur.execute("select count from empyre.__shop_storage where shopmoniker = %s and itemmoniker = %s for update",
-                        (SHOP, item))
-            srow = cur.fetchone()
-            if srow is None:
-                return {"success": False, "message": f"the Iron Works has no {item} stock row"}
-            paid = svc.remove_funds(SHOP_ACCOUNT, total, transaction_type=f"{item}_buyback",
-                                    description=f"bought {count} {item} from {playermoniker}")
-            if not paid or paid.get("success") is False:
-                return {"success": False, "message": (paid or {}).get("message", "the Iron Works could not pay")}
-            received = svc.add_funds(playermoniker, total, transaction_type=f"{item}_sold_to_ironworks",
-                                     description=f"sold {count} {item} to the Iron Works")
-            if not received or received.get("success") is False:
-                svc.add_funds(SHOP_ACCOUNT, total, transaction_type=f"{item}_buyback_refund",
-                              description=f"refund: sale of {count} {item}")
-                return {"success": False, "message": (received or {}).get("message", "the sale could not be paid")}
-            pres[item] = {"value": have - int(count)}
-            cur.execute("update empyre.__player set resources = %s where moniker = %s",
-                        (json.dumps(pres), playermoniker))
-            cur.execute("update empyre.__shop_storage set count = %s, dateupdated = now() "
-                        "where shopmoniker = %s and itemmoniker = %s",
-                        (cannonballs.add_stock(int(srow["count"]), count), SHOP, item))
-        conn.commit()
-    return {"success": True, "message": f"sold {count} {item} to the Iron Works for {total} coins"}
+    return _shop_trade(args, playermoniker, item, count, "sell", row["buyprice"], pool=pool)
 
 
 def restock_item(args, item: str, count: int, sysop: bool, pool=None) -> dict:

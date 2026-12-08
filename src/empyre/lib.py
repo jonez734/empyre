@@ -304,7 +304,10 @@ def setbottombar(args, buf, **kwargs) -> None:
 
 
 class _PlayerStock:
-    """The player's own resource as the stock side of trade_core.transact. The player row is saved by trade()."""
+    """The player's own resource as the stock side of trade_core.transact. The player row is saved by trade().
+
+    The delta is the change in the player's holding, so this adapter applies it as given.
+    """
 
     def __init__(self, player, name):
         self.player = player
@@ -313,11 +316,14 @@ class _PlayerStock:
     def lock(self, conn):
         return None
 
-    def get(self, conn):
-        return int(getattr(self.player, self.name))
+    def check(self, conn, delta):
+        have = int(getattr(self.player, self.name))
+        if have + delta < 0:
+            return f"you only have {have} to sell"
+        return None
 
-    def set(self, conn, value):
-        setattr(self.player, self.name, int(value))
+    def apply(self, conn, delta):
+        setattr(self.player, self.name, int(getattr(self.player, self.name)) + int(delta))
 
 
 def _refusal_text(result) -> str:
