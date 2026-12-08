@@ -1,0 +1,88 @@
+"""The Iron Works top-level menu, as a string menu (handbook/todo/ironworks-data-driven.md).
+
+inputchoice over B (buy), S (sell), X (leave), and R (sysop restock) and V (info, owner or sysop). B and S then ask
+for an item with inputshopitemname (tab completion; hotkey, name, or unique prefix). Nothing is read in key mode.
+"""
+
+from bbsengine6 import io
+
+from . import cannonball_db
+from . import ironworks_info
+from .ironworks_prompt import inputshopitemname
+
+
+def choice_letters(sysop: bool, owner: bool) -> str:
+    """The top-level letters offered to this player, in display order. X always leaves."""
+    letters = "BS"
+    if sysop:
+        letters += "R"
+    if sysop or owner:
+        letters += "V"
+    return letters + "X"
+
+
+def ask_count(prompt: str, **kwargs):
+    count = io.inputinteger(prompt, 0, **kwargs)
+    return None if count is None or count < 1 else count
+
+
+def _buy(args, player, pool):
+    item = inputshopitemname(args, pool=pool, prompt="Buy which item? ")
+    if item is None:
+        return
+    count = ask_count(f"How many {item}? ")
+    if count is None:
+        io.echo("Nothing bought.", level="info")
+        return
+    result = cannonball_db.buy_item(args, player.moniker, item, count, pool=pool)
+    io.echo(result["message"], level="success" if result["success"] else "error")
+
+
+def _sell(args, player, pool):
+    item = inputshopitemname(args, pool=pool, prompt="Sell which item? ")
+    if item is None:
+        return
+    count = ask_count(f"How many {item} to sell? ")
+    if count is None:
+        io.echo("Nothing sold.", level="info")
+        return
+    result = cannonball_db.sell_item(args, player.moniker, item, count, pool=pool)
+    io.echo(result["message"], level="success" if result["success"] else "error")
+
+
+def _restock(args, pool):
+    item = inputshopitemname(args, pool=pool, prompt="Restock which item? ")
+    if item is None:
+        return
+    count = ask_count(f"How many {item} to add? ")
+    if count is None:
+        io.echo("Nothing restocked.", level="info")
+        return
+    result = cannonball_db.restock_item(args, item, count, sysop=True, pool=pool)
+    io.echo(result["message"], level="success" if result["success"] else "error")
+
+
+def show_help(**_kw) -> None:
+    """The Iron Works help: the top-level letters, then the shop's prices (from the database, not config)."""
+    io.echo("{f6}Welcome to the Iron Works.")
+    io.echo("B buy  S sell  R restock (sysop)  V info  X leave")
+
+
+def run_loop(args, player, sysop: bool, owner: bool, pool=None) -> None:
+    """Read a letter, run its action, and repeat until X. The prompt lists only the letters this player is offered."""
+    letters = choice_letters(sysop=sysop, owner=owner)
+    while True:
+        choice = io.inputchoice(
+            "iron works [" + letters + "]: ", letters, "X",
+            help=show_help,
+        )
+        if choice in (None, "", "X"):
+            return
+        if choice == "B":
+            _buy(args, player, pool)
+        elif choice == "S":
+            _sell(args, player, pool)
+        elif choice == "R":
+            _restock(args, pool)
+        elif choice == "V":
+            ironworks_info.main(args, player=player, pool=pool)
