@@ -1,19 +1,16 @@
---\echo ship
--- @since 20230824
-create table if not exists empyre.__ship (
-    "moniker" citext unique not null primary key,
-    "playermoniker" citext constraint fk_empyre_ship_playermoniker references empyre.__player(moniker) on update cascade on delete set null,
-    "location" text,
-    "status" text,
-    "manifest" jsonb,
-    "navigator" boolean,
-    "kind" text, --# @ty tmovacik "cargo" first, then "passengers" (dad)
-    "datedocked" timestamptz,
-    "datecreated" timestamptz,
-    "createdbymoniker" citext constraint fk_empyre_ship_createdbyid references engine.__member(moniker) on update cascade on delete set null,
-    "dateupdated" timestamptz,
-    "updatedbymoniker" citext constraint fk_empyre_ship_updatedbyid references engine.__member(moniker) on update cascade on delete set null
-);
+--\echo shipview
+-- @since 20230716
+create or replace view empyre.ship as
+    select
+        s.*,
+        timezone(currentmember.tz, s.datedocked) as datedockedlocal,
+        timezone(currentmember.tz, s.datecreated) as datecreatedlocal,
+        timezone(currentmember.tz, s.dateupdated) as dateupdatedlocal
+--        player.moniker as playermoniker
+    from empyre.__ship as s
+    left join empyre.__player as player on (player.moniker = s.playermoniker)
+    left join engine.__member as member on (player.moniker = s.playermoniker and player.membermoniker = member.moniker)
+    left join engine.__member as currentmember on (currentmember.loginid = current_user)
+;
 
-grant all on empyre.__ship to term, sysop;
-grant select on empyre.__ship to web;
+grant select on empyre.ship to web, term, sysop;
