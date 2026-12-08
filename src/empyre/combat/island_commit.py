@@ -15,6 +15,7 @@ import psycopg
 from bbsengine6 import database
 
 from . import island_attack
+from ..fort.lib import fort_resource
 from .offline import LockBusy, lock_wait_seconds
 
 
@@ -77,11 +78,11 @@ def _apply(cur, attacker_row, owner_row, island_row, forts, result: dict, island
     i_res = island_row["resources"]
 
     if result["winner"] == "attacker":
+        # The loot is the destroyed forts' own stock. It is written to the attacker; the forts are removed with it.
         for name in island_attack.LOOT_KEYS:
             taken = result["loot"][name]
             if taken:
                 a_res = _with_value(a_res, name, _stock_of(a_res)[name] + taken)
-                i_res = _with_value(i_res, name, _stock_of(i_res)[name] - taken)
         destroyed = result["forts_destroyed"]
         for fort in forts[:destroyed]:
             cur.execute("delete from empyre.__fort where moniker = %s", (fort["moniker"],))
@@ -91,6 +92,15 @@ def _apply(cur, attacker_row, owner_row, island_row, forts, result: dict, island
                 a_res = _with_value(a_res, name, _stock_of(a_res)[name] - lost)
 
     a_res = _with_value(a_res, "soldiers", max(0, _soldiers_of(a_res) - result["soldiers_lost"]))
+
+    # Cannonballs spent in the fight leave the forts that still stand (handbook/todo/cannon-spending.md). Cannons are
+    # unchanged; the destroyed forts were removed above.
+    for fort in result.get("forts_after") or []:
+        cur.execute(
+            "update empyre.__fort set resources = jsonb_set(coalesce(resources, '{}'::jsonb), '{cannonballs}', %s::jsonb) "
+            "where moniker = %s",
+            (json.dumps({"value": int(fort_resource(fort, "cannonballs"))}), fort["moniker"]),
+        )
 
     cur.execute("update empyre.__player set resources = %s where moniker = %s", (json.dumps(a_res), attacker_row["moniker"]))
     # An attack costs one turn, win or lose (turncount is the daily count, play.py). Spent on the locked row.
