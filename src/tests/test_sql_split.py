@@ -11,9 +11,9 @@ SQL = Path(__file__).resolve().parents[1] / "empyre" / "sql"
 startup = importlib.import_module("empyre.startup.main")
 
 # Files that define a table and a view together, which must be split: each gets __<name>.sql and <name>.sql.
-MIXED = ("island", "player", "fort", "colony", "newsentry", "mercs", "history", "ship")
+MIXED = ("island", "player", "fort", "colony", "newsentry", "mercs", "history", "ship", "shop", "shop_item", "shop_storage")
 # Table-only files: the Iron Works has no view, so it is only split into its table files (no view file).
-TABLE_ONLY = ("ironworks", "ironworks_shop")
+TABLE_ONLY = ()
 
 
 def text(name):
@@ -58,8 +58,12 @@ def test_the_install_points_each_table_and_view_at_its_own_file():
             assert cls[f"empyre.{name}"] == f"{name}.sql", f"empyre.{name} must load {name}.sql"
     assert cls.get("empyre.__island") == "__island.sql"
     assert cls.get("empyre.island") == "island.sql"
-    assert cls.get("empyre.__ironworks") == "__ironworks.sql"
-    assert cls.get("empyre.__ironworks_shop") == "__ironworks_shop.sql"
+    assert cls.get("empyre.__shop") == "__shop.sql"
+    assert cls.get("empyre.__shop_item") == "__shop_item.sql"
+    assert cls.get("empyre.__shop_storage") == "__shop_storage.sql"
+    assert cls.get("empyre.shop") == "shop.sql"
+    assert cls.get("empyre.shop_item") == "shop_item.sql"
+    assert cls.get("empyre.shop_storage") == "shop_storage.sql"
 
 
 def test_the_views_come_after_their_tables_in_the_install():

@@ -235,7 +235,7 @@ def set_owner(args, playermoniker, sysop: bool, pool=None) -> dict:
                 cur.execute("select 1 from empyre.__player where moniker = %s", (playermoniker,))
                 if cur.fetchone() is None:
                     return {"success": False, "message": f"no player named {playermoniker}"}
-                cur.execute("update empyre.__ironworks_shop set owner = %s, dateupdated = now() where id = 1",
+                cur.execute("update empyre.__shop set ownermoniker = %s, dateupdated = now() where moniker = 'ironworks'",
                             (playermoniker,))
             conn.commit()
     except psycopg.Error as e:  # e.g. the foreign key refusing an unknown owner: report it, do not crash the screen

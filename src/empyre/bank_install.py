@@ -47,6 +47,7 @@ def fund_app(args: argparse.Namespace, app: str = APP, *, allocation: dict | Non
 
 
 IRON_WORKS_ACCOUNT = "ironworks_bank"
+IRON_WORKS_SHOP = "ironworks"
 
 
 def create_iron_works(args, conn=None, config=None) -> dict:
@@ -62,8 +63,16 @@ def create_iron_works(args, conn=None, config=None) -> dict:
         with conn.cursor() as cur:
             for item, count in start.items():
                 cur.execute(
-                    "insert into empyre.__ironworks (item, count, dateupdated) values (%s, %s, now()) "
-                    "on conflict (item) do nothing",
-                    (item, count),
+                    "insert into empyre.__shop_storage (shopmoniker, itemmoniker, count, dateupdated) "
+                    "values (%s, %s, %s, now()) on conflict do nothing",
+                    (IRON_WORKS_SHOP, item, count),
                 )
+    if conn is not None:
+        # The Iron Works shop record (empyre.__shop). Created once, with no owner; a rerun leaves it alone.
+        with conn.cursor() as cur:
+            cur.execute(
+                "insert into empyre.__shop (moniker, location, status, ownermoniker, dateupdated, modulepath) "
+                "values (%s, %s, %s, %s, now(), %s) on conflict (moniker) do nothing",
+                (IRON_WORKS_SHOP, "town", "open", None, "ironworks_screen"),
+            )
     return {"success": True, "message": f"{IRON_WORKS_ACCOUNT} ready"}

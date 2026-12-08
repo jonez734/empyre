@@ -20,9 +20,14 @@ def main(args, **kwargs):
         conn = database.connect(args, pool=pool)
         with conn:
             if database.schemaexists(args, "empyre") is False:
-                io.echo(" FAIL ", level="error")
-                return False
-            for f in ("player", "ships", "colony", "island"):
+                if database.createschema(args, "empyre") is False:
+                    io.echo(" FAIL ", level="error")
+                    return False
+            for t in ("__player", '__ship", "__island", "__shop", "__shop_storage"):
+                if database.importsql(args, f) is False:
+                    io.echo(" FAIL ", level="error")
+                    return False
+            for f in ("player", "ships", "colony", "island", "shop", "shop_storage"):
                 if database.importsql(args, f) is False:
                     io.echo(" FAIL ", level="error")
                     return False

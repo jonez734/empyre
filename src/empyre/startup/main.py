@@ -21,8 +21,9 @@ CLASSES = (
     ("empyre.__newsentry", "__newsentry.sql"),
     ("empyre.__mercs", "__mercs.sql"),
     ("empyre.__history", "__history.sql"),
-    ("empyre.__ironworks", "__ironworks.sql"),
-    ("empyre.__ironworks_shop", "__ironworks_shop.sql"),
+    ("empyre.__shop", "__shop.sql"),
+    ("empyre.__shop_item", "__shop_item.sql"),
+    ("empyre.__shop_storage", "__shop_storage.sql"),
     ("empyre.player", "player.sql"),
     ("empyre.island", "island.sql"),
     ("empyre.fort", "fort.sql"),
@@ -32,6 +33,9 @@ CLASSES = (
     ("empyre.mercs", "mercs.sql"),
     ("empyre.history", "history.sql"),
     ("empyre.history_turn", "history.sql"),
+    ("empyre.shop", "shop.sql"),
+    ("empyre.shop_item", "shop_item.sql"),
+    ("empyre.shop_storage", "shop_storage.sql"),
 )
 # Every class verify() requires. The views and base tables both count.
 REQUIRED = tuple(c for c, _ in CLASSES)
@@ -160,7 +164,16 @@ def _missing_items(args, conn) -> list:
     for name, owner in sorted(_relation_owners(conn).items()):
         if owner != OWNER:
             missing.append(f"{SCHEMA}.{name} is owned by {owner}, not {OWNER}")
+    if not _shop_record_exists(conn, "ironworks"):
+        missing.append("shop record ironworks is missing from empyre.__shop (run empyre --install)")
     return missing
+
+
+def _shop_record_exists(conn, moniker: str) -> bool:
+    """True when the shop record exists. Read-only."""
+    with conn.cursor() as cur:
+        cur.execute("select moniker from empyre.__shop where moniker = %s", (moniker,))
+        return cur.fetchone() is not None
 
 
 def verify(args, **kwargs) -> bool:

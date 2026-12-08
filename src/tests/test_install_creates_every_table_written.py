@@ -17,9 +17,9 @@ def classes():
     return {cls for cls, _ in startup.CLASSES}
 
 
-def test_the_ironworks_table_is_created_by_the_install():
-    assert "empyre.__ironworks" in classes()
-    assert ("empyre.__ironworks", "__ironworks.sql") in startup.CLASSES
+def test_the_shop_tables_are_created_by_the_install():
+    assert "empyre.__shop_storage" in classes()
+    assert ("empyre.__shop_storage", "__shop_storage.sql") in startup.CLASSES
 
 
 def test_every_table_written_at_install_is_in_the_class_list():
