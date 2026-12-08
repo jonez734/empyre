@@ -1,0 +1,30 @@
+# Fort table and view on zoid6: install
+
+Status: not applied. Needs a superuser to run `empyre --install`. This session runs as `opencode`, which is refused by
+design.
+
+## Findings
+
+- [x] `zoid6` has no `empyre.__fort` table and no `empyre.fort` view. `--startup` reports both missing.
+- [x] Objects created by hand as `opencode` (`__history`, `__mercs`, `history`, `history_turn`, `mercs`, `player`,
+      `__history_id_seq`) are owned by `opencode`, not `zoid6`. `--startup` reports them. `--install` moves them.
+- [x] `fort.sql` and the `empyre.fort` view are in the install class list (`startup/main.py` `CLASSES`). Existing
+      classes are skipped, so `--install` does not rewrite the `empyre.player` view.
+- [x] A dry run on a scratch copy of the schema stopped at the superuser gate, as designed. The scratch database was
+      dropped.
+
+## Run on zoid6, as `jam` or `postgres`
+
+    scripts/empyre-run.sh --install --databasename zoid6 --bed-disable
+    scripts/empyre-run.sh --startup --databasename zoid6 --bed-disable
+
+- [ ] Run `--install`. It creates `__fort` and `fort`, moves every empyre relation to `zoid6`, grants roles, creates
+      the `empyre:message` identity, and funds `empyre_bank`.
+- [ ] Run `--startup`. It must report nothing missing.
+
+## Environment
+
+- [x] No `/tmp` dependency. `scripts/empyre-run.sh` runs from the checkout's `.venv` with the sibling sources on
+      `PYTHONPATH`. `make venv` cannot finish in this sandbox (a `tar` step cannot read `captures/`), so the venv is
+      populated directly.
+- [x] `.venv/` is git-ignored.
