@@ -1,0 +1,72 @@
+"""Database side of cannonball purchase and install (handbook/todo/cannonball-supply.md).
+
+A purchase charges the coins through the bank first; only an accepted charge adds the balls to the player's stock. If
+the bank refuses, nothing changes. An install locks the player and the fort, moves balls from the player into the fort
+(up to the fort's cap), and commits once.
+"""
+
+import json
+
+from bbsengine6 import bank, database
+
+from . import cannonballs
+
+
+def buy_balls(args, playermoniker: str, count: int, price: int, pool=None) -> dict:
+    """Charge ``count * price`` coins and add ``count`` balls to the player's stock. Refused when the coins are short."""
+    try:
+        total = cannonballs.cost(count, price)
+    except (TypeError, ValueError):
+        return {"success": False, "message": "bad count or price"}
+    svc = bank.BankService(args)
+    if not cannonballs.can_afford(svc.get_balance(playermoniker), total):
+        return {"success": False, "message": f"you need {total} coins for {count} cannonballs"}
+
+    # The charge is trade()'s debit: remove_funds on the player's account. A refusal stops here, before any stock change.
+    charged = svc.remove_funds(playermoniker, total, transaction_type="cannonball_purchase",
+                               description=f"cannonballs x{count}")
+    if not charged or charged.get("success") is False:
+        return {"success": False, "message": (charged or {}).get("message", "the bank refused the charge")}
+
+    with database.connect(args, pool=pool) as conn:
+        with database.cursor(conn) as cur:
+            cur.execute("select resources from empyre.__player where moniker = %s for update", (playermoniker,))
+            row = cur.fetchone()
+            res = dict(row["resources"] or {})
+            have = int((res.get("cannonballs") or {}).get("value") or 0)
+            res["cannonballs"] = {"value": cannonballs.buy(count, have)}
+            cur.execute("update empyre.__player set resources = %s where moniker = %s",
+                        (json.dumps(res), playermoniker))
+        conn.commit()
+    return {"success": True, "message": f"bought {count} cannonballs for {total} coins"}
+
+
+def install_balls(args, playermoniker: str, islandmoniker: str, fortmoniker: str, amount: int, cap: int,
+                  pool=None) -> dict:
+    """Move up to ``amount`` balls from the player into the fort, never past ``cap``. Refused when the fort is not on
+    ``islandmoniker``, or the player does not hold ``amount``."""
+    try:
+        with database.connect(args, pool=pool) as conn:
+            with database.cursor(conn) as cur:
+                cur.execute("select islandmoniker, resources from empyre.__fort where moniker = %s for update",
+                            (fortmoniker,))
+                fort = cur.fetchone()
+                if fort is None or fort["islandmoniker"] != islandmoniker:
+                    return {"success": False, "message": "that fort is not on this island"}
+                cur.execute("select resources from empyre.__player where moniker = %s for update", (playermoniker,))
+                player = cur.fetchone()
+                pres = dict(player["resources"] or {})
+                fres = dict(fort["resources"] or {})
+                have = int((pres.get("cannonballs") or {}).get("value") or 0)
+                held = int((fres.get("cannonballs") or {}).get("value") or 0)
+                left, after = cannonballs.install(have, held, amount, cap)
+                pres["cannonballs"] = {"value": left}
+                fres["cannonballs"] = {"value": after}
+                cur.execute("update empyre.__player set resources = %s where moniker = %s",
+                            (json.dumps(pres), playermoniker))
+                cur.execute("update empyre.__fort set resources = %s where moniker = %s",
+                            (json.dumps(fres), fortmoniker))
+            conn.commit()
+    except ValueError as e:
+        return {"success": False, "message": str(e)}
+    return {"success": True, "message": f"installed {after - held} cannonballs in {fortmoniker}"}
