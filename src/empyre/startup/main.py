@@ -134,9 +134,27 @@ def install_objects(args, **kwargs) -> bool:
             "insert into engine.member_flag(name, defaultvalue, description) "
             "values ('EMPYRE', 'f', 'Empyre Player') on conflict (name) do nothing"
         )
+    # The Iron Works shop record: verify requires it, so it is created here, with the classes it sits in.
+    if ensure_shop_record(conn) is False:
+        return False
     if _move_to_owner(conn) is False:
         return False
     return _grant_roles(args, conn)
+
+
+IRON_WORKS_SHOP = "ironworks"
+
+
+def ensure_shop_record(conn) -> bool:
+    """Create the Iron Works shop record (empyre.__shop, moniker ironworks) if it is missing. Open, no owner. A rerun
+    finds it and changes nothing."""
+    with conn.cursor() as cur:
+        cur.execute(
+            "insert into empyre.__shop (moniker, location, status, ownermoniker, dateupdated, modulepath) "
+            "values (%s, %s, %s, %s, now(), %s) on conflict (moniker) do nothing",
+            (IRON_WORKS_SHOP, "town", "open", None, "ironworks_screen"),
+        )
+    return True
 
 
 def _relation_owners(conn) -> dict:

@@ -72,12 +72,4 @@ def create_iron_works(args, conn=None, config=None) -> dict:
                     "values (%s, %s, %s, now()) on conflict do nothing",
                     (IRON_WORKS_SHOP, item, count),
                 )
-    if conn is not None:
-        # The Iron Works shop record (empyre.__shop). Created once, with no owner; a rerun leaves it alone.
-        with conn.cursor() as cur:
-            cur.execute(
-                "insert into empyre.__shop (moniker, location, status, ownermoniker, dateupdated, modulepath) "
-                "values (%s, %s, %s, %s, now(), %s) on conflict (moniker) do nothing",
-                (IRON_WORKS_SHOP, "town", "open", None, "ironworks_screen"),
-            )
     return {"success": True, "message": f"{IRON_WORKS_ACCOUNT} ready"}

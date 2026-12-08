@@ -12,24 +12,22 @@ startup = importlib.import_module("empyre.startup.main")
 
 
 def test_the_install_creates_the_ironworks_shop_record():
+    startup_mod = importlib.import_module("empyre.startup.main")
     conn = MagicMock()
     cur = MagicMock()
     conn.cursor.return_value.__enter__.return_value = cur
-    with patch.object(install_bank.bank, "BankService", return_value=MagicMock()):
-        result = install_bank.create_iron_works(MagicMock(), conn=conn, config=None)
-    assert result["success"] is True
+    assert startup_mod.ensure_shop_record(conn) is True
     inserts = [c.args for c in cur.execute.call_args_list if "insert into empyre.__shop " in c.args[0]]
     assert inserts, "a shop record must be inserted"
-    assert "on conflict" in inserts[0][0]
     assert "ironworks" in inserts[0][1]
 
 
 def test_the_shop_record_is_insert_if_missing():
+    startup_mod = importlib.import_module("empyre.startup.main")
     conn = MagicMock()
     cur = MagicMock()
     conn.cursor.return_value.__enter__.return_value = cur
-    with patch.object(install_bank.bank, "BankService", return_value=MagicMock()):
-        install_bank.create_iron_works(MagicMock(), conn=conn, config=None)
+    startup_mod.ensure_shop_record(conn)
     sql = [c.args[0] for c in cur.execute.call_args_list if "insert into empyre.__shop " in c.args[0]][0]
     assert "on conflict (moniker) do nothing" in sql
 
@@ -76,3 +74,16 @@ def test_the_install_seeds_the_iron_works_item_rows():
         install_bank.create_iron_works(MagicMock(), conn=conn, config=None)
     item_inserts = [c.args[1][0] for c in cur.execute.call_args_list if "insert into empyre.__shop_item" in c.args[0]]
     assert set(item_inserts) == {"cannons", "cannonballs"}
+
+
+def test_install_objects_creates_the_shop_record_before_verify_runs():
+    """verify requires the Iron Works shop record, so the record must exist by the time install_objects returns."""
+    startup_mod = importlib.import_module("empyre.startup.main")
+    order = []
+    conn = MagicMock()
+    with patch.object(startup_mod, "_import_class", return_value=True), \
+         patch.object(startup_mod, "_move_to_owner", side_effect=lambda c: order.append("owner") or True), \
+         patch.object(startup_mod, "_grant_roles", side_effect=lambda a, c: order.append("grants") or True), \
+         patch.object(startup_mod, "ensure_shop_record", side_effect=lambda c: order.append("record") or True):
+        assert startup_mod.install_objects(MagicMock(), conn=conn) is True
+    assert order.index("record") < order.index("grants")
