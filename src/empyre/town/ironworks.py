@@ -101,3 +101,46 @@ def main(args, **kwargs):
     result = cannonball_db.buy_balls(args, player.moniker, count=raw, price=price, pool=kwargs.get("pool"))
     io.echo(result["message"], level="success" if result["success"] else "error")
     return result["success"]
+
+
+# ---- Stock: finite cannons and cannonballs (handbook/todo/ironworks-inventory.md) ----
+
+STOCK_ITEMS = ("cannons", "cannonballs")
+
+
+def starting_stock(path=None) -> dict:
+    """town.ironworks.start_cannons and start_cannonballs from empyre.json. Missing or negative counts are zero."""
+    try:
+        cfg = json.loads(Path(path or CONFIG_FILE).read_text(encoding="utf-8"))
+        block = cfg.get("town", {}).get("ironworks", {})
+    except (OSError, ValueError, TypeError, AttributeError):
+        block = {}
+    out = {}
+    for item in STOCK_ITEMS:
+        try:
+            value = int(block.get(f"start_{item}", 0))
+        except (TypeError, ValueError):
+            value = 0
+        out[item] = max(value, 0)
+    return out
+
+
+def can_sell(stock: int, count: int) -> bool:
+    """A sale needs the stock to cover it. Sold out means no sale."""
+    return int(count) <= int(stock)
+
+
+def deplete(stock: int, count: int) -> int:
+    """The stock left after selling ``count``. Refused when it would go below zero."""
+    if int(count) > int(stock):
+        raise ValueError("not enough stock")
+    return int(stock) - int(count)
+
+
+def restock(stock: int, count: int, sysop: bool) -> int:
+    """The stock after a sysop adds ``count``. Only a sysop may restock, and it must add at least one."""
+    if sysop is not True:
+        raise PermissionError("only a sysop may restock the Iron Works")
+    if int(count) < 1:
+        raise ValueError("restock at least one")
+    return int(stock) + int(count)

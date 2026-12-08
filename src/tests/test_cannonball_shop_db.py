@@ -75,6 +75,22 @@ def shop_account(test_args, test_pool):
         c.commit()
 
 
+@pytest.fixture
+def stocked(test_args, test_pool):
+    """The Iron Works' stock rows as the install creates them, so a sale has stock to take."""
+    with database.connect(test_args, pool=test_pool) as c:
+        with database.cursor(c) as cur:
+            cur.execute("create table if not exists empyre.__ironworks (item text primary key, count bigint not null default 0 check (count >= 0), dateupdated timestamptz)")
+            cur.execute("delete from empyre.__ironworks where item in ('cannons','cannonballs')")
+            cur.execute("insert into empyre.__ironworks (item, count) values ('cannons', 100), ('cannonballs', 1000)")
+        c.commit()
+    yield
+    with database.connect(test_args, pool=test_pool) as c:
+        with database.cursor(c) as cur:
+            cur.execute("delete from empyre.__ironworks where item in ('cannons','cannonballs')")
+        c.commit()
+
+
 def player_balls(test_args, test_pool):
     with database.connect(test_args, pool=test_pool) as c:
         with database.cursor(c) as cur:
@@ -101,7 +117,7 @@ def coins_of(test_args):
     return bank.BankService(test_args).get_balance(PLAYER)
 
 
-def test_a_purchase_charges_the_coins_and_adds_the_balls(world, shop_account, test_args, test_pool):
+def test_a_purchase_charges_the_coins_and_adds_the_balls(world, shop_account, stocked, test_args, test_pool):
     give_coins(test_args, 50)
     result = dbshop.buy_balls(test_args, PLAYER, count=10, price=2, pool=test_pool)
     assert result["success"] is True
@@ -109,7 +125,7 @@ def test_a_purchase_charges_the_coins_and_adds_the_balls(world, shop_account, te
     assert coins_of(test_args) == 30
 
 
-def test_a_purchase_without_enough_coins_changes_nothing(world, shop_account, test_args, test_pool):
+def test_a_purchase_without_enough_coins_changes_nothing(world, shop_account, stocked, test_args, test_pool):
     give_coins(test_args, 5)
     result = dbshop.buy_balls(test_args, PLAYER, count=10, price=2, pool=test_pool)
     assert result["success"] is False
@@ -117,7 +133,7 @@ def test_a_purchase_without_enough_coins_changes_nothing(world, shop_account, te
     assert coins_of(test_args) == 5
 
 
-def test_an_install_moves_balls_from_the_player_into_the_fort(world, shop_account, test_args, test_pool):
+def test_an_install_moves_balls_from_the_player_into_the_fort(world, shop_account, stocked, test_args, test_pool):
     give_coins(test_args, 50)
     dbshop.buy_balls(test_args, PLAYER, count=10, price=2, pool=test_pool)
     result = dbshop.install_balls(test_args, PLAYER, ISLAND, FORT, amount=6, cap=50, pool=test_pool)
@@ -126,7 +142,7 @@ def test_an_install_moves_balls_from_the_player_into_the_fort(world, shop_accoun
     assert fort_balls(test_args, test_pool) == 6
 
 
-def test_an_install_of_a_fort_on_another_island_is_refused(world, shop_account, test_args, test_pool):
+def test_an_install_of_a_fort_on_another_island_is_refused(world, shop_account, stocked, test_args, test_pool):
     give_coins(test_args, 50)
     dbshop.buy_balls(test_args, PLAYER, count=10, price=2, pool=test_pool)
     result = dbshop.install_balls(test_args, PLAYER, "zz_not_this_island", FORT, amount=6, cap=50, pool=test_pool)
@@ -142,7 +158,7 @@ def cannons_of(test_args, test_pool):
             return int((cur.fetchone()["resources"].get("cannons") or {}).get("value") or 0)
 
 
-def test_buying_cannons_charges_the_coins_and_adds_the_cannons(world, shop_account, test_args, test_pool):
+def test_buying_cannons_charges_the_coins_and_adds_the_cannons(world, shop_account, stocked, test_args, test_pool):
     give_coins(test_args, 200)
     result = dbshop.buy_cannons(test_args, PLAYER, count=3, price=50, pool=test_pool)
     assert result["success"] is True
@@ -150,7 +166,7 @@ def test_buying_cannons_charges_the_coins_and_adds_the_cannons(world, shop_accou
     assert coins_of(test_args) == 50
 
 
-def test_buying_cannons_without_enough_coins_changes_nothing(world, shop_account, test_args, test_pool):
+def test_buying_cannons_without_enough_coins_changes_nothing(world, shop_account, stocked, test_args, test_pool):
     give_coins(test_args, 40)
     result = dbshop.buy_cannons(test_args, PLAYER, count=1, price=50, pool=test_pool)
     assert result["success"] is False
@@ -158,21 +174,21 @@ def test_buying_cannons_without_enough_coins_changes_nothing(world, shop_account
     assert coins_of(test_args) == 40
 
 
-def test_a_cannonball_purchase_credits_the_iron_works(world, shop_account, test_args, test_pool):
+def test_a_cannonball_purchase_credits_the_iron_works(world, shop_account, stocked, test_args, test_pool):
     give_coins(test_args, 50)
     result = dbshop.buy_balls(test_args, PLAYER, count=10, price=2, pool=test_pool)
     assert result["success"] is True
     assert shop_balance(test_args) == 20
 
 
-def test_a_cannon_purchase_credits_the_iron_works(world, shop_account, test_args, test_pool):
+def test_a_cannon_purchase_credits_the_iron_works(world, shop_account, stocked, test_args, test_pool):
     give_coins(test_args, 200)
     result = dbshop.buy_cannons(test_args, PLAYER, count=3, price=50, pool=test_pool)
     assert result["success"] is True
     assert shop_balance(test_args) == 150
 
 
-def test_no_iron_works_account_refuses_the_sale_and_takes_no_coins(world, test_args, test_pool):
+def test_no_iron_works_account_refuses_the_sale_and_takes_no_coins(world, stocked, test_args, test_pool):
     give_coins(test_args, 50)
     result = dbshop.buy_balls(test_args, PLAYER, count=10, price=2, pool=test_pool)
     assert result["success"] is False
@@ -180,7 +196,7 @@ def test_no_iron_works_account_refuses_the_sale_and_takes_no_coins(world, test_a
     assert player_balls(test_args, test_pool) == 0
 
 
-def test_a_failed_credit_returns_the_coins_to_the_player(world, shop_account, test_args, test_pool):
+def test_a_failed_credit_returns_the_coins_to_the_player(world, shop_account, stocked, test_args, test_pool):
     """If the Iron Works cannot take the coins after the debit, the player is refunded and no stock changes."""
     give_coins(test_args, 50)
     real_add = bank.BankService.add_funds

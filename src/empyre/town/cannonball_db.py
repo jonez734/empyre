@@ -15,6 +15,48 @@ from . import ironworks as cannonballs
 SHOP_ACCOUNT = "ironworks_bank"
 
 
+def _stock_row(args, item: str, pool=None):
+    """(count) for an item, or None when the item has no stock row."""
+    with database.connect(args, pool=pool) as conn:
+        with database.cursor(conn) as cur:
+            cur.execute("select count from empyre.__ironworks where item = %s", (item,))
+            row = cur.fetchone()
+    return None if row is None else int(row["count"])
+
+
+def _sell_stock(args, item: str, count: int, pool=None) -> dict:
+    """Check the stock covers ``count`` and deplete it, in one locked update. Refused when sold out."""
+    with database.connect(args, pool=pool) as conn:
+        with database.cursor(conn) as cur:
+            cur.execute("select count from empyre.__ironworks where item = %s for update", (item,))
+            row = cur.fetchone()
+            if row is None:
+                return {"success": False, "message": f"the Iron Works has no {item}"}
+            if not cannonballs.can_sell(int(row["count"]), count):
+                return {"success": False, "message": f"the Iron Works has only {row['count']} {item} left"}
+            cur.execute("update empyre.__ironworks set count = %s, dateupdated = now() where item = %s",
+                        (cannonballs.deplete(int(row["count"]), count), item))
+        conn.commit()
+    return {"success": True}
+
+
+def restock(args, item: str, count: int, sysop: bool, pool=None) -> dict:
+    """A sysop adds ``count`` of ``item`` to the Iron Works. Writes the stock only; takes no coins."""
+    try:
+        with database.connect(args, pool=pool) as conn:
+            with database.cursor(conn) as cur:
+                cur.execute("select count from empyre.__ironworks where item = %s for update", (item,))
+                row = cur.fetchone()
+                if row is None:
+                    return {"success": False, "message": f"the Iron Works has no {item}"}
+                new = cannonballs.restock(int(row["count"]), count, sysop=sysop)
+                cur.execute("update empyre.__ironworks set count = %s, dateupdated = now() where item = %s", (new, item))
+            conn.commit()
+    except (PermissionError, ValueError) as e:
+        return {"success": False, "message": str(e)}
+    return {"success": True, "message": f"restocked {count} {item}; now {new}"}
+
+
 def _take_and_credit(svc, playermoniker: str, total: int, reason: str, label: str) -> dict:
     """Debit the player and credit the Iron Works account. Refused when the shop account does not exist, before any coin
     moves. If the credit is refused after the debit, the debit is reversed, so the player keeps the coins."""
@@ -40,6 +82,9 @@ def buy_balls(args, playermoniker: str, count: int, price: int, pool=None) -> di
     if not cannonballs.can_afford(svc.get_balance(playermoniker), total):
         return {"success": False, "message": f"you need {total} coins for {count} cannonballs"}
 
+    stocked = _sell_stock(args, "cannonballs", count, pool=pool)
+    if stocked["success"] is False:
+        return stocked
     paid = _take_and_credit(svc, playermoniker, total, f"cannonballs x{count}", "cannonball")
     if paid["success"] is False:
         return paid
@@ -101,6 +146,9 @@ def buy_cannons(args, playermoniker: str, count: int, price: int, pool=None) -> 
     if not cannonballs.can_afford(svc.get_balance(playermoniker), total):
         return {"success": False, "message": f"you need {total} coins for {count} cannons"}
 
+    stocked = _sell_stock(args, "cannons", count, pool=pool)
+    if stocked["success"] is False:
+        return stocked
     paid = _take_and_credit(svc, playermoniker, total, f"cannons x{count}", "cannon")
     if paid["success"] is False:
         return paid
