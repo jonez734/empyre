@@ -24,7 +24,7 @@ def test_explore_claims_the_island_at_the_sea_and_charges_the_cost():
         discover, "choose", return_value="E"
     ), patch.object(discover, "claim_cost", return_value=1100), patch.object(
         discover, "claim_island", side_effect=fake_claim
-    ):
+    ), patch.object(discover, "roll_explore", return_value=2), patch.object(discover, "apply_colony", return_value={}):
         name = discover.on_arrival(player, ships_at_sea=1, sea="sea:north", args=None)
     assert name == "Pearl Rock"
     assert calls["claim"] == ("p1", "sea:north", 1100)

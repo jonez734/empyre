@@ -53,6 +53,8 @@ def test_exploring_an_undefended_unowned_island_claims_that_island():
         islandlib, "find_unowned_island", return_value=target
     ), patch.object(discover, "claim_island", return_value="Old Isle") as claim, patch.object(
         discover, "claim_cost", return_value=1100
+    ), patch.object(discover, "roll_explore", return_value=2), patch.object(
+        discover, "apply_colony", return_value={}
     ), patch("bbsengine6.io.echo", lambda *a, **k: None):
         result = discover.on_arrival(SimpleNamespace(moniker="p1"), ships_at_sea=1, sea="sea:north", args=None)
     assert result == "Old Isle"
