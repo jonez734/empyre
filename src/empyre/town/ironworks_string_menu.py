@@ -91,9 +91,40 @@ def show_help(**_kw) -> None:
     io.echo("B buy  S sell  L list  ? or F1 help  R restock (sysop)  X leave")
 
 
+HELP_FRAGMENT = "F1=Help"
+
+
+def _default_registry():
+    from bbsengine6 import bottombar
+    return bottombar._resolve_registry()
+
+
+def _target(registry):
+    # An empty registry is falsy (__len__ is 0), so test for None rather than using "or".
+    return _default_registry() if registry is None else registry
+
+
+def add_help_fragment(registry=None) -> None:
+    """Show F1=Help on the bottom bar while the shop runs. register() ignores a duplicate."""
+    _target(registry).register(HELP_FRAGMENT)
+
+
+def remove_help_fragment(registry=None) -> None:
+    """Take F1=Help off the bottom bar when the shop exits."""
+    _target(registry).unregister(HELP_FRAGMENT)
+
+
 def run_loop(args, player, sysop: bool, owner: bool, pool=None) -> None:
     """Read a letter, run its action, and repeat until X. The prompt lists only the letters this player is offered."""
     letters = choice_letters(sysop=sysop, owner=owner)
+    add_help_fragment()
+    try:
+        _shop_loop(args, player, letters, pool)
+    finally:
+        remove_help_fragment()
+
+
+def _shop_loop(args, player, letters, pool):
     while True:
         choice = io.inputchoice(
             "iron works [" + letters + "]: ", letters, "X",
