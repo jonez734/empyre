@@ -84,6 +84,22 @@ def test_install_objects_creates_the_shop_record_before_verify_runs():
     with patch.object(startup_mod, "_import_class", return_value=True), \
          patch.object(startup_mod, "_move_to_owner", side_effect=lambda c: order.append("owner") or True), \
          patch.object(startup_mod, "_grant_roles", side_effect=lambda a, c: order.append("grants") or True), \
+         patch.object(startup_mod, "migrate_shop_storage", return_value=True), \
          patch.object(startup_mod, "ensure_shop_record", side_effect=lambda c: order.append("record") or True):
         assert startup_mod.install_objects(MagicMock(), conn=conn) is True
     assert order.index("record") < order.index("grants")
+
+
+def test_install_objects_migrates_shop_storage_before_creating_classes():
+    """An existing __shop_storage in the old shape must be migrated before the classes are created, so the class step
+    does not find a stale table."""
+    startup_mod = importlib.import_module("empyre.startup.main")
+    order = []
+    conn = MagicMock()
+    with patch.object(startup_mod, "_import_class", side_effect=lambda a, c, cls, f: order.append(cls) or True), \
+         patch.object(startup_mod, "_move_to_owner", return_value=True), \
+         patch.object(startup_mod, "_grant_roles", return_value=True), \
+         patch.object(startup_mod, "ensure_shop_record", return_value=True), \
+         patch.object(startup_mod, "migrate_shop_storage", side_effect=lambda c: order.append("migrate") or True):
+        assert startup_mod.install_objects(MagicMock(), conn=conn) is True
+    assert order.index("migrate") < order.index("empyre.__shop_storage")

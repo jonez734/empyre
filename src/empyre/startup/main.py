@@ -118,9 +118,29 @@ def _grant_roles(args, conn) -> bool:
     return database.manage_schema_priv(args, "grant", "create", SCHEMA, "sysop", conn=conn) is not False
 
 
+def migrate_shop_storage(conn) -> bool:
+    """Bring an existing empyre.__shop_storage to its current shape (migrate_shop_storage.sql). Does nothing when the
+    table is absent or already in shape. Runs before the classes, so the class step never meets a stale table."""
+    from bbsengine6 import util as _util
+
+    if conn is None:
+        return True
+    with conn.cursor() as cur:
+        cur.execute(
+            "select 1 from information_schema.columns where table_schema = 'empyre' and table_name = '__shop_storage' "
+            "and column_name = 'item'"
+        )
+        if cur.fetchone() is None:
+            return True
+        cur.execute(_util.load_sql(None, "migrate_shop_storage.sql", package="empyre.sql"))
+    return True
+
+
 def install_objects(args, **kwargs) -> bool:
     """Import every class, then move the objects to zoid6. Stops at the first failing class."""
     conn = kwargs.get("conn")
+    if migrate_shop_storage(conn) is False:
+        return False
     for cls, sqlfile in CLASSES:
         io.echo(f"{{var:labelcolor}}class {{var:valuecolor}}{cls}{{var:labelcolor}}: ", end="")
         if _import_class(args, conn, cls, sqlfile) is False:
