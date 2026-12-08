@@ -14,10 +14,9 @@ Status: rules and lock-and-commit built and tested against zoid6test. Not playab
 
 ## Left to do
 
-1. **Combat menu entry.** Nothing calls `attack_island` yet. The combat menu
-   (`combat/main.py`) only attacks players by moniker. Add an "Attack Island" option that asks
-   for an island moniker, then calls `attack_island`. Pin the menu contract in tests first,
-   since existing tests check the menu list.
+1. **Combat menu entry: built, gated off.** Option I (Attack Island) appears only when
+   `combat.island_attack_enabled` is true in `empyre.json`. The flag is absent, so it is off.
+   Do not enable it until item 2 is decided. Tests: `test_combat_island_option.py`.
 2. **Forts and cannonballs** (`handbook/todo/forts-and-cannonballs.md`):
    - Cannons are counted only as a strength term; they are not spent or removed.
    - Forts destroyed in a win are deleted; a loss does not damage the forts. Confirm the
