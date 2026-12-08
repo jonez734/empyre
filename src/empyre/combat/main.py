@@ -1,10 +1,49 @@
 from bbsengine6 import io, util
 from bbsengine6.menu_next import MenuOption, read_menu
 
+from datetime import date
+
+from . import attacks_per_day as apd
 from . import lib
 
 from .. import lib as libempyre
 from .. import player as libplayer
+
+
+def _limit(**kwargs) -> int:
+    return apd.attacks_per_day_limit(kwargs.get("config"))
+
+
+def attack_allowed(player, today=None, limit=None) -> bool:
+    """A player may attack while today's count is under the limit. A count from an earlier day does not carry over."""
+    today = today or date.today()
+    limit = apd.attacks_per_day_limit() if limit is None else limit
+    count = apd.attacks_today(getattr(player, "attacksday", None), getattr(player, "attackstoday", None), today)
+    return apd.may_attack(count, limit)
+
+
+def record_attack_count(player, today=None, pool=None) -> None:
+    """Count one attack for today on the player's row. Island attacks count inside their own transaction; the other
+    attack kinds are counted here after they run."""
+    today = today or date.today()
+    day, count = apd.record_attack(getattr(player, "attacksday", None), getattr(player, "attackstoday", None), today)
+    player.attacksday = day
+    player.attackstoday = count
+
+
+def run_attack(args, callback, *, limit=None, today=None, pool=None, **kwargs) -> bool:
+    """Run one attack module through the attacks-per-day gate. A refused attack runs nothing and records nothing.
+
+    The attacker is ``kwargs["player"]``; the module receives the same kwargs it always has.
+    """
+    player = kwargs["player"]
+    if not attack_allowed(player, today=today, limit=limit):
+        io.echo("You have used your attacks for today.", level="warn")
+        return False
+    ok = lib.runmodule(args, callback, **kwargs) is not False
+    if ok:
+        record_attack_count(player, today=today, pool=pool)
+    return ok
 
 
 def init(args, **kwargs):
@@ -138,8 +177,8 @@ def main(args, **kwargs):
 
         def run(callback, label):
             io.echo(f"{{var:inputcolor}}{label}")
-            if lib.runmodule(args, callback, otherplayer=otherplayer, **kwargs) is False:
-                io.echo("attack failed (module error)", level="error")
+            if run_attack(args, callback, otherplayer=otherplayer, **kwargs) is False:
+                io.echo("attack failed (module error or attacks used up)", level="error")
 
         def cease(_state=None):
             nonlocal done
