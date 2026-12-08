@@ -13,15 +13,15 @@ def choices(sysop, owner):
 
 
 def test_a_player_is_offered_buy_sell_and_leave():
-    assert choices(sysop=False, owner=False) == "BSLX"
+    assert choices(sysop=False, owner=False) == "BSL?X"
 
 
 def test_a_sysop_is_offered_restock_and_info():
-    assert set(choices(sysop=True, owner=False)) == set("BSLXR")
+    assert set(choices(sysop=True, owner=False)) == set("BSL?XR")
 
 
 def test_the_owner_is_offered_info_but_not_restock():
-    assert set(choices(sysop=False, owner=True)) == set("BSLX")
+    assert set(choices(sysop=False, owner=True)) == set("BSL?X")
 
 
 def test_leave_ends_the_loop_without_asking_for_an_item():
@@ -72,7 +72,7 @@ def test_no_item_chosen_does_nothing_and_loops():
 def test_the_choice_prompt_lists_only_the_letters_offered():
     with patch.object(sm.io, "inputchoice", return_value="X") as ic:
         sm.run_loop(MagicMock(), SimpleNamespace(moniker="zz_p"), sysop=False, owner=False, pool=None)
-    assert ic.call_args.args[1] == "BSLX"
+    assert ic.call_args.args[1] == "BSL?X"
 
 
 def test_l_runs_the_list_for_a_player():

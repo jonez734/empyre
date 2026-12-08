@@ -13,7 +13,7 @@ from .ironworks_prompt import inputshopitemname
 
 def choice_letters(sysop: bool, owner: bool) -> str:
     """The top-level letters offered to this player, in display order. X always leaves."""
-    letters = "BSL"
+    letters = "BSL?"
     if sysop:
         letters += "R"
     return letters + "X"
@@ -88,7 +88,7 @@ def _restock(args, pool):
 def show_help(**_kw) -> None:
     """The Iron Works help: the top-level letters, then the shop's prices (from the database, not config)."""
     io.echo("{f6}Welcome to the Iron Works.")
-    io.echo("B buy  S sell  R restock (sysop)  V info  X leave")
+    io.echo("B buy  S sell  L list  ? or F1 help  R restock (sysop)  X leave")
 
 
 def run_loop(args, player, sysop: bool, owner: bool, pool=None) -> None:
@@ -101,6 +101,10 @@ def run_loop(args, player, sysop: bool, owner: bool, pool=None) -> None:
         )
         if choice in (None, "", "X"):
             return
+        if choice == "?":
+            # ? is the same help as F1: the prompt's help callback, run directly.
+            show_help()
+            continue
         if choice == "B":
             _buy(args, player, pool)
         elif choice == "S":
