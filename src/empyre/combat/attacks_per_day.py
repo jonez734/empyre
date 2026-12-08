@@ -5,8 +5,9 @@ combat.attacks_per_day in empyre.json (default 10; a negative value is treated a
 """
 
 import json
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 CONFIG_FILE = "empyre.json"
 DEFAULT_ATTACKS_PER_DAY = 10
@@ -44,3 +45,17 @@ def play_day(timestamp: datetime | None):
     if timestamp is None:
         return None
     return timestamp.date()
+
+
+def local_day(instant: datetime, tz_name) -> date:
+    """The calendar day of ``instant`` in the player's timezone (engine.__member.tz).
+
+    No timezone, or one that is not a known zone, falls back to UTC: the same fallback as the datelastplayedlocal view.
+    """
+    zone = timezone.utc
+    if tz_name:
+        try:
+            zone = ZoneInfo(tz_name)
+        except (ZoneInfoNotFoundError, ValueError):
+            zone = timezone.utc
+    return instant.astimezone(zone).date()

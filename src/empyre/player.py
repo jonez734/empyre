@@ -237,6 +237,8 @@ class Player(object):
     points: int = 0
     datelastplayed: Optional[datetime] = None
     datelastplayedlocal: Optional[datetime] = None
+    # The player's member timezone (engine.__member.tz), used for the calendar day of the attacks-per-day gate.
+    tz: Optional[str] = None
 
     def __init__(self, args, **kwargs):
         def _work(conn):
@@ -1022,6 +1024,16 @@ def build(args, rec: dict, **kwargs) -> Player:
     return p
 
 
+def _member_tz(conn, membermoniker):
+    """The member's timezone (engine.__member.tz) for a player's member, or None when there is none."""
+    if not membermoniker:
+        return None
+    with database.cursor(conn) as cur:
+        cur.execute("select tz from engine.__member where moniker = %s", (membermoniker,))
+        row = cur.fetchone()
+    return row["tz"] if row and row.get("tz") else None
+
+
 def load(args, moniker: str, **kwargs) -> Player:
     def _work(conn):
         sql: str = "select * from empyre.player where moniker=%s"
@@ -1036,6 +1048,7 @@ def load(args, moniker: str, **kwargs) -> Player:
             rec = cur.fetchone()
             # io.echo(f"empyre.player.load.320: {rec['resources']['foundries']['value']=}", level="debug")
             p = build(args, rec, **kwargs)
+            p.tz = _member_tz(conn, rec.get("membermoniker"))
             p.sync()
             libempyre.sync_player_coins(args, p)
             return p

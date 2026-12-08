@@ -1,7 +1,7 @@
 from bbsengine6 import io, util
 from bbsengine6.menu_next import MenuOption, read_menu
 
-from datetime import date
+from datetime import datetime, timezone
 
 from . import attacks_per_day as apd
 from . import lib
@@ -14,9 +14,15 @@ def _limit(**kwargs) -> int:
     return apd.attacks_per_day_limit(kwargs.get("config"))
 
 
+def player_today(player, now=None):
+    """The player's own calendar day: now in the member's timezone (engine.__member.tz), UTC when none is set."""
+    tz_name = getattr(player, "tz", None)
+    return apd.local_day(now or datetime.now(timezone.utc), tz_name)
+
+
 def attack_allowed(player, today=None, limit=None) -> bool:
     """A player may attack while today's count is under the limit. A count from an earlier day does not carry over."""
-    today = today or date.today()
+    today = today or player_today(player)
     limit = apd.attacks_per_day_limit() if limit is None else limit
     count = apd.attacks_today(getattr(player, "attacksday", None), getattr(player, "attackstoday", None), today)
     return apd.may_attack(count, limit)
@@ -25,7 +31,7 @@ def attack_allowed(player, today=None, limit=None) -> bool:
 def record_attack_count(player, today=None, pool=None) -> None:
     """Count one attack for today on the player's row. Island attacks count inside their own transaction; the other
     attack kinds are counted here after they run."""
-    today = today or date.today()
+    today = today or player_today(player)
     day, count = apd.record_attack(getattr(player, "attacksday", None), getattr(player, "attackstoday", None), today)
     player.attacksday = day
     player.attackstoday = count
