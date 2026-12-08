@@ -7,6 +7,8 @@ the bank refuses, nothing changes. An install locks the player and the fort, mov
 
 import json
 
+import psycopg
+
 from bbsengine6 import bank, database
 
 from . import ironworks as cannonballs
@@ -221,3 +223,21 @@ def sell_to_ironworks(args, playermoniker: str, item: str, count: int, price: in
                         (cannonballs.add_stock(int(srow["count"]), count), item))
         conn.commit()
     return {"success": True, "message": f"sold {count} {item} to the Iron Works for {total} coins"}
+
+
+def set_owner(args, playermoniker, sysop: bool, pool=None) -> dict:
+    """Set the Iron Works' owner to ``playermoniker``. Sysop only. The player must exist; the owner is the one row."""
+    if sysop is not True:
+        return {"success": False, "message": "only a sysop may set the Iron Works owner"}
+    try:
+        with database.connect(args, pool=pool) as conn:
+            with database.cursor(conn) as cur:
+                cur.execute("select 1 from empyre.__player where moniker = %s", (playermoniker,))
+                if cur.fetchone() is None:
+                    return {"success": False, "message": f"no player named {playermoniker}"}
+                cur.execute("update empyre.__ironworks_shop set owner = %s, dateupdated = now() where id = 1",
+                            (playermoniker,))
+            conn.commit()
+    except psycopg.Error as e:  # e.g. the foreign key refusing an unknown owner: report it, do not crash the screen
+        return {"success": False, "message": str(e).splitlines()[0]}
+    return {"success": True, "message": f"the Iron Works is owned by {playermoniker}"}
