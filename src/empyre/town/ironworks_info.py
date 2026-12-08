@@ -57,6 +57,28 @@ def render_inventory(rows: list) -> list:
     return lines
 
 
+def render_list(rows: list) -> list:
+    """The shop's L list for any player: item, the price the player pays, then the count left in stock.
+    Buy-back prices, the owner, and the accounting log are not shown here."""
+    lines = ["Stock:", f"  {'item':<14} {'price':>8} {'left':>8}"]
+    for r in rows:
+        lines.append(f"  {r['itemmoniker']:<14} {_money(r.get('price'))} {int(r['count']):>8}")
+    if not rows:
+        lines.append("  (nothing in stock)")
+    return lines
+
+
+def list_main(args, **kwargs) -> bool:
+    """L for any player: the stock and the price the player pays. Nothing else is read."""
+    player = kwargs.get("player")
+    if player is None:
+        io.echo("You do not exist! Go Away!", level="error")
+        return False
+    for line in render_list(read_inventory(args, pool=kwargs.get("pool"))):
+        io.echo(line)
+    return True
+
+
 def render_ledger(rows: list) -> list:
     if not rows:
         return ["No transactions yet."]

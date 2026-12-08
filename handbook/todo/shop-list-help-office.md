@@ -14,7 +14,7 @@ Status: building.
 
 ## Steps (tests first, one commit per step)
 
-- [ ] 1 `L` replaces `V`: open to every player; rows show item, sell price, count; no buy-back price, owner, or ledger.
+- [x] 1 `L` replaces `V`: open to every player; rows show item, sell price, count; no buy-back price, owner, or ledger.
 - [ ] 2 `?` is in the option list, and `?` and `F1` show the same help text.
 - [ ] 3 `F1=Help` bottom-bar fragment added on shop entry and removed on exit; the office does not add its own.
 - [ ] 4 Office submenu `O` with `R`, `L`, `I`, `X`; access decided before any figure is read.

@@ -13,15 +13,15 @@ def choices(sysop, owner):
 
 
 def test_a_player_is_offered_buy_sell_and_leave():
-    assert choices(sysop=False, owner=False) == "BSX"
+    assert choices(sysop=False, owner=False) == "BSLX"
 
 
 def test_a_sysop_is_offered_restock_and_info():
-    assert set(choices(sysop=True, owner=False)) == set("BSXRV")
+    assert set(choices(sysop=True, owner=False)) == set("BSLXR")
 
 
 def test_the_owner_is_offered_info_but_not_restock():
-    assert set(choices(sysop=False, owner=True)) == set("BSXV")
+    assert set(choices(sysop=False, owner=True)) == set("BSLX")
 
 
 def test_leave_ends_the_loop_without_asking_for_an_item():
@@ -72,16 +72,16 @@ def test_no_item_chosen_does_nothing_and_loops():
 def test_the_choice_prompt_lists_only_the_letters_offered():
     with patch.object(sm.io, "inputchoice", return_value="X") as ic:
         sm.run_loop(MagicMock(), SimpleNamespace(moniker="zz_p"), sysop=False, owner=False, pool=None)
-    assert ic.call_args.args[1] == "BSX"
+    assert ic.call_args.args[1] == "BSLX"
 
 
-def test_v_runs_the_info_screen():
-    player = SimpleNamespace(moniker="zz_sysop")
-    answers = iter(["V", "X"])
+def test_l_runs_the_list_for_a_player():
+    player = SimpleNamespace(moniker="zz_p")
+    answers = iter(["L", "X"])
     with patch.object(sm.io, "inputchoice", side_effect=lambda *a, **k: next(answers)), \
-         patch.object(sm.ironworks_info, "main", return_value=True) as info_main:
-        sm.run_loop(MagicMock(), player, sysop=True, owner=False, pool=None)
-    info_main.assert_called_once()
+         patch.object(sm.ironworks_info, "list_main", return_value=True) as list_main:
+        sm.run_loop(MagicMock(), player, sysop=False, owner=False, pool=None)
+    list_main.assert_called_once()
 
 
 def test_r_restocks_for_a_sysop():
