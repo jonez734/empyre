@@ -1,0 +1,42 @@
+"""empyre --install funds empyre_bank from zoid6_bank. allocate() only moves money between existing accounts, so the
+install must create empyre_bank first (Account.get_or_create, zero balance), then fund it.
+
+The service is a real BankService in the guard test, so a wrong call path (get_or_create on the service rather than
+its account) fails here rather than at the live install.
+"""
+
+import importlib
+from unittest.mock import MagicMock, patch
+
+bank_install = importlib.import_module("empyre.bank_install")
+
+
+def test_the_app_account_is_created_before_it_is_funded():
+    svc = MagicMock()
+    svc.get_balance.return_value = 10_000_000
+    order = []
+    svc.account.get_or_create.side_effect = lambda *a, **k: order.append("create") or {"moniker": "empyre_bank"}
+    svc.install_app_account.side_effect = lambda *a, **k: order.append("fund") or {"success": True}
+    with patch.object(bank_install.bank, "BankService", return_value=svc):
+        result = bank_install.fund_app(MagicMock(), "empyre", allocation={"pool": 1, "apps": {"empyre": 100_000}})
+    svc.account.get_or_create.assert_called_once_with("empyre_bank", 0)
+    assert order == ["create", "fund"]
+    assert result["success"] is True
+
+
+def test_no_pool_refuses_before_creating_anything():
+    svc = MagicMock()
+    svc.get_balance.return_value = 0
+    with patch.object(bank_install.bank, "BankService", return_value=svc):
+        result = bank_install.fund_app(MagicMock(), "empyre", allocation={"pool": 1, "apps": {"empyre": 1}})
+    assert result["success"] is False
+    svc.account.get_or_create.assert_not_called()
+    svc.install_app_account.assert_not_called()
+
+
+def test_the_account_call_path_exists_on_the_real_service():
+    """Guard: get_or_create is on BankService.account. A MagicMock cannot show this, so check the real class."""
+    from bbsengine6.bank import bank as bank_mod
+
+    assert not hasattr(bank_mod.BankService, "get_or_create")
+    assert hasattr(bank_mod.Account, "get_or_create")

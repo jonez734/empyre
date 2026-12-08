@@ -36,6 +36,9 @@ def fund_app(args: argparse.Namespace, app: str = APP, *, allocation: dict | Non
     if svc.get_balance(POOL_ACCOUNT) <= 0:
         io.echo(f"{app} --install: {POOL_ACCOUNT} has no pool; run 'zoid6 --install' first", level="error")
         return {"success": False, "message": "zoid6 --install has not run"}
+    # allocate() moves money between existing accounts only, so the app account is created here (zero balance) before
+    # it is funded. Account.get_or_create is on svc.account, not on the service.
+    svc.account.get_or_create(f"{app.strip()}_bank", 0)
     result = svc.install_app_account(app, amount_for(app, alloc), pool=POOL_ACCOUNT)
     if not result.get("success"):
         io.echo(f"{app} --install: bank funding failed: {result.get('message')}", level="error")
