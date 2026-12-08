@@ -359,3 +359,28 @@ def claim_unclaimed(args, islandmoniker: str, playermoniker: str, **kwargs) -> b
     if fort_owner(args, islandmoniker, **kwargs) is not None:
         return False
     return _claim_island(args, islandmoniker, playermoniker, **kwargs)
+
+
+# Stock items a fort holds (the island's possessions, split equally across its forts). Cannonballs are the fort's
+# ammunition, spent in an island fight; cannons are the guns, which stay in place.
+STOCK_KEYS = ("serfs", "grain", "cannons", "gold", "horses", "spices", "exports", "cannonballs")
+
+
+def share_stock(stock: dict, count: int) -> list:
+    """Split ``stock`` equally across ``count`` forts. The total is conserved: the remainder goes one unit at a time to the
+    first forts. Returns one {item: amount} dict per fort."""
+    if count <= 0:
+        return []
+    shares = [{} for _ in range(count)]
+    for name, total in stock.items():
+        total = int(total or 0)
+        base, remainder = divmod(total, count)
+        for i in range(count):
+            shares[i][name] = base + (1 if i < remainder else 0)
+    return shares
+
+
+def fort_resource(fort: dict, name: str) -> int:
+    """One resource of a fort, 0 when it has none."""
+    res = fort.get("resources") or {}
+    return int((res.get(name) or {}).get("value") or 0)
