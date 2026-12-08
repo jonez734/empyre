@@ -50,3 +50,11 @@ design.
 - [x] Re-read on zoid6: no empyre object owned by `opencode`. The earlier ownership listing was captured before the
       transfer.
 - [ ] Remaining: `empyre.__fort` and `empyre.fort` (created by `--install` as superuser).
+
+## State after the install attempt
+
+- [x] `empyre.__fort` and `empyre.fort` exist on zoid6, owned by zoid6 (the installer's class step succeeded).
+- [x] No empyre object is owned by a role other than zoid6.
+- [ ] `zoid6_bank` does not exist on zoid6 (`bank.__account` has no `*_bank` rows). `zoid6 --install` must run as
+      superuser to create it and issue the pool; `opencode` is refused (not a superuser).
+- [ ] After `zoid6 --install`, run `scripts/empyre-run.sh --install --databasename zoid6 --bed-disable`, then `--startup`.
