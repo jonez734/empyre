@@ -35,3 +35,13 @@ Status: built. Key I in the town opens the Iron Works menu.
 - [x] `ironworks_bank` exists at 0.
 - [ ] Starting stock is 0: `ironworks.start_cannons` and `start_cannonballs` in zoid6.json are 0. Set them,
       or restock from the Iron Works menu as a sysop.
+
+## Live state on zoid6 (shop model, after `empyre --install`)
+
+- [x] `empyre --install` and `--startup` pass on zoid6.
+- [x] `empyre.__shop` has the `ironworks` record: open, no owner.
+- [x] `empyre.__shop_item` has `cannons` and `cannonballs`.
+- [x] `empyre.__shop_storage` has both stock rows at 0 (`zoid6.json` starting stock is 0).
+- [x] `ironworks_bank` exists at 0.
+- [ ] Set `ironworks.start_cannons` / `start_cannonballs` in `zoid6.json`, or restock as a sysop.
+- [ ] Drop the old `__ironworks` and `__ironworks_shop` tables on zoid6 (unused; a data decision).
