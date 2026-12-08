@@ -1,6 +1,22 @@
 # 05 Iron Works switches to the core
 
-Status: open. Depends on: 03. Blocks: nothing.
+Status: BLOCKED. Depends on: 03. Blocks: nothing.
+
+## Why it is blocked
+
+The core's stock contract assumes the holding that changes is the one the player is buying from or selling to, and the
+holding gains on a buy. A shop purchase is the reverse: the shop's row must lose stock when a player buys, while the
+money flows from the player to the shop. Expressing that with the current `transact` required sign inversions in the
+adapter, which made the shop gain stock on purchases. Trial edits to the sign did not converge, so nothing was committed.
+
+The work-in-progress diff is kept out of the tree (`/tmp/trade05-wip.diff`, and the test at
+`/tmp/test_ironworks_one_transaction.py.wip`). Those paths are not durable; re-create them from this note if needed.
+
+## Decision needed
+
+Make the core's stock adapter carry the direction of change explicitly (for example, `stock.apply(conn, delta)`), instead
+of the core inferring a gain or loss from buy and sell. That changes `transact`'s public shape and needs the
+characterisation of trade() re-run. Confirm before building.
 
 ## Changes
 
