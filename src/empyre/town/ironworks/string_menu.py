@@ -62,7 +62,7 @@ def _sell(args, player, pool):
     item = inputshopitemname(args, pool=pool, prompt="Sell which item? ")
     if item is None:
         return
-    count = ask_count(f"How many {item} to sell? ")
+    count = ask_count(f"{{promptcolor}}How many {{valuecolor}}{item}{{promptcolor}} to sell? {{inputcolor}}")
     if count is None:
         io.echo("Nothing sold.", level="info")
         return
@@ -130,7 +130,7 @@ def run_loop(args, player, sysop: bool, owner: bool, pool=None) -> None:
 def _shop_loop(args, player, letters, pool):
     while True:
         choice = io.inputchoice(
-            "iron works [" + letters + "]: ", letters, "X",
+            f"{{promptcolor}}iron works [" + letters + "]: {{inputcolor}}", letters, "X",
             help=show_help,
         )
         if choice in (None, "", "X"):
@@ -140,12 +140,15 @@ def _shop_loop(args, player, letters, pool):
             show_help()
             continue
         if choice == "B":
+            io.echo("Buy")
             _buy(args, player, pool)
         elif choice == "S":
+            io.echo("Sell")
             _sell(args, player, pool)
         elif choice == "O":
             from bbsengine6.shop import office as shop_office
-            # The owner's completer draws from empyre's players, not engine members (the Iron Works is an empyre game).
+            # The owner's completer draws from empyre's players, not engine members (the Iron Works is an empyre module).
+            io.echo("Ironworks Office")
             shop_office.office_main(args, player=player, shop=IRON_WORKS_SHOP, pool=pool, member_table="empyre.player")
         elif choice == "L":
             ironworks_info.list_main(args, player=player, pool=pool)
