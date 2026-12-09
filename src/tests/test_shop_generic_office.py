@@ -69,7 +69,7 @@ def test_the_shop_argument_is_the_one_read_for_the_owner():
 
 
 def test_l_prints_the_shops_accounting_log():
-    from empyre.shop import ledger as ledger_mod
+    from bbsengine6.shop import ledger as ledger_mod
     player = SimpleNamespace(moniker="zz_sysop")
     answers = iter(["L", "X"])
     with _no_db(), patch.object(office.member, "checkflag", return_value=True), \

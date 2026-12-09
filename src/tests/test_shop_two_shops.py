@@ -10,7 +10,7 @@ import json
 import pytest
 
 from bbsengine6 import bank, database
-from empyre.shop import ledger, record
+from bbsengine6.shop import ledger, record
 
 SCRATCH = "zz_market"
 

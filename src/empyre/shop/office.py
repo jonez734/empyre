@@ -7,9 +7,9 @@ its moniker; nothing here names one.
 
 from bbsengine6 import database, io, member
 
-from . import owner as shop_owner
-from . import ledger as shop_ledger
-from . import record
+from bbsengine6.shop import owner as shop_owner
+from bbsengine6.shop import ledger as shop_ledger
+from bbsengine6.shop import record
 from . import restock as shop_restock
 from . import stock
 

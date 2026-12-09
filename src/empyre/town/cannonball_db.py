@@ -82,7 +82,7 @@ def install_balls(args, playermoniker: str, islandmoniker: str, fortmoniker: str
 def set_owner(args, playermoniker, sysop: bool, pool=None) -> dict:
     """Set the Iron Works' owner to ``playermoniker``. Sysop only. The owner lives in the shared shop record (shop.__shop);
     the generic owner module checks the player exists and writes that row."""
-    from empyre.shop import owner as shop_owner
+    from bbsengine6.shop import owner as shop_owner
     if sysop is not True:
         return {"success": False, "message": "only a sysop may set the Iron Works owner"}
     try:
@@ -188,7 +188,7 @@ class _Both:
 
 def clear_owner(args, sysop: bool, pool=None) -> dict:
     """Clear the Iron Works' owner: the shop is unowned. Sysop only. Written to the shared shop record."""
-    from empyre.shop import owner as shop_owner
+    from bbsengine6.shop import owner as shop_owner
     if sysop is not True:
         return {"success": False, "message": "only a sysop may change the Iron Works owner"}
     with database.connect(args, pool=pool) as conn:
