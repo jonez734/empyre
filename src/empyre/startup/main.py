@@ -166,13 +166,13 @@ IRON_WORKS_SHOP = "ironworks"
 
 
 def ensure_shop_record(conn) -> bool:
-    """Create the Iron Works shop record (empyre.__shop, moniker ironworks) if it is missing. Open, no owner. A rerun
-    finds it and changes nothing."""
+    """Create the Iron Works shop records if they are missing: the town row (empyre.__shop, no owner column) and the shared
+    record (shop.__shop, which holds the owner). Open, no owner. A rerun finds them and changes nothing."""
     with conn.cursor() as cur:
         cur.execute(
-            "insert into empyre.__shop (moniker, location, status, ownermoniker, dateupdated, modulepath) "
-            "values (%s, %s, %s, %s, now(), %s) on conflict (moniker) do nothing",
-            (IRON_WORKS_SHOP, "town", "open", None, "ironworks_screen"),
+            "insert into empyre.__shop (moniker, location, status, dateupdated, modulepath) "
+            "values (%s, %s, %s, now(), %s) on conflict (moniker) do nothing",
+            (IRON_WORKS_SHOP, "town", "open", "ironworks_screen"),
         )
         # The shared shop record (bbsengine6 shop.__shop): the bank account the shop trades through, and its owner.
         cur.execute(

@@ -80,20 +80,22 @@ def install_balls(args, playermoniker: str, islandmoniker: str, fortmoniker: str
 
 
 def set_owner(args, playermoniker, sysop: bool, pool=None) -> dict:
-    """Set the Iron Works' owner to ``playermoniker``. Sysop only. The player must exist; the owner is the one row."""
+    """Set the Iron Works' owner to ``playermoniker``. Sysop only. The owner lives in the shared shop record (shop.__shop);
+    the generic owner module checks the player exists and writes that row."""
+    from empyre.shop import owner as shop_owner
     if sysop is not True:
         return {"success": False, "message": "only a sysop may set the Iron Works owner"}
     try:
         with database.connect(args, pool=pool) as conn:
-            with database.cursor(conn) as cur:
-                cur.execute("select 1 from empyre.__player where moniker = %s", (playermoniker,))
-                if cur.fetchone() is None:
-                    return {"success": False, "message": f"no player named {playermoniker}"}
-                cur.execute("update empyre.__shop set ownermoniker = %s, dateupdated = now() where moniker = 'ironworks'",
-                            (playermoniker,))
-            conn.commit()
-    except psycopg.Error as e:  # e.g. the foreign key refusing an unknown owner: report it, do not crash the screen
+            result = shop_owner.assign(conn, SHOP, playermoniker, sysop=True)
+            if result["success"]:
+                conn.commit()
+            else:
+                conn.rollback()
+    except psycopg.Error as e:  # report a refused write; do not crash the screen
         return {"success": False, "message": str(e).splitlines()[0]}
+    if not result["success"]:
+        return result
     return {"success": True, "message": f"the Iron Works is owned by {playermoniker}"}
 
 
@@ -200,14 +202,14 @@ class _Both:
 
 
 def clear_owner(args, sysop: bool, pool=None) -> dict:
-    """Clear the Iron Works' owner: the shop is unowned. Sysop only."""
+    """Clear the Iron Works' owner: the shop is unowned. Sysop only. Written to the shared shop record."""
+    from empyre.shop import owner as shop_owner
     if sysop is not True:
         return {"success": False, "message": "only a sysop may change the Iron Works owner"}
     with database.connect(args, pool=pool) as conn:
-        with database.cursor(conn) as cur:
-            cur.execute("update empyre.__shop set ownermoniker = null, dateupdated = now() where moniker = 'ironworks'")
+        result = shop_owner.clear(conn, SHOP, sysop=True)
         conn.commit()
-    return {"success": True, "message": "the Iron Works has no owner"}
+    return {"success": result["success"], "message": "the Iron Works has no owner"}
 
 
 def _price_column(direction: str) -> str:

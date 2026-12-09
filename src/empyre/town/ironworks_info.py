@@ -22,7 +22,7 @@ def may_view(args, moniker: str, owner, **kwargs) -> bool:
 def read_owner(args, pool=None):
     with database.connect(args, pool=pool) as conn:
         with database.cursor(conn) as cur:
-            cur.execute("select ownermoniker from empyre.__shop where moniker = %s", (SHOP,))
+            cur.execute("select ownermoniker from shop.__shop where moniker = %s", (SHOP,))
             row = cur.fetchone()
     return None if row is None else row["ownermoniker"]
 
