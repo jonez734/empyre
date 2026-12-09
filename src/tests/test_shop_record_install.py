@@ -55,7 +55,7 @@ def test_startup_reports_a_missing_ironworks_shop_record():
 def test_startup_is_clean_when_the_ironworks_shop_record_exists():
     startup_mod = importlib.import_module("empyre.startup.main")
     cur = MagicMock()
-    cur.fetchone.return_value = {"moniker": "ironworks"}
+    cur.fetchone.return_value = {"moniker": "ironworks", "bankaccount": "ironworks_bank"}
     conn = MagicMock()
     conn.cursor.return_value.__enter__.return_value = cur
     with patch.object(startup_mod.database, "schemaexists", return_value=True), \

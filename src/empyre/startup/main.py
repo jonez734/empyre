@@ -210,7 +210,60 @@ def _missing_items(args, conn) -> list:
             missing.append(f"{SCHEMA}.{name} is owned by {owner}, not {OWNER}")
     if not _shop_record_exists(conn, "ironworks"):
         missing.append("shop record ironworks is missing from empyre.__shop (run empyre --install)")
+    missing.extend(_shop_objects_missing(conn))
+    missing.extend(_shared_shop_missing(conn))
+    missing.extend(_ledger_missing(conn))
+    missing.extend(_currency_missing(conn))
     return missing
+
+
+SHOP_OBJECTS = (
+    ("shop", "__shop"), ("shop", "shop"),
+    ("empyre", "__shop_item"), ("empyre", "shop_item"),
+    ("empyre", "__shop_storage"), ("empyre", "shop_storage"),
+)
+
+
+def _shared_shop_missing(conn) -> list:
+    """The shared shop record (shop.__shop) for ironworks: present, and naming a bank account. Read-only."""
+    with conn.cursor() as cur:
+        cur.execute("select moniker, bankaccount from shop.__shop where moniker = %s", ("ironworks",))
+        row = cur.fetchone()
+    if row is None:
+        return ["shop record ironworks is missing from shop.__shop (run empyre --install)"]
+    bank = row["bankaccount"] if isinstance(row, dict) else row[1]
+    if bank is None:
+        return ["shop record ironworks has no bank account (run empyre --install)"]
+    return []
+
+
+def _ledger_missing(conn) -> list:
+    """The ledger records the shop that produced each row: bank.__transaction.shopmoniker. Read-only."""
+    with conn.cursor() as cur:
+        cur.execute("select column_name from information_schema.columns "
+                    "where table_schema = 'bank' and table_name = '__transaction' and column_name = 'shopmoniker'")
+        if cur.fetchone() is None:
+            return ["bank.__transaction.shopmoniker is missing (apply the shop ledger change)"]
+    return []
+
+
+def _currency_missing(conn) -> list:
+    """empyre's accounts are coins: the shop, barbarian, and empyre player accounts not shared with casino. Read-only."""
+    with conn.cursor() as cur:
+        cur.execute("select a.moniker, a.currency from bank.__account a "
+                    "where a.moniker in ('empyre_bank', 'ironworks_bank', 'barbarians_bank') "
+                    "and a.currency <> 'coins'")
+        rows = cur.fetchall()
+    return [f"account {(r['moniker'] if isinstance(r, dict) else r[0])} is not coins (run empyre --install)"
+            for r in rows]
+
+
+def _shop_objects_missing(conn) -> list:
+    """The shop tables and views exist. Read-only."""
+    with conn.cursor() as cur:
+        cur.execute("select table_schema, table_name from information_schema.tables where table_schema in ('shop', 'empyre')")
+        present = {(r["table_schema"], r["table_name"]) if isinstance(r, dict) else (r[0], r[1]) for r in cur.fetchall()}
+    return [f"{schema}.{name} is missing" for schema, name in SHOP_OBJECTS if (schema, name) not in present]
 
 
 def _shop_record_exists(conn, moniker: str) -> bool:
