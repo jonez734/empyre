@@ -53,6 +53,10 @@ def run_install(args) -> int:
         if bank_install.create_counterparty_accounts(args).get("success") is not True:
             io.echo("{level.error}empyre --install failed: counterparty accounts not created", level="error")
             return 1
+        # empyre's accounts are coins (the shop, barbarians, and empyre players not shared with casino). Idempotent.
+        if bank_install.set_empyre_currency(conn).get("success") is not True:
+            io.echo("{level.error}empyre --install failed: empyre accounts not set to coins", level="error")
+            return 1
         # The Iron Works' own account (zero; its takings come from sales). Created once; a rerun changes nothing.
         if bank_install.create_iron_works(args, conn=conn).get("success") is not True:
             io.echo("{level.error}empyre --install failed: ironworks_bank not created", level="error")
