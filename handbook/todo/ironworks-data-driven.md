@@ -39,3 +39,11 @@ Decisions (from the user):
       `sell_item` / `restock_item` replace them.
 - [ ] Item-specific rules (fort install, the fire rule) stay only where they apply, keyed by `modulepath`, not
       scattered through the sale code.
+
+## Bank currency (step 1 of the currency and ledger plan)
+
+- [x] bank.__account.currency citext not null default 'credits' (bbsengine6 commit 3e84b3b).
+- [x] Applied to live zoid6 after a schema backup (backups/zoid6-bank-pre-currency.sql). All 40 accounts are credits.
+- [x] bank.account view recreated to show currency.
+- [ ] empyre --install sets empyre accounts to coins; casino setup sets casino accounts to tokens (next steps).
+- Pre-existing: two test_bank_exchange refusal tests failed before this change and are unrelated to it.
