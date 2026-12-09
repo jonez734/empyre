@@ -7,7 +7,7 @@ The inventory is shop.__shop_storage for the ironworks shop. The accounting log 
 
 from bbsengine6 import bank, database, io, member
 
-from .ironworks import SHOP, SHOP_ACCOUNT
+from .lib import SHOP, SHOP_ACCOUNT
 PAGE_SIZE = 10
 
 
@@ -40,7 +40,6 @@ def read_inventory(args, pool=None) -> list:
 
 def shop_coins(args, pool=None):
     """The shop's coin balance: the ironworks_bank account."""
-    from bbsengine6 import bank
     return bank.BankService(args).get_balance(SHOP_ACCOUNT)
 
 

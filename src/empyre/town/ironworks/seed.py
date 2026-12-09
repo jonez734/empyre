@@ -69,7 +69,7 @@ def write_items(conn, items: dict) -> None:
             cur.execute(
                 "insert into shop.__shop_item (moniker, status, dateupdated, modulepath, price, buyprice, hotkey) "
                 "values (%s, %s, now(), %s, %s, %s, %s) on conflict (moniker) do nothing",
-                (name, "open", "ironworks_screen", spec["price"], spec["buyprice"], spec["hotkey"]),
+                (name, "open", "ironworks.screen", spec["price"], spec["buyprice"], spec["hotkey"]),
             )
             cur.execute(
                 "insert into shop.__shop_storage (shopmoniker, itemmoniker, count, dateupdated) "

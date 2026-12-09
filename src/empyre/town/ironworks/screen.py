@@ -1,8 +1,8 @@
-"""The Iron Works (town key I): a menu_next menu of buy, sell and (sysop) restock options. See ironworks_menu.py."""
+"""The Iron Works (town key I): a menu_next menu of buy, sell and (sysop) restock options. See menu.py."""
 
 from bbsengine6 import io, member
 
-from . import ironworks
+from . import lib
 
 
 def init(args, **kwargs):
@@ -24,9 +24,8 @@ def main(args, **kwargs):
         return False
     sysop = member.checkflag(args, "SYSOP", **kwargs) is True
     # The owner sees the info screen (V) too; the owner is read once, before the menu is built.
-    from . import ironworks_info
-    owner = ironworks_info.read_owner(args, pool=kwargs.get("pool"))
+    from . import info, string_menu
+    owner = info.read_owner(args, pool=kwargs.get("pool"))
     is_owner = owner is not None and owner == player.moniker
-    from . import ironworks_string_menu
-    ironworks_string_menu.run_loop(args, player, sysop=sysop, owner=is_owner, pool=kwargs.get("pool"))
+    string_menu.run_loop(args, player, sysop=sysop, owner=is_owner, pool=kwargs.get("pool"))
     return True

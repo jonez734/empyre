@@ -7,9 +7,9 @@ for an item with inputshopitemname (tab completion; hotkey, name, or unique pref
 from bbsengine6 import io
 
 from . import cannonball_db
-from . import ironworks_info
+from . import info
 from .ironworks import SHOP as IRON_WORKS_SHOP
-from .ironworks_prompt import inputshopitemname
+from .prompt import inputshopitemname
 
 
 def choice_letters(sysop: bool, owner: bool) -> str:
@@ -146,9 +146,10 @@ def _shop_loop(args, player, letters, pool):
             io.echo("Sell")
             _sell(args, player, pool)
         elif choice == "O":
-            from bbsengine6.shop import office as shop_office
-            # The owner's completer draws from empyre's players, not engine members (the Iron Works is an empyre module).
             io.echo("Ironworks Office")
-            shop_office.office_main(args, player=player, shop=IRON_WORKS_SHOP, pool=pool, member_table="empyre.player")
+            lib.runmodule(args, "bbsengine6.shop.office", **kwargs)
+#            from bbsengine6.shop import office as shop_office
+#            # The owner's completer draws from empyre's players, not engine members (the Iron Works is an empyre module).
+#            shop_office.office_main(args, player=player, shop=IRON_WORKS_SHOP, pool=pool, member_table="empyre.player")
         elif choice == "L":
-            ironworks_info.list_main(args, player=player, pool=pool)
+            info.list_main(args, player=player, pool=pool)
