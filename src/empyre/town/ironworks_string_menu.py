@@ -114,6 +114,9 @@ def remove_help_fragment(registry=None) -> None:
     _target(registry).unregister(HELP_FRAGMENT)
 
 
+IRON_WORKS_SHOP = "ironworks"
+
+
 def run_loop(args, player, sysop: bool, owner: bool, pool=None) -> None:
     """Read a letter, run its action, and repeat until X. The prompt lists only the letters this player is offered."""
     letters = choice_letters(sysop=sysop, owner=owner)
@@ -141,7 +144,7 @@ def _shop_loop(args, player, letters, pool):
         elif choice == "S":
             _sell(args, player, pool)
         elif choice == "O":
-            from . import ironworks_office
-            ironworks_office.office_main(args, player=player, pool=pool)
+            from ..shop import office as shop_office
+            shop_office.office_main(args, player=player, shop=IRON_WORKS_SHOP, pool=pool)
         elif choice == "L":
             ironworks_info.list_main(args, player=player, pool=pool)

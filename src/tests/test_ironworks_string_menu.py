@@ -84,10 +84,10 @@ def test_l_runs_the_list_for_a_player():
     list_main.assert_called_once()
 
 
-def test_o_opens_the_office_for_a_sysop():
+def test_o_runs_the_generic_office_for_the_ironworks_shop():
     player = SimpleNamespace(moniker="zz_sysop")
     answers = iter(["O", "X"])
     with patch.object(sm.io, "inputchoice", side_effect=lambda *a, **k: next(answers)), \
-         patch("empyre.town.ironworks_office.office_main", return_value=True) as office:
+         patch("empyre.shop.office.office_main", return_value=True) as office:
         sm.run_loop(MagicMock(), player, sysop=True, owner=False, pool=None)
-    office.assert_called_once()
+    assert office.call_args.kwargs["shop"] == "ironworks"
