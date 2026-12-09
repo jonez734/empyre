@@ -27,15 +27,26 @@ def fee_on(total: int, fee_percent) -> int:
     return int(total * pct / 100)
 
 
-def _move(args, moniker: str, amount: int, *, debit: bool, label: str, description: str) -> dict:
+def _move(args, moniker: str, amount: int, *, debit: bool, label: str, description: str,
+          conn=None, shopmoniker=None) -> dict:
+    """One bank leg. With ``conn`` the leg joins the caller's transaction; with ``shopmoniker`` the ledger row is tagged."""
     svc = bank.BankService(args)
     if debit:
-        return svc.remove_funds(moniker, amount, transaction_type=label, description=description)
-    return svc.add_funds(moniker, amount, transaction_type=label, description=description)
+        return svc.remove_funds(moniker, amount, transaction_type=label, description=description,
+                                conn=conn, shopmoniker=shopmoniker)
+    return svc.add_funds(moniker, amount, transaction_type=label, description=description,
+                         conn=conn, shopmoniker=shopmoniker)
+
+
+#: Ledger type of each leg when a shop produced the trade. Non-shop trades keep "purchase" / "sale".
+_SHOP_LABELS = {
+    "buy": {"player": "shop_purchase", "counterparty": "shop_sale"},
+    "sell": {"player": "shop_buyback", "counterparty": "shop_buyback"},
+}
 
 
 def transact(conn, args, *, moniker: str, item: str, count: int, direction: str, price: int,
-             fee_percent, counterparty, stock, coins=None) -> dict:
+             fee_percent, counterparty, stock, coins=None, shopmoniker=None) -> dict:
     """Buy or sell ``count`` of ``item`` for ``moniker`` at ``price`` each. Returns {success, message, stock, coins}.
 
     ``stock`` is an adapter with ``lock(conn)``, ``check(conn, delta)`` (None, or the refusal message) and
@@ -71,18 +82,21 @@ def transact(conn, args, *, moniker: str, item: str, count: int, direction: str,
         return {"success": False, "message": refusal, "stock": None, "coins": coins}
 
     stock.apply(conn, delta)
+    labels = _SHOP_LABELS[direction] if shopmoniker else {"player": "purchase" if direction == "buy" else "sale",
+                                                          "counterparty": "sale" if direction == "buy" else "purchase"}
     try:
         if direction == "buy":
-            steps = [(moniker, net, True, "purchase")]
+            steps = [(moniker, net, True, labels["player"])]
             if counterparty:
-                steps.append((counterparty, net, False, "sale"))
+                steps.append((counterparty, net, False, labels["counterparty"]))
         else:
-            steps = [(moniker, net, False, "sale")]
+            steps = [(moniker, net, False, labels["player"])]
             if counterparty:
-                steps.insert(0, (counterparty, net, True, "purchase"))
+                steps.insert(0, (counterparty, net, True, labels["counterparty"]))
         for who, amount, debit, label in steps:
             result = _move(args, who, amount, debit=debit, label=label,
-                           description=f"{direction} {count} {item}")
+                           description=f"{direction} {count} {item}",
+                           conn=conn if shopmoniker else None, shopmoniker=shopmoniker)
             if not result or result.get("success", False) is not True:
                 stock.apply(conn, -delta)
                 return {"success": False, "message": (result or {}).get("message", "unknown error"),

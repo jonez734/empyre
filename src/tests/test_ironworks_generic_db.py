@@ -17,6 +17,7 @@ SHOP_ACCOUNT = "ironworks_bank"
 
 @pytest.fixture
 def world(test_args, test_pool):
+    bank.BankService(test_args).account.get_or_create(SHOP_ACCOUNT, 0)
     with database.connect(test_args, pool=test_pool) as c:
         with database.cursor(c) as cur:
             cur.execute("insert into empyre.__player (moniker, resources) values (%s, %s) "
@@ -24,6 +25,8 @@ def world(test_args, test_pool):
                         (PLAYER, json.dumps({"cannons": {"value": 4}, "cannonballs": {"value": 40}})))
             cur.execute("insert into empyre.__shop (moniker, location, status, dateupdated, modulepath) "
                         "values ('ironworks','town','open',now(),'ironworks_screen') on conflict (moniker) do nothing")
+            cur.execute("insert into shop.__shop (moniker, bankaccount, status) values ('ironworks', 'ironworks_bank', 'open') "
+                        "on conflict (moniker) do nothing")
             cur.execute("update empyre.__shop_item set price=50, buyprice=25 where moniker='cannons'")
             cur.execute("update empyre.__shop_item set price=2, buyprice=1 where moniker='cannonballs'")
             cur.execute("insert into empyre.__shop_storage (shopmoniker, itemmoniker, count, dateupdated) "
@@ -41,6 +44,8 @@ def world(test_args, test_pool):
     with database.connect(test_args, pool=test_pool) as c:
         with database.cursor(c) as cur:
             cur.execute("delete from empyre.__shop_storage where shopmoniker='ironworks'")
+            cur.execute("delete from bank.__transaction where shopmoniker = 'ironworks'")
+            cur.execute("delete from shop.__shop where moniker = 'ironworks'")
             cur.execute("delete from empyre.__player where moniker=%s", (PLAYER,))
             cur.execute("delete from bank.__account where moniker in (%s,%s)", (PLAYER, SHOP_ACCOUNT))
         c.commit()

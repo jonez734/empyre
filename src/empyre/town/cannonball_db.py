@@ -248,7 +248,7 @@ def _shop_trade(args, playermoniker: str, item: str, count: int, direction: str,
                 conn, args,
                 moniker=playermoniker, item=item, count=count, direction=direction, price=current_unit,
                 fee_percent=0, counterparty=SHOP_ACCOUNT,
-                stock=_Both(shop_stock, items),
+                stock=_Both(shop_stock, items), shopmoniker=SHOP,
             )
         except LookupError as e:
             conn.rollback()
