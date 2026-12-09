@@ -36,3 +36,19 @@ def test_owner_is_read_for_the_named_shop():
     conn = MagicMock()
     conn.cursor.return_value.__enter__.return_value = cur
     assert record.owner(conn, "ironworks") == "zz_owner"
+
+
+def test_the_reader_accepts_a_tuple_row_cursor():
+    cur = MagicMock()
+    cur.fetchone.return_value = ("barbarians_bank",)
+    conn = MagicMock()
+    conn.cursor.return_value.__enter__.return_value = cur
+    assert record.bank_account(conn, "market") == "barbarians_bank"
+
+
+def test_the_owner_reader_accepts_a_tuple_row_cursor():
+    cur = MagicMock()
+    cur.fetchone.return_value = ("zz_owner",)
+    conn = MagicMock()
+    conn.cursor.return_value.__enter__.return_value = cur
+    assert record.owner(conn, "ironworks") == "zz_owner"
