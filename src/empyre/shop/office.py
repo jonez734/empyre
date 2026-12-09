@@ -82,7 +82,11 @@ def office_main(args, **kwargs) -> bool:
             if choice == "I":
                 _detailed_inventory(conn, shop)
             elif choice == "O" and sysop:
-                answer = io.inputstring("Owner moniker (blank to clear): ")
+                # The name is tab-completed over the player records. The lookup connection serves completion only.
+                from bbsengine6.io.completemoniker import completemoniker
+                with database.connect(args, pool=pool) as lookup:
+                    answer = io.inputstring("Owner moniker (blank to clear): ",
+                                            completer=completemoniker(lookup, "empyre.player", ["moniker"]))
                 name = (answer or "").strip()
                 result = shop_owner.assign(conn, shop, name, sysop=True) if name else shop_owner.clear(conn, shop, sysop=True)
                 conn.commit()

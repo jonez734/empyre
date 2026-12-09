@@ -98,3 +98,49 @@ def test_r_restocks_the_named_shop_for_a_sysop():
 
 def test_r_is_not_offered_to_the_owner():
     assert "R" not in office.choice_letters(sysop=False)
+
+
+def test_the_owner_prompt_completes_over_the_empyre_player_records():
+    """O asks for the owner moniker with completion over empyre.__player, as the retired Iron Works office did."""
+    from bbsengine6.io.completemoniker import completemoniker as CompleteMoniker
+    player = SimpleNamespace(moniker="zz_sysop")
+    answers = iter(["O", "X"])
+    with _no_db(), patch.object(office.member, "checkflag", return_value=True), \
+         patch.object(office.io, "inputchoice", side_effect=lambda *a, **k: next(answers)), \
+         patch.object(office.io, "inputstring", return_value="") as ask, \
+         patch.object(office.shop_owner, "clear", return_value={"success": True, "message": "ok"}), \
+         patch.object(office.io, "echo"):
+        office.office_main(MagicMock(), player=player, shop="market", pool=None)
+    completer = ask.call_args.kwargs["completer"]
+    assert isinstance(completer, CompleteMoniker)
+    assert completer.table == "empyre.player"
+    assert completer.columns == ["moniker"]
+
+
+def test_a_blank_owner_answer_clears_the_owner_through_the_shop_owner_module():
+    player = SimpleNamespace(moniker="zz_sysop")
+    answers = iter(["O", "X"])
+    with _no_db(), patch.object(office.member, "checkflag", return_value=True), \
+         patch.object(office.io, "inputchoice", side_effect=lambda *a, **k: next(answers)), \
+         patch.object(office.io, "inputstring", return_value=""), \
+         patch.object(office.shop_owner, "clear", return_value={"success": True, "message": "cleared"}) as clear, \
+         patch.object(office.shop_owner, "assign") as assign, patch.object(office.io, "echo"):
+        office.office_main(MagicMock(), player=player, shop="market", pool=None)
+    clear.assert_called_once()
+    assign.assert_not_called()
+
+
+def test_a_name_assigns_the_owner_through_the_shop_owner_module_as_a_sysop():
+    player = SimpleNamespace(moniker="zz_sysop")
+    answers = iter(["O", "X"])
+    with _no_db(), patch.object(office.member, "checkflag", return_value=True), \
+         patch.object(office.io, "inputchoice", side_effect=lambda *a, **k: next(answers)), \
+         patch.object(office.io, "inputstring", return_value="zz_new_owner"), \
+         patch.object(office.shop_owner, "assign", return_value={"success": True, "message": "owned"}) as assign, \
+         patch.object(office.shop_owner, "clear") as clear, patch.object(office.io, "echo"):
+        office.office_main(MagicMock(), player=player, shop="market", pool=None)
+    assign.assert_called_once()
+    assert assign.call_args.args[1] == "market"
+    assert assign.call_args.args[2] == "zz_new_owner"
+    assert assign.call_args.kwargs["sysop"] is True
+    clear.assert_not_called()
