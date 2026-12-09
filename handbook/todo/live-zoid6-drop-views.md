@@ -12,9 +12,9 @@ makes `create or replace` fail, so the views must be dropped, then recreated by 
 - [ ] Back up the affected schemas on live `zoid6`:
   `pg_dump -d zoid6 -n bank -n shop -n engine -f backups/zoid6-views-pre-drop.sql`
 - [ ] Quiet window: `engine.session` is in use by running sessions.
-- [ ] Drop the views as a sysop: `psql -d zoid6 -v ON_ERROR_STOP=1 -f py/src/bbsengine6/sql/drop_views_for_recreate.sql`
-- [ ] Run startup so `checkclasses` and `checkbank` recreate them (see `live-zoid6-install-startup.md`).
-- [ ] Verify: `bank.transaction` has `shopmoniker`; `select count(*) from shop.shop` runs.
+- [x] Drop the views as a sysop: `psql -d zoid6 -v ON_ERROR_STOP=1 -f py/src/bbsengine6/sql/drop_views_for_recreate.sql`
+- [x] Run startup so `checkclasses` and `checkbank` recreate them (see `live-zoid6-install-startup.md`).
+- [x] Verify: `bank.transaction` has `shopmoniker`; `select count(*) from shop.shop` runs.
 - [ ] Verify the views are owned by `zoid6`, not `jam` or `opencode`, and that the grants are in place.
 
 Notes:
