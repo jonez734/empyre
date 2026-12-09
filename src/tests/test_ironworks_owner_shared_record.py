@@ -1,6 +1,6 @@
 """The Iron Works owner lives in the shared shop record (shop.__shop), the same table the generic owner module writes.
 
-The old empyre.__shop.ownermoniker is no longer read or written by the Iron Works. Runs against zoid6test; the owner is
+The old empyre.__shop.ownermoniker column is gone, so the owner can only be in the shared record. Runs against zoid6test; the owner is
 reset afterwards. Written before the change, so the first run fails for the right reason.
 """
 
@@ -26,13 +26,11 @@ def world(test_args, test_pool):
             cur.execute("insert into shop.__shop (moniker, bankaccount, status) values ('ironworks', 'ironworks_bank', 'open') "
                         "on conflict (moniker) do nothing")
             cur.execute("update shop.__shop set ownermoniker = null where moniker = 'ironworks'")
-            cur.execute("update empyre.__shop set ownermoniker = null where moniker = 'ironworks'")
         c.commit()
     yield
     with database.connect(test_args, pool=test_pool) as c:
         with database.cursor(c) as cur:
             cur.execute("update shop.__shop set ownermoniker = null where moniker = 'ironworks'")
-            cur.execute("update empyre.__shop set ownermoniker = null where moniker = 'ironworks'")
             cur.execute("delete from empyre.__player where moniker = %s", (PLAYER,))
             cur.execute("delete from engine.__member where moniker = %s", (PLAYER,))
             cur.execute("delete from bank.__transaction where shopmoniker = 'ironworks'")
@@ -48,18 +46,19 @@ def _shared_owner(test_args, test_pool):
             return cur.fetchone()["ownermoniker"]
 
 
-def _old_owner(test_args, test_pool):
+def _old_owner_column_exists(test_args, test_pool):
     with database.connect(test_args, pool=test_pool) as c:
         with database.cursor(c) as cur:
-            cur.execute("select ownermoniker from empyre.__shop where moniker = 'ironworks'")
-            return cur.fetchone()["ownermoniker"]
+            cur.execute("select count(*) as n from information_schema.columns "
+                        "where table_schema = 'empyre' and table_name = '__shop' and column_name = 'ownermoniker'")
+            return cur.fetchone()["n"] > 0
 
 
 def test_set_owner_writes_the_shared_record_not_the_old_table(world, test_args, test_pool):
     cannonball_db = importlib.import_module("empyre.town.cannonball_db")
     assert cannonball_db.set_owner(test_args, PLAYER, sysop=True, pool=test_pool)["success"] is True
     assert _shared_owner(test_args, test_pool) == PLAYER
-    assert _old_owner(test_args, test_pool) is None
+    assert _old_owner_column_exists(test_args, test_pool) is False
 
 
 def test_clear_owner_clears_the_shared_record(world, test_args, test_pool):
