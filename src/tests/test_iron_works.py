@@ -1,6 +1,6 @@
 """The Iron Works: the town shop that sells cannons and cannonballs (key I).
 
-Pure stock and cost rules. Prices come from the database (empyre.__shop_item); the seed is tested separately.
+Pure stock and cost rules. Prices come from the database (shop.__shop_item); the seed is tested separately.
 """
 
 import importlib

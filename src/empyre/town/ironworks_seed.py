@@ -67,12 +67,12 @@ def write_items(conn, items: dict) -> None:
     with conn.cursor() as cur:
         for name, spec in items.items():
             cur.execute(
-                "insert into empyre.__shop_item (moniker, location, status, dateupdated, modulepath, price, buyprice, hotkey) "
-                "values (%s, %s, %s, now(), %s, %s, %s, %s) on conflict (moniker) do nothing",
-                (name, "town", "open", "ironworks_screen", spec["price"], spec["buyprice"], spec["hotkey"]),
+                "insert into shop.__shop_item (moniker, status, dateupdated, modulepath, price, buyprice, hotkey) "
+                "values (%s, %s, now(), %s, %s, %s, %s) on conflict (moniker) do nothing",
+                (name, "open", "ironworks_screen", spec["price"], spec["buyprice"], spec["hotkey"]),
             )
             cur.execute(
-                "insert into empyre.__shop_storage (shopmoniker, itemmoniker, count, dateupdated) "
+                "insert into shop.__shop_storage (shopmoniker, itemmoniker, count, dateupdated) "
                 "values (%s, %s, %s, now()) on conflict do nothing",
                 ("ironworks", name, spec["stock"]),
             )

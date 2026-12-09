@@ -1,7 +1,7 @@
 """The Iron Works info screen: current inventory and the shop's accounting log.
 
 Shown to a sysop and to the shop's owner only. Access is decided first (may_view); no figure is read for anyone refused.
-The inventory is empyre.__shop_storage for the ironworks shop. The accounting log is the ironworks_bank ledger
+The inventory is shop.__shop_storage for the ironworks shop. The accounting log is the ironworks_bank ledger
 (bank.__transaction), read through bank.Transaction.get_history.
 """
 
@@ -31,7 +31,7 @@ def read_inventory(args, pool=None) -> list:
         with database.cursor(conn) as cur:
             cur.execute(
                 "select s.itemmoniker, s.count, i.price, i.buyprice "
-                "from empyre.__shop_storage s join empyre.__shop_item i on i.moniker = s.itemmoniker "
+                "from shop.__shop_storage s join shop.__shop_item i on i.moniker = s.itemmoniker "
                 "where s.shopmoniker = %s order by s.itemmoniker",
                 (SHOP,),
             )

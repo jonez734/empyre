@@ -66,8 +66,11 @@ IRONWORKS_SHOP = "ironworks"
 
 
 def seed_iron_works_stock(test_args, test_pool, cannons, cannonballs):
-    """Make the Iron Works hold ``cannons`` and ``cannonballs`` in its shop storage, as the install does. Creates the shop,
-    its items and the stock rows if missing, so the tests run on any database the install has run against."""
+    """Make the Iron Works hold ``cannons`` and ``cannonballs`` in its shop storage, as the install does. Creates the shared
+    record, the town row, the items and the stock rows if missing, so the tests run on any database the install has run
+    against. The shared record needs its bank account first (shop.__shop references bank.__account)."""
+    from bbsengine6 import bank
+    bank.BankService(test_args).account.get_or_create("ironworks_bank", 0)
     with database.connect(test_args, pool=test_pool) as c:
         with database.cursor(c) as cur:
             cur.execute(
@@ -75,15 +78,20 @@ def seed_iron_works_stock(test_args, test_pool, cannons, cannonballs):
                 "values (%s, 'town', 'open', now(), 'ironworks_screen') on conflict (moniker) do nothing",
                 (IRONWORKS_SHOP,),
             )
+            cur.execute(
+                "insert into shop.__shop (moniker, bankaccount, status, modulepath, dateupdated) "
+                "values (%s, 'ironworks_bank', 'open', 'ironworks_screen', now()) on conflict (moniker) do nothing",
+                (IRONWORKS_SHOP,),
+            )
             for item in ("cannons", "cannonballs"):
                 cur.execute(
-                    "insert into empyre.__shop_item (moniker, location, status, dateupdated, modulepath) "
-                    "values (%s, 'town', 'open', now(), 'ironworks_screen') on conflict (moniker) do nothing",
+                    "insert into shop.__shop_item (moniker, status, dateupdated, modulepath) "
+                    "values (%s, 'open', now(), 'ironworks_screen') on conflict (moniker) do nothing",
                     (item,),
                 )
             for item, count in (("cannons", cannons), ("cannonballs", cannonballs)):
                 cur.execute(
-                    "insert into empyre.__shop_storage (shopmoniker, itemmoniker, count, dateupdated) "
+                    "insert into shop.__shop_storage (shopmoniker, itemmoniker, count, dateupdated) "
                     "values (%s, %s, %s, now()) on conflict (shopmoniker, itemmoniker) do update set count = excluded.count",
                     (IRONWORKS_SHOP, item, count),
                 )
@@ -94,7 +102,7 @@ def clear_iron_works_stock(test_args, test_pool):
     """Remove the test stock rows. The shop and its items are left, as the install leaves them."""
     with database.connect(test_args, pool=test_pool) as c:
         with database.cursor(c) as cur:
-            cur.execute("delete from empyre.__shop_storage where shopmoniker = %s", (IRONWORKS_SHOP,))
+            cur.execute("delete from shop.__shop_storage where shopmoniker = %s", (IRONWORKS_SHOP,))
         c.commit()
 
 

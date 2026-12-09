@@ -26,10 +26,10 @@ def world(test_args, test_pool):
                         (PLAYER, json.dumps({ITEM: {"value": 0}})))
             cur.execute("insert into empyre.__shop (moniker, location, status, dateupdated, modulepath) "
                         "values ('ironworks','town','open',now(),'ironworks_screen') on conflict (moniker) do nothing")
-            cur.execute("update empyre.__shop_item set price = 50, buyprice = 25 where moniker = %s", (ITEM,))
+            cur.execute("update shop.__shop_item set price = 50, buyprice = 25 where moniker = %s", (ITEM,))
             cur.execute("insert into shop.__shop (moniker, bankaccount, status) values ('ironworks', 'ironworks_bank', 'open') "
                         "on conflict (moniker) do nothing")
-            cur.execute("insert into empyre.__shop_storage (shopmoniker, itemmoniker, count, dateupdated) "
+            cur.execute("insert into shop.__shop_storage (shopmoniker, itemmoniker, count, dateupdated) "
                         "values ('ironworks', %s, 10, now()) on conflict (shopmoniker, itemmoniker) do update set count = 10",
                         (ITEM,))
         c.commit()
@@ -44,19 +44,19 @@ def world(test_args, test_pool):
     yield
     with database.connect(test_args, pool=test_pool) as c:
         with database.cursor(c) as cur:
-            cur.execute("delete from empyre.__shop_storage where shopmoniker = 'ironworks'")
+            cur.execute("delete from shop.__shop_storage where shopmoniker = 'ironworks'")
             cur.execute("delete from bank.__transaction where shopmoniker = 'ironworks'")
             cur.execute("delete from shop.__shop where moniker = 'ironworks'")
             cur.execute("delete from empyre.__player where moniker = %s", (PLAYER,))
             cur.execute("delete from bank.__account where moniker in (%s, 'ironworks_bank')", (PLAYER,))
-            cur.execute("update empyre.__shop_item set price = 50, buyprice = 25 where moniker = %s", (ITEM,))
+            cur.execute("update shop.__shop_item set price = 50, buyprice = 25 where moniker = %s", (ITEM,))
         c.commit()
 
 
 def _state(test_args, test_pool):
     with database.connect(test_args, pool=test_pool) as c:
         with database.cursor(c) as cur:
-            cur.execute("select count from empyre.__shop_storage where shopmoniker='ironworks' and itemmoniker=%s", (ITEM,))
+            cur.execute("select count from shop.__shop_storage where shopmoniker='ironworks' and itemmoniker=%s", (ITEM,))
             stock = int(cur.fetchone()["count"])
             cur.execute("select resources from empyre.__player where moniker=%s", (PLAYER,))
             held = int((cur.fetchone()["resources"].get(ITEM) or {}).get("value") or 0)
@@ -66,7 +66,7 @@ def _state(test_args, test_pool):
 def _set_price(test_args, test_pool, price):
     with database.connect(test_args, pool=test_pool) as c:
         with database.cursor(c) as cur:
-            cur.execute("update empyre.__shop_item set price = %s where moniker = %s", (price, ITEM))
+            cur.execute("update shop.__shop_item set price = %s where moniker = %s", (price, ITEM))
         c.commit()
 
 
@@ -101,7 +101,7 @@ def test_a_price_changed_after_the_confirm_refuses_the_sell_and_changes_nothing(
         c.commit()
     with database.connect(test_args, pool=test_pool) as c:
         with database.cursor(c) as cur:
-            cur.execute("update empyre.__shop_item set buyprice = 30 where moniker = %s", (ITEM,))
+            cur.execute("update shop.__shop_item set buyprice = 30 where moniker = %s", (ITEM,))
         c.commit()
     result = shop.sell_item(test_args, PLAYER, ITEM, 1, confirmed_unit=25, pool=test_pool)
     assert result["success"] is False

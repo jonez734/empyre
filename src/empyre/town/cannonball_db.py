@@ -11,12 +11,12 @@ import psycopg
 
 from bbsengine6 import bank, database
 
-from empyre.shop import stock as shop_stock
+from bbsengine6.shop import stock as shop_stock
 
 from . import ironworks as cannonballs
 
 # The Iron Works' own bank account (its coins are the shop's takings) and moniker come from ironworks, defined once.
-# The Iron Works stock lives in empyre.__shop_storage, one row per (shop, item).
+# The Iron Works stock lives in shop.__shop_storage (bbsengine6), one row per (shop, item).
 SHOP = cannonballs.SHOP
 SHOP_ACCOUNT = cannonballs.SHOP_ACCOUNT
 
@@ -30,12 +30,12 @@ def restock(args, item: str, count: int, sysop: bool, pool=None) -> dict:
     try:
         with database.connect(args, pool=pool) as conn:
             with database.cursor(conn) as cur:
-                cur.execute("select count from empyre.__shop_storage where shopmoniker = %s and itemmoniker = %s for update", (SHOP, item))
+                cur.execute("select count from shop.__shop_storage where shopmoniker = %s and itemmoniker = %s for update", (SHOP, item))
                 row = cur.fetchone()
                 if row is None:
                     return {"success": False, "message": f"the Iron Works has no {item}"}
                 new = cannonballs.restock(int(row["count"]), count, sysop=sysop)
-                cur.execute("update empyre.__shop_storage set count = %s, dateupdated = now() where shopmoniker = %s and itemmoniker = %s", (new, SHOP, item))
+                cur.execute("update shop.__shop_storage set count = %s, dateupdated = now() where shopmoniker = %s and itemmoniker = %s", (new, SHOP, item))
             conn.commit()
     except (PermissionError, ValueError) as e:
         return {"success": False, "message": str(e)}
@@ -105,13 +105,13 @@ def _item_row(args, item: str, pool=None):
     """The open item's row (price, buyprice, hotkey), or None when the shop does not sell it."""
     with database.connect(args, pool=pool) as conn:
         with database.cursor(conn) as cur:
-            cur.execute("select moniker, price, buyprice, hotkey from empyre.__shop_item "
+            cur.execute("select moniker, price, buyprice, hotkey from shop.__shop_item "
                         "where moniker = %s and status = 'open'", (item,))
             return cur.fetchone()
 
 
 class _ShopStock:
-    """A shop item's stock row (empyre.__shop_storage) as one side of trade_core.transact. Delegates to the generic
+    """A shop item's stock row (shop.__shop_storage) as one side of trade_core.transact. Delegates to the generic
     shop stock module, which names no shop: this class supplies the Iron Works moniker and the item."""
 
     def __init__(self, item):
@@ -219,7 +219,7 @@ def _shop_trade(args, playermoniker: str, item: str, count: int, direction: str,
             items.lock(conn)
             shop_stock.lock(conn)
             with database.cursor(conn) as cur:
-                cur.execute(f"select {column} as unit from empyre.__shop_item where moniker = %s and status = 'open'",
+                cur.execute(f"select {column} as unit from shop.__shop_item where moniker = %s and status = 'open'",
                             (item,))
                 row = cur.fetchone()
             if row is None:

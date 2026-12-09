@@ -88,6 +88,6 @@ def test_o_runs_the_generic_office_for_the_ironworks_shop():
     player = SimpleNamespace(moniker="zz_sysop")
     answers = iter(["O", "X"])
     with patch.object(sm.io, "inputchoice", side_effect=lambda *a, **k: next(answers)), \
-         patch("empyre.shop.office.office_main", return_value=True) as office:
+         patch("bbsengine6.shop.office.office_main", return_value=True) as office:
         sm.run_loop(MagicMock(), player, sysop=True, owner=False, pool=None)
     assert office.call_args.kwargs["shop"] == "ironworks"

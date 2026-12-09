@@ -69,5 +69,5 @@ def test_the_install_creates_the_iron_works_stock_from_config(tmp_path, monkeypa
     with _patch.object(bank_install.bank, "BankService", return_value=_MM()):
         bank_install.create_iron_works(_MM(), conn=conn, config=str(cfgfile))
     # Stock lives in the shop storage: (shop, item, count) per row.
-    inserted = {c.args[1][1]: c.args[1][2] for c in cur.execute.call_args_list if "insert into empyre.__shop_storage" in c.args[0]}
+    inserted = {c.args[1][1]: c.args[1][2] for c in cur.execute.call_args_list if "insert into shop.__shop_storage" in c.args[0]}
     assert inserted == {"cannons": 12, "cannonballs": 300}

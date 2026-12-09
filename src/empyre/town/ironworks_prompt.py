@@ -2,7 +2,7 @@
 
 Modelled on casino's action completion (casino/client/action_input.py). An item is chosen by its hotkey (one hex
 digit), its exact name, or a unique prefix of its name, tried in that order. Items come from the caller (the open
-rows of empyre.__shop_item), so nothing here names an item.
+rows of shop.__shop_item), so nothing here names an item.
 """
 
 from __future__ import annotations
@@ -79,13 +79,13 @@ class ItemPromptCompleter(Completer):
 
 
 def open_items(args, pool=None) -> list[dict]:
-    """The open items of the shop, from empyre.__shop_item. The database is the source of the item list."""
+    """The open items of the shop, from shop.__shop_item. The database is the source of the item list."""
     from bbsengine6 import database
 
     with database.connect(args, pool=pool) as conn:
         with database.cursor(conn) as cur:
             cur.execute(
-                "select moniker, hotkey, price, buyprice, modulepath from empyre.__shop_item "
+                "select moniker, hotkey, price, buyprice, modulepath from shop.__shop_item "
                 "where status = 'open' order by moniker"
             )
             return cur.fetchall()

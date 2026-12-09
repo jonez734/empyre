@@ -17,9 +17,10 @@ def classes():
     return {cls for cls, _ in startup.CLASSES}
 
 
-def test_the_shop_tables_are_created_by_the_install():
-    assert "empyre.__shop_storage" in classes()
-    assert ("empyre.__shop_storage", "__shop_storage.sql") in startup.CLASSES
+def test_the_shop_stock_table_is_created_by_bbsengine6_not_the_install():
+    assert "empyre.__shop_storage" not in classes()
+    from bbsengine6.backend import checkbank
+    assert "shop.__shop_storage" in {c for c, _ in checkbank.BANK_CLASSES}
 
 
 def test_every_table_written_at_install_is_in_the_class_list():

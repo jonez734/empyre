@@ -144,7 +144,8 @@ def _shop_loop(args, player, letters, pool):
         elif choice == "S":
             _sell(args, player, pool)
         elif choice == "O":
-            from ..shop import office as shop_office
-            shop_office.office_main(args, player=player, shop=IRON_WORKS_SHOP, pool=pool)
+            from bbsengine6.shop import office as shop_office
+            # The owner's completer draws from empyre's players, not engine members (the Iron Works is an empyre game).
+            shop_office.office_main(args, player=player, shop=IRON_WORKS_SHOP, pool=pool, member_table="empyre.player")
         elif choice == "L":
             ironworks_info.list_main(args, player=player, pool=pool)

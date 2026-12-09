@@ -1,4 +1,4 @@
-"""Generic Iron Works purchases, sales, and restock: any open item, priced from its row in empyre.__shop_item.
+"""Generic Iron Works purchases, sales, and restock: any open item, priced from its row in shop.__shop_item.
 
 Runs against zoid6test. The item is read from the database; the caller names only the item and the count. Order: stock
 check, bank charge or credit, stock update, refund if a credit fails.
@@ -27,9 +27,9 @@ def world(test_args, test_pool):
                         "values ('ironworks','town','open',now(),'ironworks_screen') on conflict (moniker) do nothing")
             cur.execute("insert into shop.__shop (moniker, bankaccount, status) values ('ironworks', 'ironworks_bank', 'open') "
                         "on conflict (moniker) do nothing")
-            cur.execute("update empyre.__shop_item set price=50, buyprice=25 where moniker='cannons'")
-            cur.execute("update empyre.__shop_item set price=2, buyprice=1 where moniker='cannonballs'")
-            cur.execute("insert into empyre.__shop_storage (shopmoniker, itemmoniker, count, dateupdated) "
+            cur.execute("update shop.__shop_item set price=50, buyprice=25 where moniker='cannons'")
+            cur.execute("update shop.__shop_item set price=2, buyprice=1 where moniker='cannonballs'")
+            cur.execute("insert into shop.__shop_storage (shopmoniker, itemmoniker, count, dateupdated) "
                         "values ('ironworks','cannons',10,now()),('ironworks','cannonballs',100,now()) "
                         "on conflict (shopmoniker, itemmoniker) do update set count=excluded.count")
         c.commit()
@@ -43,7 +43,7 @@ def world(test_args, test_pool):
     yield
     with database.connect(test_args, pool=test_pool) as c:
         with database.cursor(c) as cur:
-            cur.execute("delete from empyre.__shop_storage where shopmoniker='ironworks'")
+            cur.execute("delete from shop.__shop_storage where shopmoniker='ironworks'")
             cur.execute("delete from bank.__transaction where shopmoniker = 'ironworks'")
             cur.execute("delete from shop.__shop where moniker = 'ironworks'")
             cur.execute("delete from empyre.__player where moniker=%s", (PLAYER,))
@@ -54,7 +54,7 @@ def world(test_args, test_pool):
 def stock(test_args, test_pool, item):
     with database.connect(test_args, pool=test_pool) as c:
         with database.cursor(c) as cur:
-            cur.execute("select count from empyre.__shop_storage where shopmoniker='ironworks' and itemmoniker=%s", (item,))
+            cur.execute("select count from shop.__shop_storage where shopmoniker='ironworks' and itemmoniker=%s", (item,))
             return int(cur.fetchone()["count"])
 
 

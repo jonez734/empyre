@@ -58,7 +58,7 @@ def test_the_owner_gate_refuses_a_helper_owned_by_another_role(conn):
 # ---- install(): aborts at the first failure -----------------------------------
 
 def test_install_stops_at_the_first_failing_class(conn):
-    with patch.object(startup_main, "migrate_shop_storage", return_value=True), patch.object(startup_main, "_import_class", side_effect=[True, False, True]) as imp, \
+    with patch.object(startup_main, "_import_class", side_effect=[True, False, True]) as imp, \
             patch.object(startup_main, "_move_to_owner") as move, \
             patch.object(startup_main, "_grant_roles") as grant:
         assert startup_main.install_objects(MagicMock(), conn=conn) is False
@@ -69,7 +69,7 @@ def test_install_stops_at_the_first_failing_class(conn):
 
 def test_install_moves_objects_to_zoid6_only_after_every_import(conn):
     order = []
-    with patch.object(startup_main, "migrate_shop_storage", return_value=True), patch.object(startup_main, "_import_class", side_effect=lambda *a, **k: order.append("import") or True), \
+    with patch.object(startup_main, "_import_class", side_effect=lambda *a, **k: order.append("import") or True), \
             patch.object(startup_main, "_grant_roles", return_value=True), \
             patch.object(startup_main, "_move_to_owner", side_effect=lambda *a, **k: order.append("owner") or True):
         assert startup_main.install_objects(MagicMock(), conn=conn) is True
@@ -80,18 +80,18 @@ def test_install_moves_objects_to_zoid6_only_after_every_import(conn):
 # ---- verify(): read-only, names what is missing ---------------------------------
 
 def test_verify_passes_when_everything_is_present(conn):
-    with patch.object(startup_main, "migrate_shop_storage", return_value=True), patch.object(startup_main, "_missing_items", return_value=[]):
+    with patch.object(startup_main, "_missing_items", return_value=[]):
         assert startup_main.verify(MagicMock(), conn=conn) is True
 
 
 def test_verify_names_each_missing_item_and_fails(conn, capsys):
-    with patch.object(startup_main, "migrate_shop_storage", return_value=True), patch.object(startup_main, "_missing_items",
+    with patch.object(startup_main, "_missing_items",
                       return_value=["schema empyre owned by jam", "class empyre.island", "grant usage to web"]):
         assert startup_main.verify(MagicMock(), conn=conn) is False
 
 
 def test_verify_changes_nothing(conn):
-    with patch.object(startup_main, "migrate_shop_storage", return_value=True), patch.object(startup_main, "_missing_items", return_value=[]), \
+    with patch.object(startup_main, "_missing_items", return_value=[]), \
             patch.object(checkempyre, "_run_sql") as run, \
             patch.object(startup_main, "_import_class") as imp:
         startup_main.verify(MagicMock(), conn=conn)
@@ -101,7 +101,7 @@ def test_verify_changes_nothing(conn):
 
 def test_verify_reports_a_relation_not_owned_by_zoid6(conn):
     """verify must fail, naming the relation, when a table or view is not owned by zoid6."""
-    with patch.object(startup_main, "migrate_shop_storage", return_value=True), patch.object(startup_main.database, "schemaexists", return_value=True), \
+    with patch.object(startup_main.database, "schemaexists", return_value=True), \
             patch.object(startup_main.checkempyre, "_schema_owner", return_value="zoid6"), \
             patch.object(startup_main.database, "classexists", return_value=True), \
             patch.object(startup_main, "_relation_owners", return_value={"player": "jam", "island": "zoid6"}):

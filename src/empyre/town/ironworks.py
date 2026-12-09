@@ -1,6 +1,6 @@
 """The Iron Works: the town shop that sells cannons and cannonballs (handbook/todo/cannonball-supply.md).
 
-Pure rules: cost, stock, buy-back, and the fort install. Prices come from the database (empyre.__shop_item). A purchase needs the coins and
+Pure rules: cost, stock, buy-back, and the fort install. Prices come from the database (shop.__shop_item). A purchase needs the coins and
 adds to the player's own stock. An install moves balls from the player into one of the island's forts, up to the fort's
 cap. Coins and stock are written by the caller, inside its transaction.
 """

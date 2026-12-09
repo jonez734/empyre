@@ -11,7 +11,8 @@ SQL = Path(__file__).resolve().parents[1] / "empyre" / "sql"
 startup = importlib.import_module("empyre.startup.main")
 
 # Files that define a table and a view together, which must be split: each gets __<name>.sql and <name>.sql.
-MIXED = ("island", "player", "fort", "colony", "newsentry", "mercs", "history", "ship", "shop", "shop_item", "shop_storage")
+# The item and stock tables are bbsengine6's (shop schema), so they are not empyre's mixed files any more.
+MIXED = ("island", "player", "fort", "colony", "newsentry", "mercs", "history", "ship", "shop")
 # Table-only files: the Iron Works has no view, so it is only split into its table files (no view file).
 TABLE_ONLY = ()
 
@@ -59,11 +60,10 @@ def test_the_install_points_each_table_and_view_at_its_own_file():
     assert cls.get("empyre.__island") == "__island.sql"
     assert cls.get("empyre.island") == "island.sql"
     assert cls.get("empyre.__shop") == "__shop.sql"
-    assert cls.get("empyre.__shop_item") == "__shop_item.sql"
-    assert cls.get("empyre.__shop_storage") == "__shop_storage.sql"
     assert cls.get("empyre.shop") == "shop.sql"
-    assert cls.get("empyre.shop_item") == "shop_item.sql"
-    assert cls.get("empyre.shop_storage") == "shop_storage.sql"
+    # The item and stock tables moved to bbsengine6 (shop schema); empyre no longer loads them.
+    for gone in ("empyre.__shop_item", "empyre.__shop_storage", "empyre.shop_item", "empyre.shop_storage"):
+        assert gone not in cls, f"{gone} is bbsengine6's now"
 
 
 def test_the_views_come_after_their_tables_in_the_install():

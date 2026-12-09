@@ -22,8 +22,6 @@ CLASSES = (
     ("empyre.__mercs", "__mercs.sql"),
     ("empyre.__history", "__history.sql"),
     ("empyre.__shop", "__shop.sql"),
-    ("empyre.__shop_item", "__shop_item.sql"),
-    ("empyre.__shop_storage", "__shop_storage.sql"),
     ("empyre.player", "player.sql"),
     ("empyre.island", "island.sql"),
     ("empyre.fort", "fort.sql"),
@@ -34,8 +32,6 @@ CLASSES = (
     ("empyre.history", "history.sql"),
     ("empyre.history_turn", "history.sql"),
     ("empyre.shop", "shop.sql"),
-    ("empyre.shop_item", "shop_item.sql"),
-    ("empyre.shop_storage", "shop_storage.sql"),
 )
 # Every class verify() requires. The views and base tables both count.
 REQUIRED = tuple(c for c, _ in CLASSES)
@@ -118,29 +114,9 @@ def _grant_roles(args, conn) -> bool:
     return database.manage_schema_priv(args, "grant", "create", SCHEMA, "sysop", conn=conn) is not False
 
 
-def migrate_shop_storage(conn) -> bool:
-    """Bring an existing empyre.__shop_storage to its current shape (migrate_shop_storage.sql). Does nothing when the
-    table is absent or already in shape. Runs before the classes, so the class step never meets a stale table."""
-    from bbsengine6 import util as _util
-
-    if conn is None:
-        return True
-    with conn.cursor() as cur:
-        cur.execute(
-            "select 1 from information_schema.columns where table_schema = 'empyre' and table_name = '__shop_storage' "
-            "and column_name = 'item'"
-        )
-        if cur.fetchone() is None:
-            return True
-        cur.execute(_util.load_sql(None, "migrate_shop_storage.sql", package="empyre.sql"))
-    return True
-
-
 def install_objects(args, **kwargs) -> bool:
     """Import every class, then move the objects to zoid6. Stops at the first failing class."""
     conn = kwargs.get("conn")
-    if migrate_shop_storage(conn) is False:
-        return False
     for cls, sqlfile in CLASSES:
         io.echo(f"{{var:labelcolor}}class {{var:valuecolor}}{cls}{{var:labelcolor}}: ", end="")
         if _import_class(args, conn, cls, sqlfile) is False:
@@ -219,8 +195,8 @@ def _missing_items(args, conn) -> list:
 
 SHOP_OBJECTS = (
     ("shop", "__shop"), ("shop", "shop"),
-    ("empyre", "__shop_item"), ("empyre", "shop_item"),
-    ("empyre", "__shop_storage"), ("empyre", "shop_storage"),
+    ("shop", "__shop_item"), ("shop", "shop_item"),
+    ("shop", "__shop_storage"), ("shop", "shop_storage"),
 )
 
 
