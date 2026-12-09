@@ -8,6 +8,7 @@ from bbsengine6 import io
 
 from . import cannonball_db
 from . import ironworks_info
+from .ironworks import SHOP as IRON_WORKS_SHOP
 from .ironworks_prompt import inputshopitemname
 
 
@@ -114,7 +115,6 @@ def remove_help_fragment(registry=None) -> None:
     _target(registry).unregister(HELP_FRAGMENT)
 
 
-IRON_WORKS_SHOP = "ironworks"
 
 
 def run_loop(args, player, sysop: bool, owner: bool, pool=None) -> None:

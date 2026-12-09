@@ -15,12 +15,10 @@ from empyre.shop import stock as shop_stock
 
 from . import ironworks as cannonballs
 
-# The Iron Works' own bank account. Its coins are the shop's takings. It is created at install (zero balance).
-SHOP_ACCOUNT = "ironworks_bank"
-
-
+# The Iron Works' own bank account (its coins are the shop's takings) and moniker come from ironworks, defined once.
 # The Iron Works stock lives in empyre.__shop_storage, one row per (shop, item).
-SHOP = "ironworks"
+SHOP = cannonballs.SHOP
+SHOP_ACCOUNT = cannonballs.SHOP_ACCOUNT
 
 
 

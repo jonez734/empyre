@@ -7,8 +7,7 @@ The inventory is empyre.__shop_storage for the ironworks shop. The accounting lo
 
 from bbsengine6 import bank, database, io, member
 
-SHOP = "ironworks"
-SHOP_ACCOUNT = "ironworks_bank"
+from .ironworks import SHOP, SHOP_ACCOUNT
 PAGE_SIZE = 10
 
 

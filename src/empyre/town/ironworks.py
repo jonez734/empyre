@@ -8,6 +8,11 @@ cap. Coins and stock are written by the caller, inside its transaction.
 import json
 from pathlib import Path
 
+# The Iron Works' shop moniker and its bank account: the one place they are defined. Every Iron Works module imports
+# them from here. The install seeds the same names (startup and bank_install), so a second literal could drift.
+SHOP = "ironworks"
+SHOP_ACCOUNT = "ironworks_bank"
+
 
 
 
