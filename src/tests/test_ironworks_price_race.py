@@ -114,4 +114,5 @@ def test_the_guard_reads_the_price_under_the_stock_lock(world, test_args, test_p
     import inspect
     src = inspect.getsource(shop._shop_trade)
     assert "confirmed_unit" in src
-    assert "for update" in inspect.getsource(shop._ShopStock.lock)
+    # The lock lives in the generic stock module now; the Iron Works wrapper delegates to it.
+    assert "for update" in inspect.getsource(shop.shop_stock.lock)

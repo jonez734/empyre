@@ -11,6 +11,8 @@ import psycopg
 
 from bbsengine6 import bank, database
 
+from empyre.shop import stock as shop_stock
+
 from . import ironworks as cannonballs
 
 # The Iron Works' own bank account. Its coins are the shop's takings. It is created at install (zero balance).
@@ -111,38 +113,23 @@ def _item_row(args, item: str, pool=None):
 
 
 class _ShopStock:
-    """A shop item's stock row (empyre.__shop_storage) as one side of trade_core.transact.
-
-    The core passes the change in the player's holding. The shop's row moves the other way: a player's buy takes stock
-    out of the shop, so the adapter negates the delta. Locked for update.
-    """
+    """A shop item's stock row (empyre.__shop_storage) as one side of trade_core.transact. Delegates to the generic
+    shop stock module, which names no shop: this class supplies the Iron Works moniker and the item."""
 
     def __init__(self, item):
         self.item = item
 
     def lock(self, conn):
-        with database.cursor(conn) as cur:
-            cur.execute("select count from empyre.__shop_storage where shopmoniker = %s and itemmoniker = %s for update",
-                        (SHOP, self.item))
-            if cur.fetchone() is None:
-                raise LookupError(f"the Iron Works has no {self.item} stock row")
-
-    def _current(self, conn) -> int:
-        with database.cursor(conn) as cur:
-            cur.execute("select count from empyre.__shop_storage where shopmoniker = %s and itemmoniker = %s",
-                        (SHOP, self.item))
-            return int(cur.fetchone()["count"])
+        try:
+            shop_stock.lock(conn, SHOP, self.item)
+        except LookupError:
+            raise LookupError(f"the Iron Works has no {self.item} stock row")
 
     def check(self, conn, delta):
-        have = self._current(conn)
-        if have - int(delta) < 0:
-            return f"the Iron Works has only {have} {self.item} left"
-        return None
+        return shop_stock.check(conn, SHOP, self.item, delta)
 
     def apply(self, conn, delta):
-        with database.cursor(conn) as cur:
-            cur.execute("update empyre.__shop_storage set count = count - %s, dateupdated = now() "
-                        "where shopmoniker = %s and itemmoniker = %s", (int(delta), SHOP, self.item))
+        shop_stock.apply(conn, SHOP, self.item, delta)
 
 
 class _PlayerItems:

@@ -40,3 +40,36 @@ def test_a_missing_stock_row_reads_as_none():
 def test_stock_can_cover_is_a_pure_check():
     assert stock.can_cover(stock_count=5, count=5) is True
     assert stock.can_cover(stock_count=4, count=5) is False
+
+
+def test_lock_takes_the_row_for_update_for_the_named_shop_and_item():
+    conn, cur = _conn({"count": 5})
+    stock.lock(conn, "market", "grain")
+    sql, params = cur.execute.call_args.args
+    assert "for update" in sql
+    assert params == ("market", "grain")
+
+
+def test_lock_refuses_an_item_the_shop_has_no_row_for():
+    conn, cur = _conn(None)
+    import pytest
+    with pytest.raises(LookupError):
+        stock.lock(conn, "market", "grain")
+
+
+def test_check_refuses_a_player_buy_the_shop_cannot_cover():
+    conn, cur = _conn({"count": 2})
+    assert stock.check(conn, "market", "grain", delta=3) is not None
+
+
+def test_check_passes_a_player_buy_the_shop_covers():
+    conn, cur = _conn({"count": 5})
+    assert stock.check(conn, "market", "grain", delta=3) is None
+
+
+def test_apply_takes_a_player_buy_out_of_the_shop():
+    conn, cur = _conn(None)
+    stock.apply(conn, "market", "grain", delta=3)
+    sql, params = cur.execute.call_args.args
+    assert "count = count - %s" in sql
+    assert params == (3, "market", "grain")
