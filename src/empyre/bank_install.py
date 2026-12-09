@@ -80,14 +80,19 @@ def create_iron_works(args, conn=None, config=None) -> dict:
     return {"success": True, "message": f"{IRON_WORKS_ACCOUNT} ready"}
 
 
+def _first(row):
+    """The first column of a row, whether the cursor returns dicts or tuples."""
+    return row["membermoniker"] if isinstance(row, dict) else row[0]
+
+
 def set_empyre_currency(conn) -> dict:
     """Set empyre's accounts to coins: the shop and barbarian accounts, and each empyre player's account unless the same
     account is also a casino player's (a shared account keeps its currency until its owner splits it). Idempotent."""
     with conn.cursor() as cur:
         cur.execute("select membermoniker from empyre.__player where membermoniker is not null")
-        empyre_members = [r["membermoniker"] for r in cur.fetchall()]
+        empyre_members = [_first(r) for r in cur.fetchall()]
         cur.execute("select membermoniker from casino.__player where membermoniker is not null")
-        casino_members = {r["membermoniker"] for r in cur.fetchall()}
+        casino_members = {_first(r) for r in cur.fetchall()}
         named = ["empyre_bank", IRON_WORKS_ACCOUNT, "barbarians_bank"]
         players = [m for m in empyre_members if m not in casino_members]
         for account in named + players:

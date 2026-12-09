@@ -43,3 +43,14 @@ def test_a_shared_empyre_and_casino_account_is_left_alone():
     flat = [v for c in cur.execute.call_args_list if len(c.args) > 1 for v in
             (c.args[1] if isinstance(c.args[1], (list, tuple)) else [c.args[1]])]
     assert "jam" not in flat
+
+
+def test_the_currency_step_reads_tuple_rows_from_a_plain_cursor():
+    cur = MagicMock()
+    conn = MagicMock()
+    conn.cursor.return_value.__enter__.return_value = cur
+    cur.fetchall.side_effect = [[("alice",)], []]
+    bank_install.set_empyre_currency(conn)
+    flat = [v for c in cur.execute.call_args_list if len(c.args) > 1 for v in
+            (c.args[1] if isinstance(c.args[1], (list, tuple)) else [c.args[1]])]
+    assert "alice" in flat
