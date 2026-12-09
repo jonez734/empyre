@@ -8,7 +8,9 @@ its moniker; nothing here names one.
 from bbsengine6 import database, io, member
 
 from . import owner as shop_owner
+from . import ledger as shop_ledger
 from . import record
+from . import restock as shop_restock
 from . import stock
 
 
@@ -33,6 +35,26 @@ def _detailed_inventory(conn, shop: str) -> None:
         item, count, price, buy = (r["itemmoniker"], r["count"], r["price"], r["buyprice"]) if isinstance(r, dict) else r
         io.echo(f"  {item:<14} {int(count):>8} {price if price is not None else '-':>8} "
                 f"{buy if buy is not None else '-':>8}")
+
+
+def _ledger(conn, shop: str) -> None:
+    io.echo(f"Accounting log for {shop}:")
+    rows = shop_ledger.entries(conn, shop, limit=50)
+    if not rows:
+        io.echo("  No transactions yet.")
+    for r in rows:
+        io.echo(f"  {str(r['dateposted'])[:19]}  {r['transactiontype']:<18} {int(r['amount']):>8}  {r['description'] or ''}")
+
+
+def ask_restock(shop: str):
+    """Ask which item and how many to add. Returns (item, count), or None if the sysop cancels."""
+    item = (io.inputstring(f"Restock which item in {shop}? ") or "").strip()
+    if not item:
+        return None
+    count = io.inputinteger(f"How many {item} to add? ", 0)
+    if count is None or count < 1:
+        return None
+    return item, count
 
 
 def office_main(args, **kwargs) -> bool:
@@ -66,6 +88,11 @@ def office_main(args, **kwargs) -> bool:
                 conn.commit()
                 io.echo(result["message"], level="success" if result["success"] else "error")
             elif choice == "L":
-                io.echo(f"Accounting log for {shop}: see the bank ledger (shopmoniker = {shop}).")
+                _ledger(conn, shop)
             elif choice == "R" and sysop:
-                io.echo(f"Restock for {shop}: choose an item and count.")
+                item_count = ask_restock(shop)
+                if item_count is not None:
+                    item, count = item_count
+                    result = shop_restock.add(conn, shop, item, count, sysop=True)
+                    conn.commit()
+                    io.echo(result["message"], level="success" if result["success"] else "error")

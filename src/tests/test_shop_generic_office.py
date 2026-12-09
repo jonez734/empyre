@@ -66,3 +66,35 @@ def test_the_shop_argument_is_the_one_read_for_the_owner():
          patch.object(office.io, "echo"):
         office.office_main(MagicMock(), player=player, shop="market", pool=None)
     assert owner.call_args.args[1] == "market"
+
+
+def test_l_prints_the_shops_accounting_log():
+    from empyre.shop import ledger as ledger_mod
+    player = SimpleNamespace(moniker="zz_sysop")
+    answers = iter(["L", "X"])
+    with _no_db(), patch.object(office.member, "checkflag", return_value=True), \
+         patch.object(ledger_mod, "entries", return_value=[]) as entries, \
+         patch.object(office.io, "inputchoice", side_effect=lambda *a, **k: next(answers)), \
+         patch.object(office.io, "echo"):
+        office.office_main(MagicMock(), player=player, shop="market", pool=None)
+    entries.assert_called_once()
+    assert entries.call_args.args[1] == "market"
+
+
+def test_r_restocks_the_named_shop_for_a_sysop():
+    from empyre.shop import restock as restock_mod
+    player = SimpleNamespace(moniker="zz_sysop")
+    answers = iter(["R", "X"])
+    with _no_db(), patch.object(office.member, "checkflag", return_value=True), \
+         patch.object(restock_mod, "add", return_value={"success": True, "message": "ok"}) as add, \
+         patch.object(office, "ask_restock", return_value=("grain", 5)), \
+         patch.object(office.io, "inputchoice", side_effect=lambda *a, **k: next(answers)), \
+         patch.object(office.io, "echo"):
+        office.office_main(MagicMock(), player=player, shop="market", pool=None)
+    assert add.call_args.args[1] == "market"
+    assert add.call_args.args[2] == "grain"
+    assert add.call_args.args[3] == 5
+
+
+def test_r_is_not_offered_to_the_owner():
+    assert "R" not in office.choice_letters(sysop=False)
