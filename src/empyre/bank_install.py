@@ -144,8 +144,16 @@ def create_sawmill(args, pool=None, conn=None) -> dict:
     try:
         with _shared(args, pool, conn) as conn:
             with database.cursor(conn) as cur:
-                cur.execute("select 1 from empyre.__building where moniker = %s", (SAWMILL_MONIKER,))
-                if cur.fetchone() is not None:
+                # Seeded once: the building row, the sawmill's account, or its seed ledger row means it was seeded already.
+                # Checking only the building row let a deleted row seed the sawmill a second time.
+                cur.execute(
+                    "select exists (select 1 from empyre.__building where moniker = %s) "
+                    "or exists (select 1 from bank.__account where moniker = %s) "
+                    "or exists (select 1 from bank.__transaction t join bank.__account a on a.id = t.accountid "
+                    "where a.moniker = %s and t.transactiontype = 'building_seed') as seeded",
+                    (SAWMILL_MONIKER, SAWMILL_MONIKER, SAWMILL_MONIKER),
+                )
+                if cur.fetchone()["seeded"]:
                     return {"success": True, "message": f"{SAWMILL_MONIKER} already exists"}
             debit = svc.remove_funds(POOL_ACCOUNT, seed_credits, transaction_type="building_seed",
                                      description=f"seed {SAWMILL_MONIKER}", conn=conn)

@@ -160,3 +160,12 @@ The `zoid6.json` override for `empyre` keys is in `player-location.md`. It appli
   transaction, so this gap is closed for new installs. Check the seed writes the building row on any database where the table
   is created after the account.
 
+## Second duplicate seed (resolved)
+
+- Rows 348 and 349 (14:27 today) were a second seed by the install, after the first reversal. Reversed the same way, with
+  backup `backups/zoid6-sawmill-double-seed-2-pre-fix.sql`: pool 9,893,334 to 9,896,667, sawmill 19,948 to 9,949.
+- Cause: the guard checked only the building row. Deleting that row (as planned) would have allowed another seed.
+- Fix: the guard now refuses when the building row, the sawmill's account, or a `building_seed` ledger row exists. Test:
+  `test_a_seed_is_refused_when_the_sawmill_was_already_seeded_even_without_its_building_row`.
+- Live check: a rerun reports "already exists" and changes nothing.
+

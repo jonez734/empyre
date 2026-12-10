@@ -74,6 +74,21 @@ def test_the_sawmill_account_is_coins_not_credits(clean, test_args, test_pool):
             assert cur.fetchone()["currency"] == "coins"
 
 
+def test_a_seed_is_refused_when_the_sawmill_was_already_seeded_even_without_its_building_row(clean, test_args, test_pool):
+    """The guard is the seed's own ledger row, not only the building row. Deleting the building row must not allow a second seed."""
+    bank_install.create_sawmill(test_args, pool=test_pool)
+    before_pool = _balance(test_args, test_pool, POOL)
+    before_sawmill = _balance(test_args, test_pool, SAWMILL)
+    with database.connect(test_args, pool=test_pool) as c:
+        with database.cursor(c) as cur:
+            cur.execute("delete from empyre.__building where moniker = %s", (SAWMILL,))
+        c.commit()
+    result = bank_install.create_sawmill(test_args, pool=test_pool)
+    assert result["success"] is True
+    assert _balance(test_args, test_pool, POOL) == before_pool
+    assert _balance(test_args, test_pool, SAWMILL) == before_sawmill
+
+
 def test_a_rerun_changes_nothing(clean, test_args, test_pool):
     bank_install.create_sawmill(test_args, pool=test_pool)
     pool_after_first = _balance(test_args, test_pool, POOL)
