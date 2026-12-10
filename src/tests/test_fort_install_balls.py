@@ -9,7 +9,7 @@ import json
 import pytest
 
 from bbsengine6 import database
-from empyre.town import cannonball_db as shop
+from empyre.fort import lib as fortlib
 
 PLAYER = "zz_fi_p"
 ISLAND = "zz_fi_isle"
@@ -47,14 +47,14 @@ def balls(test_args, test_pool, moniker, table, key):
 
 
 def test_an_install_moves_balls_from_the_player_into_the_fort(fort_world, test_args, test_pool):
-    result = shop.install_balls(test_args, PLAYER, ISLAND, FORT, amount=6, cap=50, pool=test_pool)
+    result = fortlib.install_balls(test_args, PLAYER, ISLAND, FORT, amount=6, pool=test_pool)
     assert result["success"] is True
     assert balls(test_args, test_pool, PLAYER, "__player", "cannonballs") == 4
     assert balls(test_args, test_pool, FORT, "__fort", "cannonballs") == 6
 
 
 def test_an_install_into_a_fort_on_another_island_is_refused(fort_world, test_args, test_pool):
-    result = shop.install_balls(test_args, PLAYER, "zz_not_this_island", FORT, amount=6, cap=50, pool=test_pool)
+    result = fortlib.install_balls(test_args, PLAYER, "zz_not_this_island", FORT, amount=6, pool=test_pool)
     assert result["success"] is False
     assert balls(test_args, test_pool, FORT, "__fort", "cannonballs") == 0
     assert balls(test_args, test_pool, PLAYER, "__player", "cannonballs") == 10

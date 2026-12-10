@@ -2,7 +2,7 @@
 
 import importlib
 
-info = importlib.import_module("empyre.town.ironworks_info")
+info = importlib.import_module("empyre.town.ironworks.info")
 
 
 def test_the_inventory_row_shows_the_sale_and_buyback_prices():

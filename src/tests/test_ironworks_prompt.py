@@ -6,7 +6,7 @@ nothing is chosen. Completion offers the open items whose name starts with the t
 
 import importlib
 
-prompt = importlib.import_module("empyre.town.ironworks_prompt")
+prompt = importlib.import_module("empyre.town.ironworks.prompt")
 
 ITEMS = [
     {"moniker": "cannonballs", "hotkey": "0"},

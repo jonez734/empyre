@@ -8,7 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-info = importlib.import_module("empyre.town.ironworks_info")
+info = importlib.import_module("empyre.town.ironworks.info")
 
 
 def test_a_sysop_may_view_the_info_screen():
@@ -67,6 +67,6 @@ def test_an_empty_ledger_is_an_empty_log_not_an_error():
 
 def test_the_screen_passes_the_owner_to_the_menu():
     """The Iron Works loop must offer V to the owner too, so it reads the owner before building the menu."""
-    screen = importlib.import_module("empyre.town.ironworks_screen")
+    screen = importlib.import_module("empyre.town.ironworks.main")
     src = Path(screen.__file__).read_text(encoding="utf-8")
     assert "owner=" in src and "read_owner" in src

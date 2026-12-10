@@ -10,7 +10,7 @@ from unittest.mock import patch
 import pytest
 
 from bbsengine6 import bank, database
-from empyre.town import cannonball_db as shop
+from empyre.town.ironworks import cannonball_db as shop
 
 PLAYER = "zz_race_p"
 ITEM = "cannons"
@@ -25,7 +25,7 @@ def world(test_args, test_pool):
                         "on conflict (moniker) do update set resources = excluded.resources",
                         (PLAYER, json.dumps({ITEM: {"value": 0}})))
             cur.execute("insert into empyre.__shop (moniker, location, status, dateupdated, modulepath) "
-                        "values ('ironworks','town','open',now(),'ironworks_screen') on conflict (moniker) do nothing")
+                        "values ('ironworks','town','open',now(),'ironworks.main') on conflict (moniker) do nothing")
             cur.execute("update shop.__shop_item set price = 50, buyprice = 25 where moniker = %s", (ITEM,))
             cur.execute("insert into shop.__shop (moniker, bankaccount, status) values ('ironworks', 'ironworks_bank', 'open') "
                         "on conflict (moniker) do nothing")

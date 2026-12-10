@@ -75,18 +75,18 @@ def seed_iron_works_stock(test_args, test_pool, cannons, cannonballs):
         with database.cursor(c) as cur:
             cur.execute(
                 "insert into empyre.__shop (moniker, location, status, dateupdated, modulepath) "
-                "values (%s, 'town', 'open', now(), 'ironworks_screen') on conflict (moniker) do nothing",
+                "values (%s, 'town', 'open', now(), 'ironworks.main') on conflict (moniker) do nothing",
                 (IRONWORKS_SHOP,),
             )
             cur.execute(
                 "insert into shop.__shop (moniker, bankaccount, status, modulepath, dateupdated) "
-                "values (%s, 'ironworks_bank', 'open', 'ironworks_screen', now()) on conflict (moniker) do nothing",
+                "values (%s, 'ironworks_bank', 'open', 'ironworks.main', now()) on conflict (moniker) do nothing",
                 (IRONWORKS_SHOP,),
             )
             for item in ("cannons", "cannonballs"):
                 cur.execute(
                     "insert into shop.__shop_item (moniker, status, dateupdated, modulepath) "
-                    "values (%s, 'open', now(), 'ironworks_screen') on conflict (moniker) do nothing",
+                    "values (%s, 'open', now(), 'ironworks.main') on conflict (moniker) do nothing",
                     (item,),
                 )
             for item, count in (("cannons", cannons), ("cannonballs", cannonballs)):

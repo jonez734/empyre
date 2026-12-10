@@ -13,66 +13,15 @@ from bbsengine6 import bank, database
 
 from bbsengine6.shop import stock as shop_stock
 
-from . import ironworks as cannonballs
+from ...fort import cannonball as fortball  # noqa: F401
+from ...fort import lib as fortlib  # noqa: F401
 
 # The Iron Works' own bank account (its coins are the shop's takings) and moniker come from ironworks, defined once.
 # The Iron Works stock lives in shop.__shop_storage (bbsengine6), one row per (shop, item).
-SHOP = cannonballs.SHOP
-SHOP_ACCOUNT = cannonballs.SHOP_ACCOUNT
+from . import lib as _lib
 
-
-
-
-
-
-def restock(args, item: str, count: int, sysop: bool, pool=None) -> dict:
-    """A sysop adds ``count`` of ``item`` to the Iron Works. Writes the stock only; takes no coins."""
-    try:
-        with database.connect(args, pool=pool) as conn:
-            with database.cursor(conn) as cur:
-                cur.execute("select count from shop.__shop_storage where shopmoniker = %s and itemmoniker = %s for update", (SHOP, item))
-                row = cur.fetchone()
-                if row is None:
-                    return {"success": False, "message": f"the Iron Works has no {item}"}
-                new = cannonballs.restock(int(row["count"]), count, sysop=sysop)
-                cur.execute("update shop.__shop_storage set count = %s, dateupdated = now() where shopmoniker = %s and itemmoniker = %s", (new, SHOP, item))
-            conn.commit()
-    except (PermissionError, ValueError) as e:
-        return {"success": False, "message": str(e)}
-    return {"success": True, "message": f"restocked {count} {item}; now {new}"}
-
-
-
-
-def install_balls(args, playermoniker: str, islandmoniker: str, fortmoniker: str, amount: int, cap: int,
-                  pool=None) -> dict:
-    """Move up to ``amount`` balls from the player into the fort, never past ``cap``. Refused when the fort is not on
-    ``islandmoniker``, or the player does not hold ``amount``."""
-    try:
-        with database.connect(args, pool=pool) as conn:
-            with database.cursor(conn) as cur:
-                cur.execute("select islandmoniker, resources from empyre.__fort where moniker = %s for update",
-                            (fortmoniker,))
-                fort = cur.fetchone()
-                if fort is None or fort["islandmoniker"] != islandmoniker:
-                    return {"success": False, "message": "that fort is not on this island"}
-                cur.execute("select resources from empyre.__player where moniker = %s for update", (playermoniker,))
-                player = cur.fetchone()
-                pres = dict(player["resources"] or {})
-                fres = dict(fort["resources"] or {})
-                have = int((pres.get("cannonballs") or {}).get("value") or 0)
-                held = int((fres.get("cannonballs") or {}).get("value") or 0)
-                left, after = cannonballs.install(have, held, amount, cap)
-                pres["cannonballs"] = {"value": left}
-                fres["cannonballs"] = {"value": after}
-                cur.execute("update empyre.__player set resources = %s where moniker = %s",
-                            (json.dumps(pres), playermoniker))
-                cur.execute("update empyre.__fort set resources = %s where moniker = %s",
-                            (json.dumps(fres), fortmoniker))
-            conn.commit()
-    except ValueError as e:
-        return {"success": False, "message": str(e)}
-    return {"success": True, "message": f"installed {after - held} cannonballs in {fortmoniker}"}
+SHOP = _lib.SHOP
+SHOP_ACCOUNT = _lib.SHOP_ACCOUNT
 
 
 
@@ -258,10 +207,3 @@ def buy_item(args, playermoniker: str, item: str, count: int, confirmed_unit: in
 def sell_item(args, playermoniker: str, item: str, count: int, confirmed_unit: int, pool=None) -> dict:
     """The player sells ``count`` of ``item`` at the buy-back price they confirmed. Refused if the price has changed."""
     return _shop_trade(args, playermoniker, item, count, "sell", confirmed_unit, pool=pool)
-
-
-def restock_item(args, item: str, count: int, sysop: bool, pool=None) -> dict:
-    """A sysop adds ``count`` of ``item`` to the shop's stock. Takes no coins. Refused for anyone else."""
-    if _item_row(args, item, pool=pool) is None:
-        return {"success": False, "message": f"the Iron Works does not sell {item}"}
-    return restock(args, item, count, sysop=sysop, pool=pool)

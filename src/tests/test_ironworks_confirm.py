@@ -3,7 +3,7 @@
 import importlib
 from unittest.mock import patch
 
-menu = importlib.import_module("empyre.town.ironworks_string_menu")
+menu = importlib.import_module("empyre.town.ironworks.string_menu")
 
 
 def _ask(answer):

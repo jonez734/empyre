@@ -37,7 +37,7 @@ def test_main_refuses_when_there_is_no_player():
 def test_main_sets_the_bottom_bar_and_runs_the_iron_works_menu():
     player = SimpleNamespace(moniker="zz_p")
     with patch.object(ironworks.libempyre, "setbottombar") as bar, \
-         patch.object(ironworks.ironworks_screen, "main", return_value=True) as screen:
+         patch.object(ironworks.screen, "main", return_value=True) as screen:
         assert ironworks.main(MagicMock(), player=player, pool=None) is True
     bar.assert_called_once()
     assert bar.call_args.args[1] == "ironworks"

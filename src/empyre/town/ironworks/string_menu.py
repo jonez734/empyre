@@ -8,7 +8,7 @@ from bbsengine6 import io
 
 from . import cannonball_db
 from . import info
-from .ironworks import SHOP as IRON_WORKS_SHOP
+from .lib import SHOP as IRON_WORKS_SHOP
 from .prompt import inputshopitemname
 
 
@@ -74,6 +74,21 @@ def _sell(args, player, pool):
     io.echo(result["message"], level="success" if result["success"] else "error")
 
 
+def _shared_restock_add(args, item: str, count: int, pool=None) -> dict:
+    """Restock ``item`` at the Iron Works through the shared shop restock (bbsengine6.shop.restock). Sysop only; takes no
+    coins. The shared module refuses a non-sysop and an item the shop has no row for; this translates its result."""
+    from bbsengine6 import database
+    from bbsengine6.shop import restock as shop_restock
+
+    with database.connect(args, pool=pool) as conn:
+        result = shop_restock.add(conn, IRON_WORKS_SHOP, item, count, sysop=True)
+        if result["success"]:
+            conn.commit()
+        else:
+            conn.rollback()
+    return result
+
+
 def _restock(args, pool):
     item = inputshopitemname(args, pool=pool, prompt="Restock which item? ")
     if item is None:
@@ -82,7 +97,7 @@ def _restock(args, pool):
     if count is None:
         io.echo("Nothing restocked.", level="info")
         return
-    result = cannonball_db.restock_item(args, item, count, sysop=True, pool=pool)
+    result = _shared_restock_add(args, item, count, pool=pool)
     io.echo(result["message"], level="success" if result["success"] else "error")
 
 
@@ -147,7 +162,8 @@ def _shop_loop(args, player, letters, pool):
             _sell(args, player, pool)
         elif choice == "O":
             io.echo("Ironworks Office")
-            lib.runmodule(args, "bbsengine6.shop.office", **kwargs)
+            from bbsengine6.shop import office as shop_office
+            shop_office.office_main(args, player=player, shop=IRON_WORKS_SHOP, pool=pool)
 #            from bbsengine6.shop import office as shop_office
 #            # The owner's completer draws from empyre's players, not engine members (the Iron Works is an empyre module).
 #            shop_office.office_main(args, player=player, shop=IRON_WORKS_SHOP, pool=pool, member_table="empyre.player")

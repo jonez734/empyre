@@ -8,7 +8,7 @@ import importlib
 from unittest.mock import patch
 
 fight_mod = importlib.import_module("empyre.combat.island")
-spend = importlib.import_module("empyre.combat.cannonballs")
+spend = importlib.import_module("empyre.fort.cannonball")
 
 
 def fort(name, balls, cannons=3):

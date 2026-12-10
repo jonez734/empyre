@@ -6,7 +6,7 @@ Pure stock and cost rules. Prices come from the database (shop.__shop_item); the
 import importlib
 import json
 
-works = importlib.import_module("empyre.town.ironworks")
+works = importlib.import_module("empyre.town.ironworks.lib")
 town = importlib.import_module("empyre.town.main")
 
 
@@ -18,13 +18,13 @@ def cfg(tmp_path, **sections):
 
 def test_the_iron_works_is_on_key_i_and_the_old_cannonball_key_is_gone():
     keys = {key: target for key, _t, target in town.TOWN_MENU}
-    assert keys.get("I") == "ironworks_screen"
+    assert keys.get("I") == "ironworks.main"
     assert "B" not in keys
 
 
 def test_the_iron_works_menu_option_is_built():
     opts = {o.letter: o for o in town.town_menu_options(lambda *a, **k: None)}
-    assert opts["I"].module_path == "ironworks_screen"
+    assert opts["I"].module_path == "ironworks.main"
     assert "Iron Works" in opts["I"].label
 
 

@@ -5,7 +5,7 @@ import importlib
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-sm = importlib.import_module("empyre.town.ironworks_string_menu")
+sm = importlib.import_module("empyre.town.ironworks.string_menu")
 
 
 def choices(sysop, owner):
@@ -79,7 +79,7 @@ def test_l_runs_the_list_for_a_player():
     player = SimpleNamespace(moniker="zz_p")
     answers = iter(["L", "X"])
     with patch.object(sm.io, "inputchoice", side_effect=lambda *a, **k: next(answers)), \
-         patch.object(sm.ironworks_info, "list_main", return_value=True) as list_main:
+         patch.object(sm.info, "list_main", return_value=True) as list_main:
         sm.run_loop(MagicMock(), player, sysop=False, owner=False, pool=None)
     list_main.assert_called_once()
 

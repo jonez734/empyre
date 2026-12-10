@@ -4,7 +4,7 @@ import importlib
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-menu = importlib.import_module("empyre.town.ironworks_string_menu")
+menu = importlib.import_module("empyre.town.ironworks.string_menu")
 PLAYER = SimpleNamespace(moniker="zz_p")
 
 

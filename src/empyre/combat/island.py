@@ -104,7 +104,7 @@ def fight_with_forts(attacker_soldiers: int, ships: int, nobles: int, forts: lis
     first (cannonballs.fire). A round won by the attacker destroys q forts and spends none. Cannons are counted as the
     defence strength, and are not destroyed (deferred).
     """
-    from empyre.combat import cannonballs
+    from empyre.fort import cannonball as cannonballs
 
     cannons = sum(int(((f.get("resources") or {}).get("cannons") or {}).get("value") or 0) for f in forts)
     count = len(forts)

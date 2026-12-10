@@ -67,7 +67,7 @@ def test_the_owner_is_null_until_set(owner_player, test_args, test_pool):
 
 
 def test_a_sysop_sets_the_owner(owner_player, test_args, test_pool):
-    from empyre.town import cannonball_db
+    from empyre.town.ironworks import cannonball_db
 
     result = cannonball_db.set_owner(test_args, OWNER_PLAYER, sysop=True, pool=test_pool)
     assert result["success"] is True
@@ -75,7 +75,7 @@ def test_a_sysop_sets_the_owner(owner_player, test_args, test_pool):
 
 
 def test_a_non_sysop_cannot_set_the_owner(owner_player, test_args, test_pool):
-    from empyre.town import cannonball_db
+    from empyre.town.ironworks import cannonball_db
 
     result = cannonball_db.set_owner(test_args, OWNER_PLAYER, sysop=False, pool=test_pool)
     assert result["success"] is False
@@ -83,7 +83,7 @@ def test_a_non_sysop_cannot_set_the_owner(owner_player, test_args, test_pool):
 
 
 def test_an_unknown_player_cannot_be_the_owner(owner_player, test_args, test_pool):
-    from empyre.town import cannonball_db
+    from empyre.town.ironworks import cannonball_db
 
     result = cannonball_db.set_owner(test_args, "zz_no_such_player", sysop=True, pool=test_pool)
     assert result["success"] is False

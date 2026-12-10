@@ -55,21 +55,21 @@ def _old_owner_column_exists(test_args, test_pool):
 
 
 def test_set_owner_writes_the_shared_record_not_the_old_table(world, test_args, test_pool):
-    cannonball_db = importlib.import_module("empyre.town.cannonball_db")
+    cannonball_db = importlib.import_module("empyre.town.ironworks.cannonball_db")
     assert cannonball_db.set_owner(test_args, PLAYER, sysop=True, pool=test_pool)["success"] is True
     assert _shared_owner(test_args, test_pool) == PLAYER
     assert _old_owner_column_exists(test_args, test_pool) is False
 
 
 def test_clear_owner_clears_the_shared_record(world, test_args, test_pool):
-    cannonball_db = importlib.import_module("empyre.town.cannonball_db")
+    cannonball_db = importlib.import_module("empyre.town.ironworks.cannonball_db")
     cannonball_db.set_owner(test_args, PLAYER, sysop=True, pool=test_pool)
     assert cannonball_db.clear_owner(test_args, sysop=True, pool=test_pool)["success"] is True
     assert _shared_owner(test_args, test_pool) is None
 
 
 def test_read_owner_reads_the_shared_record(world, test_args, test_pool):
-    info = importlib.import_module("empyre.town.ironworks_info")
+    info = importlib.import_module("empyre.town.ironworks.info")
     with database.connect(test_args, pool=test_pool) as c:
         with database.cursor(c) as cur:
             cur.execute("update shop.__shop set ownermoniker = %s where moniker = 'ironworks'", (PLAYER,))

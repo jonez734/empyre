@@ -9,7 +9,7 @@ import json
 import pytest
 
 from bbsengine6 import bank, database
-from empyre.town import cannonball_db as shop
+from empyre.town.ironworks import cannonball_db as shop
 
 PLAYER = "zz_gen_p"
 SHOP_ACCOUNT = "ironworks_bank"
@@ -24,7 +24,7 @@ def world(test_args, test_pool):
                         "on conflict (moniker) do update set resources = excluded.resources",
                         (PLAYER, json.dumps({"cannons": {"value": 4}, "cannonballs": {"value": 40}})))
             cur.execute("insert into empyre.__shop (moniker, location, status, dateupdated, modulepath) "
-                        "values ('ironworks','town','open',now(),'ironworks_screen') on conflict (moniker) do nothing")
+                        "values ('ironworks','town','open',now(),'ironworks.main') on conflict (moniker) do nothing")
             cur.execute("insert into shop.__shop (moniker, bankaccount, status) values ('ironworks', 'ironworks_bank', 'open') "
                         "on conflict (moniker) do nothing")
             cur.execute("update shop.__shop_item set price=50, buyprice=25 where moniker='cannons'")
@@ -111,15 +111,24 @@ def test_sell_item_refuses_when_the_player_lacks_the_items(world, test_args, tes
     assert coins(test_args, PLAYER) == 500
 
 
-def test_restock_item_adds_stock_for_a_sysop_and_takes_no_coins(world, test_args, test_pool):
-    result = shop.restock_item(test_args, "cannons", 5, sysop=True, pool=test_pool)
+def _restock_via_shared(test_args, test_pool, item, count, sysop):
+    from bbsengine6 import database
+    from bbsengine6.shop import restock as shop_restock
+    with database.connect(test_args, pool=test_pool) as c:
+        result = shop_restock.add(c, "ironworks", item, count, sysop=sysop)
+        c.commit() if result["success"] else c.rollback()
+    return result
+
+
+def test_restock_adds_stock_for_a_sysop_and_takes_no_coins(world, test_args, test_pool):
+    result = _restock_via_shared(test_args, test_pool, "cannons", 5, sysop=True)
     assert result["success"] is True
     assert stock(test_args, test_pool, "cannons") == 15
     assert coins(test_args, PLAYER) == 500
 
 
-def test_restock_item_is_refused_for_a_non_sysop(world, test_args, test_pool):
-    result = shop.restock_item(test_args, "cannons", 5, sysop=False, pool=test_pool)
+def test_restock_is_refused_for_a_non_sysop(world, test_args, test_pool):
+    result = _restock_via_shared(test_args, test_pool, "cannons", 5, sysop=False)
     assert result["success"] is False
     assert stock(test_args, test_pool, "cannons") == 10
 
