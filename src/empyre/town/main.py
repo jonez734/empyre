@@ -27,7 +27,7 @@ TOWN_MENU = (
     ("R", "Realtor's Advice :house:", "realtorsadvice"),
     ("T", "Change Tax Rate :receipt:", "changetaxrate"),
     ("E", "Train Serfs to Soldiers :military-helmet:", "trainsoldiers"),
-    ("I", "Iron Works :hammer:", "ironworks_screen"),
+    ("I", "Iron Works :hammer:", "ironworks.main"),
     ("Y", "Your Status", "status"),
 )
 

@@ -3,7 +3,7 @@ retired empyre tables. The item has no location column: location belongs to the 
 
 import inspect
 
-from empyre.town import ironworks_seed
+from empyre.town.ironworks import seed as ironworks_seed
 
 
 def test_the_seed_writes_the_shared_item_and_stock_tables():

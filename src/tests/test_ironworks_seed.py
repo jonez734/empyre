@@ -8,7 +8,7 @@ import importlib
 import json
 from unittest.mock import MagicMock
 
-seed = importlib.import_module("empyre.town.ironworks_seed")
+seed = importlib.import_module("empyre.town.ironworks.seed")
 
 
 def write(path, data):

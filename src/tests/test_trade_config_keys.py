@@ -9,7 +9,7 @@ import json
 from unittest.mock import MagicMock, patch
 
 trade_config = importlib.import_module("empyre.trade_config")
-ironworks_seed = importlib.import_module("empyre.town.ironworks_seed")
+ironworks_seed = importlib.import_module("empyre.town.ironworks.seed")
 bank_install = importlib.import_module("empyre.bank_install")
 
 

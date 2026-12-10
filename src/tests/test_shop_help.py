@@ -4,7 +4,7 @@ import importlib
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-sm = importlib.import_module("empyre.town.ironworks_string_menu")
+sm = importlib.import_module("empyre.town.ironworks.string_menu")
 
 
 def test_question_mark_is_offered_on_the_shop_for_every_player():

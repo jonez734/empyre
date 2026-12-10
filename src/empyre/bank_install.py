@@ -12,7 +12,7 @@ from typing import Any
 
 from bbsengine6 import bank, io
 
-from empyre.town import ironworks_seed
+from empyre.town.ironworks import seed as ironworks_seed
 
 APP = "empyre"
 POOL_ACCOUNT = "zoid6_bank"
@@ -59,7 +59,7 @@ def create_counterparty_accounts(args, config=None) -> dict:
     svc = bank.BankService(args)
     names = {"barbarians_bank", trade_config.counterparty(config)}
     try:
-        from empyre.town import ironworks_seed as _seed
+        from empyre.town.ironworks import seed as _seed
         names.add(_seed.counterparty(config))
     except Exception:
         names.add(IRON_WORKS_ACCOUNT)

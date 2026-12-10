@@ -4,7 +4,7 @@ import importlib
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-sm = importlib.import_module("empyre.town.ironworks_string_menu")
+sm = importlib.import_module("empyre.town.ironworks.string_menu")
 bottombar = importlib.import_module("bbsengine6.bottombar")
 FRAGMENT = "F1=Help"
 

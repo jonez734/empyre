@@ -148,13 +148,13 @@ def ensure_shop_record(conn) -> bool:
         cur.execute(
             "insert into empyre.__shop (moniker, location, status, dateupdated, modulepath) "
             "values (%s, %s, %s, now(), %s) on conflict (moniker) do nothing",
-            (IRON_WORKS_SHOP, "town", "open", "ironworks_screen"),
+            (IRON_WORKS_SHOP, "town", "open", "ironworks.main"),
         )
         # The shared shop record (bbsengine6 shop.__shop): the bank account the shop trades through, and its owner.
         cur.execute(
             "insert into shop.__shop (moniker, bankaccount, ownermoniker, status, modulepath, dateupdated) "
             "values (%s, %s, %s, %s, %s, now()) on conflict (moniker) do nothing",
-            (IRON_WORKS_SHOP, "ironworks_bank", None, "open", "ironworks_screen"),
+            (IRON_WORKS_SHOP, "ironworks_bank", None, "open", "ironworks.main"),
         )
     return True
 
