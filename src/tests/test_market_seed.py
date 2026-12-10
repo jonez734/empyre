@@ -17,12 +17,6 @@ ITEMS = ("grain", "horses", "timber", "spices", "lumber")
 def seeded(test_args, test_pool):
     market_seed.create_market(test_args, config=None)
     yield
-    with database.connect(test_args, pool=test_pool) as c:
-        with database.cursor(c) as cur:
-            cur.execute("delete from shop.__shop_storage where shopmoniker = %s", (MARKET,))
-            cur.execute("delete from shop.__shop where moniker = %s", (MARKET,))
-            cur.execute("delete from shop.__shop_item where moniker = any(%s)", (list(ITEMS),))
-        c.commit()
 
 
 def test_the_market_is_an_unowned_shop_on_the_barbarian_account(seeded, test_args, test_pool):
@@ -53,7 +47,7 @@ def test_hotkeys_are_unique_across_all_shops(seeded, test_args, test_pool):
     assert len(keys) == len(set(keys)), keys
 
 
-def test_the_stock_matches_the_seed(seeded, test_args, test_pool):
+def test_the_stock_matches_the_seed(seeded, approved_market_stock, test_args, test_pool):
     expected = {"grain": 20000, "horses": 100, "timber": 1000, "spices": 0, "lumber": 0}
     with database.connect(test_args, pool=test_pool) as c:
         with database.cursor(c) as cur:

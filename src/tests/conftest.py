@@ -221,3 +221,18 @@ def pytest_sessionfinish(session, exitstatus):
     crashes the shutdown with PythonFinalizationError. The session owns the cache, so it closes it.
     """
     database.reset_pool_cache()
+
+
+@pytest.fixture
+def approved_market_stock(test_args, test_pool):
+    """Put the barbarian market's stock back to the approved seed before a test that checks it. The market rows stay in place
+    (the rehearsal and live rows are the real market); only the stock counts are reset, since earlier tests move them."""
+    from bbsengine6 import database
+    approved = {"grain": 20000, "horses": 100, "timber": 1000, "spices": 0, "lumber": 0}
+    with database.connect(test_args, pool=test_pool) as c:
+        with database.cursor(c) as cur:
+            for item, count in approved.items():
+                cur.execute("update shop.__shop_storage set count = %s where shopmoniker = 'market' and itemmoniker = %s",
+                            (count, item))
+        c.commit()
+    yield

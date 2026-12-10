@@ -88,15 +88,15 @@ The `zoid6.json` override for `empyre` keys is in `player-location.md`. It appli
 
 ### 7. Production (the shared API)
 
-- [ ] Add `empyre/buildings.py` with `produce(args, building, recipe, shop)`. One transaction:
+- [x] Add `empyre/sawmill.py` with `produce(args, building, pool, config)`. One transaction (built as `sawmill.py`, not `buildings.py`):
   1. take the recipe's inputs: buy them from the `market` shop with the building's account, using `bbsengine6.shop` stock
      `check`/`apply` under `lock`, and `trade_core.transact` for the coin legs, tagged `shopmoniker = market`;
   2. add the outputs to the market's `shop.__shop_storage` row for each output item.
-- [ ] Refuse with nothing changed if: the market has too little timber; the building's account is short of coins; the
+- [x] Refuse with nothing changed if: the market has too little timber; the building's account is short of coins; the
   market has no lumber row. Test each refusal, and that the account and the stock are unchanged afterwards.
-- [ ] Test: a successful run moves 2 timber out of the market, 1 lumber into it, and pays the price from the sawmill account.
-- [ ] Test: both ledger rows carry `shopmoniker = 'market'` (`shop_purchase` and `shop_sale`).
-- [ ] Test: the recipe comes from `empyre.json`, so changing the input count changes the purchase.
+- [x] Test: a successful run moves 2 timber out of the market, 1 lumber into it, and pays the price from the sawmill account.
+- [x] Test: both ledger rows carry `shopmoniker = 'market'` (`shop_purchase` and `shop_sale`).
+- [x] Test: the recipe comes from `empyre.json`, so changing the input count changes the purchase.
 
 ### 8. Wiring
 

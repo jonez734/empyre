@@ -12,15 +12,9 @@ from empyre.market import seed as market_seed
 def market(test_args, test_pool):
     market_seed.create_market(test_args, config=None)
     yield
-    with database.connect(test_args, pool=test_pool) as c:
-        with database.cursor(c) as cur:
-            cur.execute("delete from shop.__shop_storage where shopmoniker = 'market'")
-            cur.execute("delete from shop.__shop where moniker = 'market'")
-            cur.execute("delete from shop.__shop_item where moniker = any(%s)", (list(market_seed.ITEM_HOTKEYS),))
-        c.commit()
 
 
-def test_a_sysop_restocks_the_market(market, test_args, test_pool):
+def test_a_sysop_restocks_the_market(market, approved_market_stock, test_args, test_pool):
     with database.connect(test_args, pool=test_pool) as c:
         result = restock.add(c, "market", "horses", 5, sysop=True)
         c.commit()
@@ -28,7 +22,7 @@ def test_a_sysop_restocks_the_market(market, test_args, test_pool):
     assert result["count"] == 105
 
 
-def test_a_non_sysop_is_refused_and_nothing_changes(market, test_args, test_pool):
+def test_a_non_sysop_is_refused_and_nothing_changes(market, approved_market_stock, test_args, test_pool):
     with database.connect(test_args, pool=test_pool) as c:
         result = restock.add(c, "market", "horses", 5, sysop=False)
         c.rollback()
