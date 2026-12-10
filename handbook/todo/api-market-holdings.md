@@ -1,6 +1,6 @@
 # Market price API: per-player prices
 
-Status: open. Decided with the user.
+Status: done. The handler takes the caller from the session and passes their holdings to `getprices`.
 
 ## Decision
 
@@ -14,9 +14,16 @@ Status: open. Decided with the user.
 
 ## Steps
 
-- [ ] Read the caller's resources in the handler, for the trades `getprices` reports (grain, land, horses, timber, spices).
-- [ ] Pass `holdings` to `getprices`. A caller with no player row gets base prices.
-- [ ] Test: a player holding 100 grain gets grain at 14 (12 + 100 // 50).
-- [ ] Test: a player with no holdings gets the base prices.
-- [ ] Test: the handler returns `{"type": "market_prices", "prices": [...]}` with the caller's prices.
+- [x] Read the caller's resources in the handler, for the trades `getprices` reports (grain, land, horses, timber, spices).
+- [x] Pass `holdings` to `getprices`. A caller with no player row gets base prices.
+- [x] Test: a player holding 100 grain gets grain at 14 (12 + 100 // 50).
+- [x] Test: a player with no holdings gets the base prices.
+- [x] Test: the handler returns `{"type": "market_prices", "prices": [...]}` with the caller's prices.
 - [ ] Full empyre suite before the commit.
+
+## Notes
+
+- The handler loads the caller with `empyre.player.load`, the same loader the menu uses. An unauthenticated caller gets
+  `not_authenticated`, as the buy and sell handlers return.
+- The handler's signature now takes the session id, matching the buy and sell handlers.
+

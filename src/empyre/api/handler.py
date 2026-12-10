@@ -533,7 +533,7 @@ class MarketServiceHandler(BaseService):
         msg_type = message.get("type")
 
         if msg_type == "market_prices":
-            return await self._handle_market_prices(message)
+            return await self._handle_market_prices(id(websocket), message)
         elif msg_type == "buy_resource":
             return await self._handle_buy_resource(id(websocket), message)
         elif msg_type == "sell_resource":
@@ -541,10 +541,18 @@ class MarketServiceHandler(BaseService):
 
         return None
 
-    async def _handle_market_prices(self, message: Dict[str, Any]) -> Dict[str, Any]:
+    async def _handle_market_prices(self, session_id: int, message: Dict[str, Any]) -> Dict[str, Any]:
+        """The market's prices for the caller: each trade at the caller's own holding, as the market menu shows them."""
         from empyre import market
 
-        prices = market.getprices(self.args)
+        from empyre import player as player_module
+
+        moniker = self.sessions.get_moniker(session_id)
+        if not moniker:
+            return {"type": "error", "code": "not_authenticated"}
+        caller = player_module.load(self.args, moniker)
+        holdings = {name: int((res or {}).get("value", 0) or 0) for name, res in (caller.resources or {}).items()}
+        prices = market.getprices(self.args, holdings=holdings)
         return {"type": "market_prices", "prices": prices}
 
     async def _handle_buy_resource(

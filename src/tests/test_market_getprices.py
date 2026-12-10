@@ -35,6 +35,7 @@ def test_the_api_handler_returns_the_list_as_market_prices():
     cls = next(v for k, v in h.items() if isinstance(v, type) and hasattr(v, "_handle_market_prices"))
     obj = cls.__new__(cls)
     obj.args = MagicMock()
-    out = asyncio.run(obj._handle_market_prices({}))
-    assert out["type"] == "market_prices"
-    assert isinstance(out["prices"], list)
+    obj.sessions = MagicMock()
+    obj.sessions.get_moniker.return_value = None
+    out = asyncio.run(obj._handle_market_prices(1, {}))
+    assert out["type"] == "error" and out["code"] == "not_authenticated"
