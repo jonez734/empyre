@@ -19,5 +19,20 @@
       "spices": 0,
       "lumber": 0
     }
+  },
+  "bank": {
+    "credit_to_coin_rate": 3,
+    "building_seed_credits": 3333
+  },
+  "buildings": {
+    "sawmill": {
+      "input": {
+        "timber": 2
+      },
+      "output": {
+        "lumber": 1
+      },
+      "cap_per_owner_per_island": 1
+    }
   }
 }

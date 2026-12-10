@@ -83,6 +83,21 @@ class TestNaturalDisasterBank:
         mock_bank.add_funds.assert_called_once()
         assert player._saved is True
 
+    def test_the_exchange_rate_comes_from_config(self, test_args):
+        """The rate is bank.credit_to_coin_rate in empyre.json, not a literal: 4 credits at a rate of 5 is 20 coins."""
+        player = DummyPlayer(coins=500)
+        mock_bank = MagicMock()
+        mock_bank.get_balance.return_value = 10
+        mock_bank.remove_funds.return_value = {"success": True, "new_balance": 6}
+        mock_bank.add_funds.return_value = {"success": True, "new_balance": 520}
+
+        with patch("empyre.town.naturaldisasterbank.lib.setbottombar"), \
+             patch("empyre.town.naturaldisasterbank.bank.BankService", return_value=mock_bank), \
+             patch("empyre.town.naturaldisasterbank.io.inputinteger", return_value=4), \
+             patch("empyre.buildings.credit_to_coin_rate", return_value=5):
+            naturaldisasterbank.main(test_args, player=player)
+        assert mock_bank.add_funds.call_args.args[1] == 20
+
     def test_exchange_amount_equal_to_credits_succeeds(self, test_args):
         player = DummyPlayer(coins=0)
         mock_bank = MagicMock()

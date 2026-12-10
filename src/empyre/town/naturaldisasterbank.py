@@ -32,7 +32,8 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
     )  # "{bggray}{white}%s{/all}" % ("bank".ljust(terminalwidth)))
     coinres = player.getresource("coins")
     io.echo()
-    exchangerate = 3  #:1 -- 3 coins per credit
+    from .. import buildings
+    exchangerate = buildings.credit_to_coin_rate()  # coins per credit, from bank.credit_to_coin_rate (default 3)
     bank_service = bank.BankService(args)
     cr = bank_service.get_balance(player.moniker)
     io.echo(

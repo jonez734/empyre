@@ -41,15 +41,15 @@ The `zoid6.json` override for `empyre` keys is in `player-location.md`. It appli
 
 ### 1. Config keys
 
-- [ ] `empyre.json`: add `bank` and `buildings` sections with the values above.
+- [x] `empyre.json`: add `bank` and `buildings` sections with the values above.
 - [ ] `src/empyre/`: read `bank.credit_to_coin_rate` and `bank.building_seed_credits` through `get_section` with the defaults.
   Test: a missing key uses the default (3 and 3333).
-- [ ] Test: a config file with a different rate changes the seed coins (for example rate 4 gives 13,332 coins).
+- [x] Test: a config file with a different rate changes the seed coins (for example rate 4 gives 13,332 coins).
 
 ### 2. Replace the hard-coded rate
 
 - [ ] `src/empyre/town/naturaldisasterbank.py:35`: replace `exchangerate = 3` with the config value.
-- [ ] Test: the disaster bank's exchange uses the configured rate.
+- [x] Test: the disaster bank's exchange uses the configured rate.
 
 ### 3. Building table
 
