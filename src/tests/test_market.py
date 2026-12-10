@@ -1,6 +1,8 @@
 from unittest.mock import patch
 
-from empyre import market
+import importlib
+
+market = importlib.import_module("empyre.market.main")
 
 
 def _keys(*keys):
@@ -50,7 +52,7 @@ class DummyPlayer:
 def _quiet_io():
     """Patch io.echo and io.heading to silence all market output."""
     return [
-        patch("empyre.market.io.echo"),
+        patch("empyre.market.main.io.echo"),
         patch("empyre.lib.io.echo"),
     ]
 
@@ -62,13 +64,13 @@ class TestMarkethelp:
 
     def test_returns_true_with_player(self, test_args):
         player = DummyPlayer()
-        with patch("empyre.market.io.echo"):
+        with patch("empyre.market.main.io.echo"):
             assert market.markethelp(player=player) is True
 
 
 class TestMainRejectsMissingPlayer:
     def test_returns_false_when_no_player(self, test_args):
-        with patch("empyre.market.io.echo") as mock_echo:
+        with patch("empyre.market.main.io.echo") as mock_echo:
             result = market.main(test_args)
         assert result is False
         error_calls = [str(c) for c in mock_echo.call_args_list]
@@ -88,11 +90,11 @@ class TestMainRegressionPlayerKwargs:
         player = DummyPlayer()
 
         with (
-            patch("empyre.market.io.echo"),
+            patch("empyre.market.main.io.echo"),
             patch("empyre.lib.io.echo"),
-            patch("empyre.market.libempyre.setbottombar"),
-            patch("empyre.market.io.inputchoice", side_effect=_keys("X")),
-            patch("empyre.market.read_menu", wraps=market.read_menu) as mock_read,
+            patch("empyre.market.main.libempyre.setbottombar"),
+            patch("empyre.market.main.io.inputchoice", side_effect=_keys("X")),
+            patch("empyre.market.main.read_menu", wraps=market.read_menu) as mock_read,
         ):
             result = market.main(test_args, player=player)
 
@@ -105,11 +107,11 @@ class TestMainRegressionPlayerKwargs:
         player = DummyPlayer()
 
         with (
-            patch("empyre.market.io.echo"),
+            patch("empyre.market.main.io.echo"),
             patch("empyre.lib.io.echo"),
-            patch("empyre.market.libempyre.setbottombar"),
-            patch("empyre.market.io.inputchoice", side_effect=_keys("X")),
-            patch("empyre.market.read_menu", wraps=market.read_menu) as mock_read,
+            patch("empyre.market.main.libempyre.setbottombar"),
+            patch("empyre.market.main.io.inputchoice", side_effect=_keys("X")),
+            patch("empyre.market.main.read_menu", wraps=market.read_menu) as mock_read,
         ):
             market.main(test_args, player=player, pool="ignored-conn-pool")
 
@@ -124,10 +126,10 @@ class TestMainQuitFlow:
         player = DummyPlayer()
 
         with (
-            patch("empyre.market.io.echo"),
+            patch("empyre.market.main.io.echo"),
             patch("empyre.lib.io.echo"),
-            patch("empyre.market.libempyre.setbottombar"),
-            patch("empyre.market.io.inputchoice", side_effect=_keys("X")) as mock_inputchar,
+            patch("empyre.market.main.libempyre.setbottombar"),
+            patch("empyre.market.main.io.inputchoice", side_effect=_keys("X")) as mock_inputchar,
         ):
             result = market.main(test_args, player=player)
 
@@ -142,10 +144,10 @@ class TestMainYourStatsFlow:
         player = DummyPlayer()
 
         with (
-            patch("empyre.market.io.echo"),
+            patch("empyre.market.main.io.echo"),
             patch("empyre.lib.io.echo"),
-            patch("empyre.market.libempyre.setbottombar"),
-            patch("empyre.market.io.inputchoice", side_effect=_keys("Y", "X")),
+            patch("empyre.market.main.libempyre.setbottombar"),
+            patch("empyre.market.main.io.inputchoice", side_effect=_keys("Y", "X")),
         ):
             result = market.main(test_args, player=player)
 
@@ -156,10 +158,10 @@ class TestMainYourStatsFlow:
         player = DummyPlayer()
 
         with (
-            patch("empyre.market.io.echo"),
+            patch("empyre.market.main.io.echo"),
             patch("empyre.lib.io.echo"),
-            patch("empyre.market.libempyre.setbottombar"),
-            patch("empyre.market.io.inputchoice", side_effect=_keys("Y", "Y", "X")),
+            patch("empyre.market.main.libempyre.setbottombar"),
+            patch("empyre.market.main.io.inputchoice", side_effect=_keys("Y", "Y", "X")),
         ):
             result = market.main(test_args, player=player)
 
@@ -172,11 +174,11 @@ class TestMainTradeFlow:
         player = DummyPlayer()
 
         with (
-            patch("empyre.market.io.echo"),
+            patch("empyre.market.main.io.echo"),
             patch("empyre.lib.io.echo"),
-            patch("empyre.market.libempyre.setbottombar"),
-            patch("empyre.market.libempyre.trade") as mock_trade,
-            patch("empyre.market.io.inputchoice", side_effect=_keys("G", "X")),
+            patch("empyre.market.main.libempyre.setbottombar"),
+            patch("empyre.market.main.libempyre.trade") as mock_trade,
+            patch("empyre.market.main.io.inputchoice", side_effect=_keys("G", "X")),
         ):
             result = market.main(test_args, player=player)
 
@@ -201,11 +203,11 @@ class TestMainTradeFlow:
         ]:
             player = DummyPlayer()
             with (
-                patch("empyre.market.io.echo"),
+                patch("empyre.market.main.io.echo"),
                 patch("empyre.lib.io.echo"),
-                patch("empyre.market.libempyre.setbottombar"),
-                patch("empyre.market.libempyre.trade") as mock_trade,
-                patch("empyre.market.io.inputchoice", side_effect=_keys(letter, "X")),
+                patch("empyre.market.main.libempyre.setbottombar"),
+                patch("empyre.market.main.libempyre.trade") as mock_trade,
+                patch("empyre.market.main.io.inputchoice", side_effect=_keys(letter, "X")),
             ):
                 result = market.main(test_args, player=player)
 
@@ -221,10 +223,10 @@ class TestMainUnknownInput:
         player = DummyPlayer()
 
         with (
-            patch("empyre.market.io.echo"),
+            patch("empyre.market.main.io.echo"),
             patch("empyre.lib.io.echo"),
-            patch("empyre.market.libempyre.setbottombar"),
-            patch("empyre.market.io.inputchoice", side_effect=_keys("Z", "X")),
+            patch("empyre.market.main.libempyre.setbottombar"),
+            patch("empyre.market.main.io.inputchoice", side_effect=_keys("Z", "X")),
         ):
             result = market.main(test_args, player=player)
 
@@ -237,11 +239,11 @@ class TestMainHeadingAndBottomBar:
         player = DummyPlayer()
 
         with (
-            patch("empyre.market.io.echo"),
+            patch("empyre.market.main.io.echo"),
             patch("empyre.lib.io.echo"),
-            patch("empyre.market.util.heading") as mock_heading,
-            patch("empyre.market.libempyre.setbottombar") as mock_sbb,
-            patch("empyre.market.io.inputchoice", side_effect=_keys("X")),
+            patch("empyre.market.main.util.heading") as mock_heading,
+            patch("empyre.market.main.libempyre.setbottombar") as mock_sbb,
+            patch("empyre.market.main.io.inputchoice", side_effect=_keys("X")),
         ):
             market.main(test_args, player=player)
 

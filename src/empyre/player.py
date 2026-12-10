@@ -63,6 +63,8 @@ RESOURCES = {
         "plural": "bushels",
         "emoji": ":crop:",
         "ship": "cargo",
+        "price": 12,
+        "buyprice": 6,
     },  # gr
     "soldiers": {
         "default": SOLDIERS,
@@ -146,6 +148,8 @@ RESOURCES = {
         "singular": "ton",
         "plural": "tons",
         "ship": "cargo",
+        "price": 150,
+        "buyprice": 75,
     },  # x(25)
     "cannons": {
         "default": 0,
@@ -166,6 +170,8 @@ RESOURCES = {
         "ship": "cargo",
         "singular": "horse",
         "plural": "horses",
+        "price": 80,
+        "buyprice": 40,
     },  # x(23)
     "timber": {
         "default": 0,
@@ -173,7 +179,17 @@ RESOURCES = {
         "plural": "logs",
         "emoji": ":wood:",
         "ship": "cargo",
+        "price": 25,
+        "buyprice": 12,
     },  # x(16)
+    "lumber": {
+        "default": 0,
+        "singular": "board",
+        "plural": "boards",
+        "ship": "cargo",
+        "price": 60,
+        "buyprice": 30,
+    },  # made by the sawmill from logs
     "rebels": {"default": 0, "singular": "rebel", "plural": "rebels", "ship": None},
     "exports": {
         "default": 0,

@@ -229,7 +229,9 @@ def _player_with(resources, coins=100000):
 
 def test_the_market_sends_the_grain_row_price_to_trade(args):
     """market.TRADES: grain is 12 + value // 50. With 100 grain the price is 14."""
-    from empyre import market
+    import importlib
+
+    market = importlib.import_module("empyre.market.main")
     rec = _Recorder()
     player = _player_with({"grain": 100})
     player.status = MagicMock()

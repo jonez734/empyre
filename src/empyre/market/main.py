@@ -1,14 +1,16 @@
 from bbsengine6 import io, util
 from bbsengine6.menu_next import MenuOption, read_menu
 
-from . import lib as libempyre
+from .. import lib as libempyre
 
+from .. import player as _player
+
+# (name, base price, divisor). The base comes from player.RESOURCES (one source with the shop seed). Land has no
+# RESOURCES price, so its base stays a literal. The divisor only drives the scaling in this module.
+_DIVISORS = {"grain": 50, "land": 100, "horses": 20, "timber": 50, "spices": 10}
 TRADES = [
-    ("grain", 12, 50),
-    ("land", 15, 100),
-    ("horses", 80, 20),
-    ("timber", 25, 50),
-    ("spices", 150, 10),
+    (name, _player.RESOURCES[name]["price"] if "price" in _player.RESOURCES[name] else base, _DIVISORS[name])
+    for name, base in (("grain", 12), ("land", 15), ("horses", 80), ("timber", 25), ("spices", 150))
 ]
 
 

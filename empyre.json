@@ -10,5 +10,14 @@
   "messages": {
     "reply_wait_seconds": 30,
     "reply_max_invalid": 3
+  },
+  "market": {
+    "seed": {
+      "grain": 20000,
+      "horses": 100,
+      "timber": 1000,
+      "spices": 0,
+      "lumber": 0
+    }
   }
 }

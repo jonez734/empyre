@@ -61,6 +61,11 @@ def run_install(args) -> int:
         if bank_install.create_iron_works(args, conn=conn).get("success") is not True:
             io.echo("{level.error}empyre --install failed: ironworks_bank not created", level="error")
             return 1
+        # The barbarian market: an unowned shop on barbarians_bank, seeded once from RESOURCES and empyre.json.
+        from .market import seed as market_seed
+        if market_seed.create_market(args).get("success") is not True:
+            io.echo("{level.error}empyre --install failed: market not seeded", level="error")
+            return 1
     io.echo("{level.ok}empyre --install complete", level="ok")
     return 0
 

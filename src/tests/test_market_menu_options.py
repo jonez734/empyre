@@ -10,7 +10,9 @@ from unittest.mock import patch
 import pytest
 from bbsengine6.menu_next import MenuOption
 
-from empyre import market
+import importlib
+
+market = importlib.import_module("empyre.market.main")
 
 
 def _opts():
