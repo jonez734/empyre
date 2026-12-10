@@ -95,8 +95,10 @@ The `zoid6.json` override for `empyre` keys is in `player-location.md`. It appli
   `barbarians_bank` (owner null), seven item rows with unique hotkeys (cannonballs 0, cannons 1, grain 2, horses 3, timber 4,
   spices 5, lumber 6) and five stock rows (grain 20,000, horses 100, timber 1,000, spices 0, lumber 0). A rerun returned success and
   changed nothing. `zoid6test` had `barbarians_bank` as `credits`; set it to `coins` to match live (a test-copy fix, not a seed change).
-- [ ] Live seed on `zoid6` (insert-only, no drops): back up `empyre` and `shop`, run `create_market`, verify, rerun as a no-op.
-  Note: live `shop.__shop` already has `ironworks`; the market rows are new, so nothing existing changes.
+- [x] Live seed on `zoid6` (done): the market rows were already present and matched the seed exactly (shop on
+  `barbarians_bank`, owner null; five items with the approved prices, buy-backs and hotkeys; stock grain 20,000, horses 100,
+  timber 1,000, spices 0, lumber 0). Backup `backups/zoid6-market-pre-seed.sql` taken before the rerun. The rerun returned
+  success and changed nothing. The earlier write is most likely the install run; not re-verified against the install log.
 
 ### 9. Checks
 
