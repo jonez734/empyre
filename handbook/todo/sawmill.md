@@ -1,57 +1,121 @@
 # Sawmill: building, seed, cap, and production
 
-Status: open. Decided with the user. Depends on `market.md` (the `market` shop and its lumber item). Code changes come after this
-todo is committed.
+Status: open. Decided with the user. Depends on `market.md` (the `market` shop and its lumber item). Do the market
+todo's prices and the config first, then this one.
 
-## Decisions
+## Decisions (do not revisit)
 
 - **Building model.** A building has a moniker, a kind (`sawmill`), a location (`mainland` or `island:<name>`), a
-  `bankaccount` (references `bank.__account`), and an `ownermoniker` that is null by default. A building does not need an owner.
-  Table: `empyre.__building`.
-- **Account.** Every building has its own bank account, created with the building, currency `coins`, unowned. Moniker follows
-  the bank rule (`name` or `name:suffix`), for example `sawmill:<island>:<n>` or `sawmill:mainland:<n>`.
-- **Seed.** One sawmill at install, unowned, at `mainland`. Funded in one transaction: debit `bank.building_seed_credits`
-  (3,333) credits from `zoid6_bank`, credit `credits x bank.credit_to_coin_rate` (3) = 9,999 coins to the building account.
-  This is the same remove-then-add pattern as `town/naturaldisasterbank.py`.
-- **Cap.** One sawmill per owner per island. Enforced by refusing the build, not by destroying buildings. Note: bigger islands
-  can hold more buildings, so the per-island value is to be revisited with island size.
+  `bankaccount` (references `bank.__account`), and an `ownermoniker` that is null by default. A building does not need an
+  owner.
+- **Account.** Every building has its own bank account, created with the building, currency `coins`, unowned. Moniker
+  follows the bank rule (`name` or `name:suffix`): `sawmill:<island>:<n>` or `sawmill:mainland:<n>`.
+- **Seed.** One sawmill at install, unowned, at `mainland`. One transaction: debit `bank.building_seed_credits` (3,333)
+  credits from `zoid6_bank`, credit `credits x bank.credit_to_coin_rate` (3) = 9,999 coins to the building account.
+- **Cap.** One sawmill per owner per island. Enforced by refusing the build, never by destroying a building. Bigger islands
+  may hold more buildings later, so the per-island value is revisited with island size (recorded here as a note).
 - **Mainland.** Uncapped for now.
-- **Production (single step).** A sawmill buys 2 logs (timber) from the `market` shop with the sawmill's own account, and
-  adds 1 lumber to the market's storage. One transaction. Runs through the shared shop path so the ledger tags it with
-  `shopmoniker` (`shop_purchase` and `shop_sale`).
-- **Not in this stage:** converting trees to logs; building stables and ships from lumber (see the deferred todo below).
+- **Production (single step).** A sawmill buys 2 logs (timber) from the `market` shop with its own account and adds 1 lumber
+  to the market's storage. One transaction, through the shared shop path, so both ledger rows carry `shopmoniker`
+  (`shop_purchase` on the sawmill's side, `shop_sale` on the market's side).
+- **Not in this stage:** trees to logs; stables and ships from lumber (deferred todos at the end).
 
 ## Config (`empyre.json`)
 
-- `bank.credit_to_coin_rate`: 3, with a code default of 3. Replaces the hard-coded `exchangerate = 3` in
-  `town/naturaldisasterbank.py`.
-- `bank.building_seed_credits`: 3333, with a code default of 3333.
-- `buildings.sawmill`: `input` `{timber: 2}`, `output` `{lumber: 1}`, `cap_per_owner_per_island` 1. Code defaults match.
-- The `zoid6.json` override for `empyre` keys is covered in `player-location.md` and must apply here too.
+| Key | Value | Code default |
+|---|---|---|
+| `bank.credit_to_coin_rate` | 3 | 3 |
+| `bank.building_seed_credits` | 3333 | 3333 |
+| `buildings.sawmill.input` | `{"timber": 2}` | same |
+| `buildings.sawmill.output` | `{"lumber": 1}` | same |
+| `buildings.sawmill.cap_per_owner_per_island` | 1 | 1 |
 
-## Lumber (`RESOURCES`, pending the market todo)
+The `zoid6.json` override for `empyre` keys is in `player-location.md`. It applies to these keys too.
 
-- singular `board`, plural `boards`, `ship: cargo`, default 0.
-- Shop price 60, buy-back 30 (approved).
+## Lumber (`RESOURCES`)
 
-## Todo
+- `lumber`: singular `board`, plural `boards`, `ship: "cargo"`, default 0, `price` 60, `buyprice` 30. Set in the market
+  todo; the sawmill reads it.
 
-- [ ] Add the config keys `bank.credit_to_coin_rate` and `bank.building_seed_credits` to `empyre.json`, with code defaults. Test that a missing key uses the default.
-- [ ] Replace the hard-coded `exchangerate = 3` in `town/naturaldisasterbank.py` with the config key. Test the rate is read from config.
-- [ ] Add `empyre.__building` (`__building.sql`): moniker, kind, location, `bankaccount` (FK to `bank.__account`), `ownermoniker` (nullable, FK to `engine.__member`), dates. Split table and view files, as other empyre tables are.
-- [ ] Add the `lumber` resource to `RESOURCES` (see `market.md`).
-- [ ] Seed step: create the unowned `mainland` sawmill and its account, and fund it from `zoid6_bank` (3,333 credits to 9,999 coins), in one transaction. Test: the sawmill exists, its account holds 9,999 coins, `zoid6_bank` is debited 3,333.
-- [ ] Seed is idempotent: a rerun changes nothing. Test it.
-- [ ] Build step: refuse a second sawmill for the same owner on the same island. Test the refusal changes nothing.
-- [ ] Build step: mainland is uncapped. Test two owned sawmills at mainland both build.
-- [ ] Refuse a build with no owner set in a per-island cap check (unowned buildings do not count toward anyone's cap). Test it.
-- [ ] Production: `buildings.produce` (shared API). One transaction: take 2 timber from the market by buying it with the sawmill's account, add 1 lumber to the market's storage. Refuse with nothing changed if the market has too little timber, the sawmill's account is short, or the market has no lumber row.
-- [ ] Test production writes both sides and both ledger rows carry `shopmoniker = 'market'`.
-- [ ] Test a short input is refused with nothing changed.
-- [ ] Add the `zoid6.json` override for `empyre` keys (shared with `player-location.md`).
-- [ ] Full empyre suite and bbsengine6 suite before each commit. Nothing pushed.
+## Steps
 
-## Deferred (own todo)
+### 1. Config keys
 
-- [ ] `handbook/todo/stables-ships-from-lumber.md`: building stables and ships from lumber, and the cost rule that goes with it. Save when the sawmill is in.
-- [ ] `handbook/todo/trees-to-logs.md`: converting trees to logs for an island's timber. Save when the sawmill is in.
+- [ ] `empyre.json`: add `bank` and `buildings` sections with the values above.
+- [ ] `src/empyre/`: read `bank.credit_to_coin_rate` and `bank.building_seed_credits` through `get_section` with the defaults.
+  Test: a missing key uses the default (3 and 3333).
+- [ ] Test: a config file with a different rate changes the seed coins (for example rate 4 gives 13,332 coins).
+
+### 2. Replace the hard-coded rate
+
+- [ ] `src/empyre/town/naturaldisasterbank.py:35`: replace `exchangerate = 3` with the config value.
+- [ ] Test: the disaster bank's exchange uses the configured rate.
+
+### 3. Building table
+
+- [ ] `src/empyre/sql/__building.sql`: `empyre.__building` (moniker citext primary key, kind text, location text,
+  `bankaccount` citext references `bank.__account(moniker)`, `ownermoniker` citext nullable references `engine.__member(moniker)`,
+  `datecreated`, `dateupdated`). Grants as the other empyre tables.
+- [ ] `src/empyre/sql/building.sql`: `empyre.building` view with the owner's timezone (`currentmember.tz`), following
+  `player.sql`'s pattern.
+- [ ] Add both to `startup/main.py` CLASSES (table first, then view), and add a `test_sql_split` pin for the split.
+- [ ] Test: a building with no owner is accepted; an owner that is not an engine member is refused by the foreign key.
+
+### 4. Lumber resource
+
+- [ ] `src/empyre/player.py` `RESOURCES`: add `lumber` (see the market todo). Test that `getresource("lumber")` returns
+  `board`/`boards`.
+
+### 5. Seed (install)
+
+- [ ] `src/empyre/bank_install.py`: add `create_sawmill(args, conn, config)` that, in one transaction: creates the
+  `sawmill:mainland:1` account (currency `coins`, unowned), debits 3,333 credits from `zoid6_bank`, credits 9,999 coins to the
+  sawmill account, and inserts the `empyre.__building` row (kind `sawmill`, location `mainland`, owner null).
+- [ ] Call it from `install.py` after the counterparty accounts and before `--startup` verify.
+- [ ] Test: the sawmill exists at mainland with no owner; its account holds 9,999 coins; `zoid6_bank` is debited 3,333 credits.
+- [ ] Test: a rerun changes nothing (idempotent): no second sawmill, no second debit.
+- [ ] Test: if `zoid6_bank` has too few credits, the seed is refused and nothing is written (rollback).
+
+### 6. Build rule (cap)
+
+- [ ] Add `empyre/building.py` (or `buildings/lib.py`) with `can_build(conn, owner, kind, location)`: refuse a second sawmill
+  for the same owner on the same island. Returns a refusal message or None.
+- [ ] Mainland: uncapped. Test: two owned sawmills at mainland both build.
+- [ ] Unowned buildings do not count toward anyone's cap. Test: an unowned sawmill on an island does not block an owner's build there.
+- [ ] Test: the second build for the same owner and island is refused, and nothing is written.
+- [ ] Test: the same owner may build one sawmill on each of two islands.
+
+### 7. Production (the shared API)
+
+- [ ] Add `empyre/buildings.py` with `produce(args, building, recipe, shop)`. One transaction:
+  1. take the recipe's inputs: buy them from the `market` shop with the building's account, using `bbsengine6.shop` stock
+     `check`/`apply` under `lock`, and `trade_core.transact` for the coin legs, tagged `shopmoniker = market`;
+  2. add the outputs to the market's `shop.__shop_storage` row for each output item.
+- [ ] Refuse with nothing changed if: the market has too little timber; the building's account is short of coins; the
+  market has no lumber row. Test each refusal, and that the account and the stock are unchanged afterwards.
+- [ ] Test: a successful run moves 2 timber out of the market, 1 lumber into it, and pays the price from the sawmill account.
+- [ ] Test: both ledger rows carry `shopmoniker = 'market'` (`shop_purchase` and `shop_sale`).
+- [ ] Test: the recipe comes from `empyre.json`, so changing the input count changes the purchase.
+
+### 8. Wiring
+
+- [ ] Decide when `produce` runs for the first time. For this stage it is a direct call (a test and a sysop action); no turn
+  process yet. Record the decision in this file.
+- [ ] Add a sysop-only entry to produce one batch, if a menu is needed. Test: a non-sysop is refused.
+
+### 9. zoid6.json override
+
+- [ ] Add the `empyre` override (shared with `player-location.md`). Test: an override in `zoid6.json` wins over `empyre.json`,
+  and a missing override falls back.
+
+### 10. Checks
+
+- [ ] Full empyre suite before each commit. The nine pty failures remain the only expected failures.
+- [ ] Full bbsengine6 suite before each commit.
+- [ ] Nothing pushed.
+
+## Deferred (own todos, saved later)
+
+- [ ] `handbook/todo/stables-ships-from-lumber.md`: building stables and ships from lumber, and the cost rule that goes with it.
+- [ ] `handbook/todo/trees-to-logs.md`: converting trees to logs for an island's timber.
+- [ ] Revisit the per-island cap when islands differ in size ("bigger islands can have more buildings").
