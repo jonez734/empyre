@@ -57,7 +57,8 @@ def test_a_superuser_passes_the_gate_and_runs_the_steps(steps):
     with patch("empyre.__main__._connect_for_gate", return_value=MagicMock()), \
             patch("empyre.__main__.checksuperuser.main", return_value=True), \
             patch("empyre.bank_install.fund_app", return_value={"success": True}), \
-            patch("empyre.bank_install.create_sawmill", return_value={"success": True}):
+            patch("empyre.bank_install.create_sawmill", return_value={"success": True}), \
+            patch("empyre.shop_float.create_shop_float", return_value={"success": True}):
         rc = em.run_install(args)
     assert rc == 0
     steps["owner"].assert_called_once()

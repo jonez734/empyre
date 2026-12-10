@@ -70,6 +70,12 @@ def run_install(args) -> int:
         if bank_install.create_sawmill(args).get("success") is not True:
             io.echo("{level.error}empyre --install failed: sawmill not seeded", level="error")
             return 1
+        # Each shop's one-time float from empyre_bank. A shop already seeded is left alone.
+        from . import shop_float
+        for shop in ("ironworks", "market"):
+            if shop_float.create_shop_float(args, shop).get("success") is not True:
+                io.echo(f"{{level.error}}empyre --install failed: {shop} float not seeded", level="error")
+                return 1
     io.echo("{level.ok}empyre --install complete", level="ok")
     return 0
 
