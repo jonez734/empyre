@@ -48,4 +48,6 @@ The values are placeholders for the sysop to set; the defaults apply when a shop
   has exactly one `shop_float` credit, tagged to the shop: `ironworks` 1,000 and `market` 1,000, both debited from
   `empyre_bank`, which now holds 98,000. No second float was written.
 - The pool's debit rows are untagged (the pool is not a shop); the shop's credit rows are tagged. This is the intended shape.
+- Live restock check (`zoid6`, backup `backups/zoid6-restock-pre.sql`): 10 timber restocked from the market for 120 (buyprice 12).
+  The market account went 1,050 to 930, timber 998 to 1,008, and the ledger row is `shop_sale` 120 tagged `market`.
 
