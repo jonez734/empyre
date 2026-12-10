@@ -314,6 +314,52 @@ def transfer_remove(args, shipmoniker: str, islandmoniker: str, fort: dict, mani
     return moved
 
 
+def install_balls(args, playermoniker: str, islandmoniker: str, fortmoniker: str, amount: int, pool=None) -> dict:
+    """Move ``amount`` cannonballs from a player into a fort on ``islandmoniker``, never past the fort's cap.
+
+    The fort's cap is 10 balls per cannon (fort/cannonball.py). The fort and the player rows are locked and written in one
+    transaction. Refused, with nothing written, when the fort is not on the island, the player holds fewer than ``amount``,
+    or the fort would go past its cap.
+    """
+    import json
+
+    from bbsengine6 import database
+
+    from . import cannonball
+
+    try:
+        with database.connect(args, pool=pool) as conn:
+            with database.cursor(conn) as cur:
+                cur.execute(
+                    "select islandmoniker, resources from empyre.__fort where moniker = %s for update",
+                    (fortmoniker,),
+                )
+                fort = cur.fetchone()
+                if fort is None or fort["islandmoniker"] != islandmoniker:
+                    return {"success": False, "message": "that fort is not on this island"}
+                cur.execute("select resources from empyre.__player where moniker = %s for update", (playermoniker,))
+                player = cur.fetchone()
+                if player is None:
+                    return {"success": False, "message": f"no player named {playermoniker}"}
+                pres = dict(player["resources"] or {})
+                fres = dict(fort["resources"] or {})
+                have = int((pres.get("cannonballs") or {}).get("value") or 0)
+                held = int((fres.get("cannonballs") or {}).get("value") or 0)
+                cannons = int((fres.get("cannons") or {}).get("value") or 0)
+                cap = cannonball.cannonball_cap(cannons)
+                left, after = cannonball.install_amount(have, held, amount, cap)
+                pres["cannonballs"] = {"value": left}
+                fres["cannonballs"] = {"value": after}
+                cur.execute("update empyre.__player set resources = %s where moniker = %s",
+                            (json.dumps(pres), playermoniker))
+                cur.execute("update empyre.__fort set resources = %s where moniker = %s",
+                            (json.dumps(fres), fortmoniker))
+            conn.commit()
+    except ValueError as e:
+        return {"success": False, "message": str(e)}
+    return {"success": True, "message": f"installed {amount} cannonballs in {fortmoniker}"}
+
+
 def load_fort(args, fort_moniker: str, **kwargs):
     """A fort row as a dict with ``moniker``, ``islandmoniker`` and ``resources``. None when there is no such fort."""
     from bbsengine6 import database

@@ -27,22 +27,22 @@ Status: in progress. Decided with the user.
 
 ### 1. Fort cannonball rules
 
-- [ ] Create `src/empyre/fort/cannonball.py` with `balls`, `fire`, `defence_cannonballs` (moved from `items/cannonball.py`,
+- [x] Create `src/empyre/fort/cannonball.py` with `balls`, `fire`, `defence_cannonballs` (moved from `items/cannonball.py`,
   unchanged in behaviour).
 - [ ] Add `install_amount(have, held, amount, cap)` to `fort/cannonball.py`: refuse a non-positive amount, refuse when the
   player holds fewer than `amount`, and refuse when the fort would go past `cap`. Returns `(left, after)`.
 - [ ] Add `CANNONBALLS_PER_CANNON = 10`, and `cannonball_cap(cannons) -> cannons * CANNONBALLS_PER_CANNON`.
-- [ ] Tests (`test_fort_cannonball.py`): `balls` reads the stock; `fire` takes from the fullest fort first and returns the
+- [x] Tests (`test_fort_cannonball.py`): `balls` reads the stock; `fire` takes from the fullest fort first and returns the
   original order; `defence_cannonballs` sums the stock; `install_amount` refuses 0, refuses more than the player holds,
   refuses past the cap, and accepts an install that lands exactly on the cap.
-- [ ] Test: the cap is 10 per cannon (4 cannons gives 40).
+- [x] Test: the cap is 10 per cannon (4 cannons gives 40).
 
 ### 2. Locked install in fort/lib.py
 
-- [ ] Add `install_balls(args, playermoniker, islandmoniker, fortmoniker, amount, pool=None) -> dict` to `fort/lib.py`. One
+- [x] Add `install_balls(args, playermoniker, islandmoniker, fortmoniker, amount, pool=None) -> dict` to `fort/lib.py`. One
   transaction: lock the fort row, refuse when the fort is not on the island, lock the player row, read both stocks, call
   `install_amount` with `cannonball_cap` (from the fort's cannons), write both rows.
-- [ ] Tests (`test_fort_install_balls_io.py`, zoid6test, rows removed afterwards): a valid install moves the balls; a refusal
+- [x] Tests (`test_fort_install_balls_io.py`, zoid6test, rows removed afterwards): a valid install moves the balls; a refusal
   (not on the island, short, past the cap) changes neither row; the install commits both sides together.
 
 ### 3. Iron Works: imports and restock
