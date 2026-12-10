@@ -79,12 +79,12 @@ The `zoid6.json` override for `empyre` keys is in `player-location.md`. It appli
 
 ### 6. Build rule (cap)
 
-- [ ] Add `empyre/building.py` (or `buildings/lib.py`) with `can_build(conn, owner, kind, location)`: refuse a second sawmill
+- [x] Add `empyre/building.py` (or `buildings/lib.py`) with `can_build(conn, owner, kind, location)`: refuse a second sawmill
   for the same owner on the same island. Returns a refusal message or None.
-- [ ] Mainland: uncapped. Test: two owned sawmills at mainland both build.
-- [ ] Unowned buildings do not count toward anyone's cap. Test: an unowned sawmill on an island does not block an owner's build there.
-- [ ] Test: the second build for the same owner and island is refused, and nothing is written.
-- [ ] Test: the same owner may build one sawmill on each of two islands.
+- [x] Mainland: uncapped. Test: two owned sawmills at mainland both build.
+- [x] Unowned buildings do not count toward anyone's cap. Test: an unowned sawmill on an island does not block an owner's build there.
+- [x] Test: the second build for the same owner and island is refused, and nothing is written.
+- [x] Test: the same owner may build one sawmill on each of two islands.
 
 ### 7. Production (the shared API)
 

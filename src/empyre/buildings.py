@@ -59,3 +59,38 @@ def recipe(kind: str, path=None) -> dict:
 def cap_per_owner_per_island(kind: str, path=None) -> int:
     """How many buildings of ``kind`` one owner may hold on one island (sawmill: 1)."""
     return _int(_kind_block(kind, path).get("cap_per_owner_per_island", 1), 1)
+
+
+def can_build(existing: list, kind: str, owner, location: str, path=None):
+    """None when ``owner`` may build a ``kind`` at ``location``; otherwise the refusal message.
+
+    One building per owner per island, from ``cap_per_owner_per_island``. Only buildings with an owner count, and only those
+    of the same kind at the same island. Mainland is uncapped for now. Nothing is destroyed: a refused build changes nothing.
+    """
+    if location == "mainland" or owner is None:
+        return None
+    cap = cap_per_owner_per_island(kind, path)
+    held = sum(
+        1
+        for b in existing
+        if b.get("kind") == kind
+        and b.get("location") == location
+        and b.get("ownermoniker") == owner
+    )
+    if held >= cap:
+        return f"{owner} already has {held} {kind} on {location}; the limit is {cap} per island"
+    return None
+
+
+def owned_buildings(conn) -> list:
+    """Every building row, as dicts the cap rule reads: kind, location, and owner. Works with a dict or tuple cursor."""
+    with conn.cursor() as cur:
+        cur.execute("select kind, location, ownermoniker from empyre.__building")
+        rows = cur.fetchall()
+    out = []
+    for r in rows:
+        if isinstance(r, dict):
+            out.append({"kind": r["kind"], "location": r["location"], "ownermoniker": r["ownermoniker"]})
+        else:
+            out.append({"kind": r[0], "location": r[1], "ownermoniker": r[2]})
+    return out

@@ -66,6 +66,10 @@ def run_install(args) -> int:
         if market_seed.create_market(args).get("success") is not True:
             io.echo("{level.error}empyre --install failed: market not seeded", level="error")
             return 1
+        # The default sawmill: unowned, at mainland, funded from zoid6_bank. A rerun finds it and changes nothing.
+        if bank_install.create_sawmill(args).get("success") is not True:
+            io.echo("{level.error}empyre --install failed: sawmill not seeded", level="error")
+            return 1
     io.echo("{level.ok}empyre --install complete", level="ok")
     return 0
 

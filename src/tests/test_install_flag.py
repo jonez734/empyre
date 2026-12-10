@@ -56,7 +56,8 @@ def test_a_superuser_passes_the_gate_and_runs_the_steps(steps):
     args = _args("--install", "--databasename=zoid6test")
     with patch("empyre.__main__._connect_for_gate", return_value=MagicMock()), \
             patch("empyre.__main__.checksuperuser.main", return_value=True), \
-            patch("empyre.bank_install.fund_app", return_value={"success": True}):
+            patch("empyre.bank_install.fund_app", return_value={"success": True}), \
+            patch("empyre.bank_install.create_sawmill", return_value={"success": True}):
         rc = em.run_install(args)
     assert rc == 0
     steps["owner"].assert_called_once()
@@ -123,6 +124,7 @@ def test_every_install_step_gets_the_same_open_connection():
 
     with patch("empyre.__main__._connect_for_gate") as gate_conn, \
             patch("empyre.bank_install.fund_app", return_value={"success": True}), \
+            patch("empyre.bank_install.create_sawmill", return_value={"success": True}), \
             patch("empyre.__main__.checksuperuser.main", return_value=True), \
             patch("empyre.startup.checkempyre.main", side_effect=record("owner")), \
             patch("empyre.startup.main.install_objects", side_effect=record("install")), \
