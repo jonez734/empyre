@@ -32,6 +32,8 @@ CLASSES = (
     ("empyre.history", "history.sql"),
     ("empyre.history_turn", "history.sql"),
     ("empyre.shop", "shop.sql"),
+    ("empyre.__building", "__building.sql"),
+    ("empyre.building", "building.sql"),
 )
 # Every class verify() requires. The views and base tables both count.
 REQUIRED = tuple(c for c, _ in CLASSES)

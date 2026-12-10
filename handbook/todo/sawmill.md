@@ -53,13 +53,13 @@ The `zoid6.json` override for `empyre` keys is in `player-location.md`. It appli
 
 ### 3. Building table
 
-- [ ] `src/empyre/sql/__building.sql`: `empyre.__building` (moniker citext primary key, kind text, location text,
+- [x] `src/empyre/sql/__building.sql`: `empyre.__building` (moniker citext primary key, kind text, location text,
   `bankaccount` citext references `bank.__account(moniker)`, `ownermoniker` citext nullable references `engine.__member(moniker)`,
   `datecreated`, `dateupdated`). Grants as the other empyre tables.
 - [ ] `src/empyre/sql/building.sql`: `empyre.building` view with the owner's timezone (`currentmember.tz`), following
   `player.sql`'s pattern.
-- [ ] Add both to `startup/main.py` CLASSES (table first, then view), and add a `test_sql_split` pin for the split.
-- [ ] Test: a building with no owner is accepted; an owner that is not an engine member is refused by the foreign key.
+- [x] Add both to `startup/main.py` CLASSES (table first, then view), and add a `test_sql_split` pin for the split.
+- [x] Test: a building with no owner is accepted; an owner that is not an engine member is refused by the foreign key.
 
 ### 4. Lumber resource
 
