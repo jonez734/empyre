@@ -139,3 +139,11 @@ The `zoid6.json` override for `empyre` keys is in `player-location.md`. It appli
 - `create_sawmill` on live: `sawmill_mainland_1`, unowned, mainland, account `coins` holding 9,999; `zoid6_bank` debited 3,333
   credits (9,900,000 to 9,896,667). The rerun reported "already exists" and changed nothing; the building count stays at 1.
 
+## First live batch (done)
+
+- Backup: `backups/zoid6-sawmill-batch-pre-run.sql` (empyre, bank, shop), taken before the run.
+- Before: market timber 1,000, lumber 0; sawmill 9,999 coins; barbarians_bank 0.
+- `sawmill.sysop_batch(sysop=True)` on live: produced 1 lumber for 50 coins.
+- After: market timber 998, lumber 1; sawmill 9,949; barbarians_bank 50.
+- Both ledger rows tagged `shopmoniker = market` (`shop_purchase` and `shop_sale`, 50 each).
+
