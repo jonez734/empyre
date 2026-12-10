@@ -8,7 +8,8 @@ create or replace view empyre.building as
         b.ownermoniker,
         b.datecreated,
         b.dateupdated,
-        timezone(currentmember.tz, b.dateupdated) as dateupdatedlocal
+        timezone(currentmember.tz, b.dateupdated) as dateupdatedlocal,
+        timezone(currentmember.tz, b.datecreated) as datecreatedlocal
     from empyre.__building as b
     left outer join engine.__member as currentmember on (currentmember.loginid = CURRENT_USER)
 ;
