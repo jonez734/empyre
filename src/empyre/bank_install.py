@@ -104,7 +104,29 @@ def set_empyre_currency(conn) -> dict:
 SAWMILL_MONIKER = "sawmill_mainland_1"
 
 
-def create_sawmill(args, pool=None) -> dict:
+class _shared:
+    """The caller's connection when one is given (the install's, so it sees the tables it created and commits with the
+    install); otherwise a new one that is committed on exit. Used by the install seeds."""
+
+    def __init__(self, args, pool, conn):
+        self.args, self.pool, self.conn = args, pool, conn
+        self._own = None
+
+    def __enter__(self):
+        from bbsengine6 import database
+
+        if self.conn is not None:
+            return self.conn
+        self._own = database.connect(self.args, pool=self.pool)
+        return self._own.__enter__()
+
+    def __exit__(self, *exc):
+        if self._own is not None:
+            return self._own.__exit__(*exc)
+        return False
+
+
+def create_sawmill(args, pool=None, conn=None) -> dict:
     """Seed the one default sawmill: unowned, at mainland, with its own account funded from zoid6_bank.
 
     One transaction. Debits ``bank.building_seed_credits`` from zoid6_bank and credits credits x
@@ -120,7 +142,7 @@ def create_sawmill(args, pool=None) -> dict:
     svc = bank.BankService(args)
     svc.account.get_or_create(POOL_ACCOUNT, 0)
     try:
-        with database.connect(args, pool=pool) as conn:
+        with _shared(args, pool, conn) as conn:
             with database.cursor(conn) as cur:
                 cur.execute("select 1 from empyre.__building where moniker = %s", (SAWMILL_MONIKER,))
                 if cur.fetchone() is not None:

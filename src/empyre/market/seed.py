@@ -32,11 +32,11 @@ def seed_stock(path=None) -> dict:
     return {name: int(block.get(name, DEFAULT_SEED[name])) for name in ITEM_HOTKEYS}
 
 
-def create_market(args, config=None) -> dict:
+def create_market(args, config=None, conn=None) -> dict:
     """Create the market shop, its items and its stock, once. Owner null, on barbarians_bank."""
     stock = seed_stock(config)
-    pool = None
-    with database.connect(args, pool=pool) as conn:
+    from ..bank_install import _shared
+    with _shared(args, None, conn) as conn:
         with conn.cursor() as cur:
             cur.execute(
                 "insert into shop.__shop (moniker, bankaccount, ownermoniker, status, modulepath, dateupdated) "
@@ -55,5 +55,4 @@ def create_market(args, config=None) -> dict:
                     "values (%s, %s, %s, now(), 'market') on conflict (shopmoniker, itemmoniker) do nothing",
                     (MARKET, name, stock[name]),
                 )
-        conn.commit()
     return {"success": True, "message": f"{MARKET} ready", "stock": stock}

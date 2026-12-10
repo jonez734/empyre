@@ -29,12 +29,13 @@ def float_for(shop: str, path=None) -> int:
         return DEFAULT_FLOAT
 
 
-def create_shop_float(args, shop: str, pool=None, config=None) -> dict:
+def create_shop_float(args, shop: str, pool=None, config=None, conn=None) -> dict:
     """Seed ``shop``'s account from empyre_bank, once. One transaction; a rerun finds the marker and changes nothing."""
     amount = float_for(shop, config)
     svc = bank.BankService(args)
     try:
-        with database.connect(args, pool=pool) as conn:
+        from .bank_install import _shared
+        with _shared(args, pool, conn) as conn:
             with database.cursor(conn) as cur:
                 cur.execute("select bankaccount from shop.__shop where moniker = %s", (shop,))
                 row = cur.fetchone()
