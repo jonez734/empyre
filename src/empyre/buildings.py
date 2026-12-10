@@ -19,6 +19,31 @@ def _load(path=None) -> dict:
     return load_json_file(Path(path or CONFIG_FILE))
 
 
+def _zoid6_path():
+    """The bundled zoid6.json, found by package path (the same file the bank allocation and trade config are read from)."""
+    from pathlib import Path
+
+    import zoid6
+
+    return Path(zoid6.__file__).parent / "data" / "zoid6.json"
+
+
+def _overlay(section: str, key: str, path=None, zoid6_path=None):
+    """The value of ``section.key``: the ``empyre`` override in zoid6.json if set, else empyre.json, else None.
+
+    zoid6.json's ``empyre`` section mirrors empyre.json's shape, so an override applies to the same key.
+    """
+    from bbsengine6.config import get_section, load_json_file
+
+    try:
+        z = get_section(get_section(load_json_file(Path(zoid6_path or _zoid6_path())), "empyre"), section)
+    except (OSError, ValueError):
+        z = {}
+    if key in z and z[key] is not None:
+        return z[key]
+    return get_section(_load(path), section).get(key)
+
+
 def _bank(path=None) -> dict:
     from bbsengine6.config import get_section
 
@@ -32,14 +57,18 @@ def _int(raw, default: int) -> int:
         return default
 
 
-def credit_to_coin_rate(path=None) -> int:
-    """Coins a credit becomes when a building is seeded, from ``bank.credit_to_coin_rate`` (default 3)."""
-    return _int(_bank(path).get("credit_to_coin_rate", DEFAULT_CREDIT_TO_COIN_RATE), DEFAULT_CREDIT_TO_COIN_RATE)
+def credit_to_coin_rate(path=None, zoid6_path=None) -> int:
+    """Coins a credit becomes when a building is seeded, from ``bank.credit_to_coin_rate`` (default 3). A zoid6.json
+    ``empyre`` override wins over empyre.json."""
+    raw = _overlay("bank", "credit_to_coin_rate", path, zoid6_path)
+    return _int(DEFAULT_CREDIT_TO_COIN_RATE if raw is None else raw, DEFAULT_CREDIT_TO_COIN_RATE)
 
 
-def building_seed_credits(path=None) -> int:
-    """Credits debited from zoid6_bank to seed one building, from ``bank.building_seed_credits`` (default 3333)."""
-    return _int(_bank(path).get("building_seed_credits", DEFAULT_BUILDING_SEED_CREDITS), DEFAULT_BUILDING_SEED_CREDITS)
+def building_seed_credits(path=None, zoid6_path=None) -> int:
+    """Credits debited from zoid6_bank to seed one building, from ``bank.building_seed_credits`` (default 3333). A zoid6.json
+    ``empyre`` override wins over empyre.json."""
+    raw = _overlay("bank", "building_seed_credits", path, zoid6_path)
+    return _int(DEFAULT_BUILDING_SEED_CREDITS if raw is None else raw, DEFAULT_BUILDING_SEED_CREDITS)
 
 
 def _kind_block(kind: str, path=None) -> dict:

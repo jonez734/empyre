@@ -100,14 +100,15 @@ The `zoid6.json` override for `empyre` keys is in `player-location.md`. It appli
 
 ### 8. Wiring
 
-- [ ] Decide when `produce` runs for the first time. For this stage it is a direct call (a test and a sysop action); no turn
+- [x] Decide when `produce` runs for the first time. For this stage it is a direct call (a test and a sysop action); no turn
   process yet. Record the decision in this file.
-- [ ] Add a sysop-only entry to produce one batch, if a menu is needed. Test: a non-sysop is refused.
+- [x] Add a sysop-only entry to produce one batch (`sawmill.sysop_batch`). Test: a non-sysop is refused.
 
 ### 9. zoid6.json override
 
-- [ ] Add the `empyre` override (shared with `player-location.md`). Test: an override in `zoid6.json` wins over `empyre.json`,
-  and a missing override falls back.
+- [x] Add the `empyre` override reader in `buildings.py` (shared with `player-location.md`). Test: an override in `zoid6.json` wins over `empyre.json`,
+  and a missing override falls back. NOTE: zoid6.json (zoid6 repo) has no `empyre` section yet; add one there when the values need
+  overriding. Not changed in this repo.
 
 ### 10. Checks
 

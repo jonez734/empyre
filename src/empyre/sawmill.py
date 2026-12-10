@@ -69,3 +69,13 @@ def produce(args, building: str, pool=None, config=None) -> dict:
     except Exception as e:
         return {"success": False, "message": str(e).splitlines()[0]}
     return {"success": True, "message": f"produced {recipe['output']} for {total_cost} coins", "cost": total_cost}
+
+
+def sysop_batch(args, building: str, sysop: bool, pool=None, config=None) -> dict:
+    """Run one batch of the sawmill's recipe: a sysop action, the only menu entry for production in this stage.
+
+    A non-sysop is refused before anything is read or written. There is no turn process yet; see handbook/todo/sawmill.md.
+    """
+    if sysop is not True:
+        return {"success": False, "message": "only a sysop may run a sawmill batch"}
+    return produce(args, building, pool=pool, config=config)
