@@ -131,9 +131,11 @@ The `zoid6.json` override for `empyre` keys is in `player-location.md`. It appli
 - Found and fixed: `get_or_create` made the sawmill account `credits` (the bank default). The seed now creates it as `coins`
   in the same transaction, with a test.
 
-## Live run (pending)
+## Live run (done)
 
-- [ ] Back up `empyre`, `bank` and `shop` on live `zoid6`.
-- [ ] Create `empyre.__building` and `empyre.building` on live (`opencode` owns the `empyre` tables only if created here; check first).
-- [ ] Run `create_sawmill` against live `zoid6`; verify the row, the coins account and the pool debit; rerun as a no-op.
+- Backup: `backups/zoid6-sawmill-pre-seed.sql` (empyre, bank, shop schemas), taken before any change.
+- `empyre.__building` and `empyre.building` created from the rehearsed SQL. `opencode` has CREATE on the `empyre` schema, so the
+  objects are owned by `opencode`; the other `empyre` tables are owned by `zoid6`. Recorded, not changed.
+- `create_sawmill` on live: `sawmill_mainland_1`, unowned, mainland, account `coins` holding 9,999; `zoid6_bank` debited 3,333
+  credits (9,900,000 to 9,896,667). The rerun reported "already exists" and changed nothing; the building count stays at 1.
 
