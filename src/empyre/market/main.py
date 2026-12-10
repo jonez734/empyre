@@ -131,3 +131,18 @@ def main(args, **kwargs):
             done = True
 
     return True
+
+
+def getprices(args, holdings=None) -> list:
+    """The market's trades with their current price: ``base + holding // divisor``, the same rule the menu shows.
+
+    ``holdings`` maps a resource name to the holding the price is for; a missing name counts as 0, so with no holdings every
+    trade is at its base. Returns a list of {name, price, base, divisor}, in TRADES order. ``args`` is unused for now and kept
+    so the handler's call matches the other market entry points.
+    """
+    holdings = holdings or {}
+    rows = []
+    for name, base_price, divisor in TRADES:
+        current = int(holdings.get(name, 0) or 0)
+        rows.append({"name": name, "price": base_price + current // divisor, "base": base_price, "divisor": divisor})
+    return rows

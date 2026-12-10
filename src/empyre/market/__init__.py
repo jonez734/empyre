@@ -7,6 +7,6 @@ Note: ``main`` below is the function, not the submodule. Import the submodule wi
 ``importlib.import_module("empyre.market.main")``.
 """
 
-from .main import access, buildargs, init, main
+from .main import access, buildargs, getprices, init, main
 
-__all__ = ["access", "buildargs", "init", "main"]
+__all__ = ["access", "buildargs", "getprices", "init", "main"]
