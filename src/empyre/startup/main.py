@@ -116,6 +116,24 @@ def _grant_roles(args, conn) -> bool:
     return database.manage_schema_priv(args, "grant", "create", SCHEMA, "sysop", conn=conn) is not False
 
 
+# Views re-applied on every install, so a changed view reaches an existing database. The class step skips a class that
+# already exists, so without this a view file that changed never ran on a live database. Each file must be
+# "create or replace view", which only appends columns and so is safe to re-run.
+REAPPLY_VIEWS = [
+    ("empyre.building", "building.sql"),
+]
+
+
+def _reapply_views(args, conn) -> bool:
+    for cls, sqlfile in REAPPLY_VIEWS:
+        io.echo(f"{{var:labelcolor}}view {{var:valuecolor}}{cls}{{var:labelcolor}} (reapplied): ", end="")
+        if database.importsql(args, sqlfile, conn=conn, package="empyre.sql") is False:
+            io.echo("fail", level="error")
+            return False
+        io.echo("ok", level="ok")
+    return True
+
+
 def install_objects(args, **kwargs) -> bool:
     """Import every class, then move the objects to zoid6. Stops at the first failing class."""
     conn = kwargs.get("conn")
@@ -134,6 +152,8 @@ def install_objects(args, **kwargs) -> bool:
         )
     # The Iron Works shop record: verify requires it, so it is created here, with the classes it sits in.
     if ensure_shop_record(conn) is False:
+        return False
+    if _reapply_views(args, conn) is False:
         return False
     if _move_to_owner(conn) is False:
         return False
