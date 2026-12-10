@@ -65,6 +65,15 @@ def test_the_pool_is_debited_the_configured_credits_and_the_sawmill_gets_the_coi
     assert _balance(test_args, test_pool, SAWMILL) == seed_credits * rate
 
 
+def test_the_sawmill_account_is_coins_not_credits(clean, test_args, test_pool):
+    """A building's coins live in a coins account. The bank's default currency is credits, so the seed must set it."""
+    bank_install.create_sawmill(test_args, pool=test_pool)
+    with database.connect(test_args, pool=test_pool) as c:
+        with database.cursor(c) as cur:
+            cur.execute("select currency from bank.__account where moniker = %s", (SAWMILL,))
+            assert cur.fetchone()["currency"] == "coins"
+
+
 def test_a_rerun_changes_nothing(clean, test_args, test_pool):
     bank_install.create_sawmill(test_args, pool=test_pool)
     pool_after_first = _balance(test_args, test_pool, POOL)

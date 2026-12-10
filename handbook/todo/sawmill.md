@@ -121,3 +121,19 @@ The `zoid6.json` override for `empyre` keys is in `player-location.md`. It appli
 - [ ] `handbook/todo/stables-ships-from-lumber.md`: building stables and ships from lumber, and the cost rule that goes with it.
 - [ ] `handbook/todo/trees-to-logs.md`: converting trees to logs for an island's timber.
 - [ ] Revisit the per-island cap when islands differ in size ("bigger islands can have more buildings").
+
+## Rehearsal on zoid6test (done)
+
+- Backup: `backups/zoid6test-sawmill-pre-seed.sql` (empyre, bank, shop schemas).
+- Table and view created from `__building.sql` and `building.sql`; foreign keys confirmed (account to `bank.__account`, owner to `engine.__member`).
+- `create_sawmill` wrote `sawmill_mainland_1`: unowned, at mainland, account in `coins` holding 9,999, and debited 3,333 credits
+  from `zoid6_bank`. A rerun reported "already exists" and changed nothing.
+- Found and fixed: `get_or_create` made the sawmill account `credits` (the bank default). The seed now creates it as `coins`
+  in the same transaction, with a test.
+
+## Live run (pending)
+
+- [ ] Back up `empyre`, `bank` and `shop` on live `zoid6`.
+- [ ] Create `empyre.__building` and `empyre.building` on live (`opencode` owns the `empyre` tables only if created here; check first).
+- [ ] Run `create_sawmill` against live `zoid6`; verify the row, the coins account and the pool debit; rerun as a no-op.
+

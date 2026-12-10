@@ -130,7 +130,13 @@ def create_sawmill(args, pool=None) -> dict:
             if not debit.get("success"):
                 conn.rollback()
                 return {"success": False, "message": debit.get("message", "pool debit refused")}
-            svc.account.get_or_create(SAWMILL_MONIKER, 0)
+            # The building's coins live in a coins account. get_or_create would make it credits (the bank default), so set it.
+            with database.cursor(conn) as cur:
+                cur.execute(
+                    "insert into bank.__account (moniker, balance, currency) values (%s, 0, 'coins') "
+                    "on conflict (moniker) do nothing",
+                    (SAWMILL_MONIKER,),
+                )
             svc.add_funds(SAWMILL_MONIKER, coins, transaction_type="building_seed",
                           description=f"seeded from {seed_credits} credits", conn=conn)
             with database.cursor(conn) as cur:
