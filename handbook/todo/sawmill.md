@@ -147,3 +147,16 @@ The `zoid6.json` override for `empyre` keys is in `player-location.md`. It appli
 - After: market timber 998, lumber 1; sawmill 9,949; barbarians_bank 50.
 - Both ledger rows tagged `shopmoniker = market` (`shop_purchase` and `shop_sale`, 50 each).
 
+## Incident: duplicate seed on the install (resolved)
+
+- The first seed (2026-12-09 23:05) wrote the sawmill account and its `building_seed` rows, but the building table did not yet
+  exist, so no building row was written.
+- Jam's `--install` (2026-12-10 14:25) created the table, found no building row, and seeded again: a second 3,333 credits from
+  `zoid6_bank` and 9,999 coins into the same account (account 9,949 to 19,948).
+- Reversed in one transaction, with a backup (`backups/zoid6-sawmill-double-seed-pre-fix.sql`): `zoid6_bank` 9,893,334 to
+  9,896,667, sawmill 19,948 to 9,949, and the duplicate `building_seed` rows removed. Only the original seed's rows remain.
+- The building row (created 14:25) is the one the install wrote; the guard now finds it, so a rerun reports "already exists".
+- Open: the first seed should have written the building row. The seed now writes the building row and the account in one
+  transaction, so this gap is closed for new installs. Check the seed writes the building row on any database where the table
+  is created after the account.
+
