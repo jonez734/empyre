@@ -99,3 +99,47 @@ def set_empyre_currency(conn) -> dict:
             cur.execute("update bank.__account set currency = 'coins' where moniker = %s and currency <> 'coins'",
                         (account,))
     return {"success": True, "message": "empyre accounts are coins"}
+
+
+SAWMILL_MONIKER = "sawmill_mainland_1"
+
+
+def create_sawmill(args, pool=None) -> dict:
+    """Seed the one default sawmill: unowned, at mainland, with its own account funded from zoid6_bank.
+
+    One transaction. Debits ``bank.building_seed_credits`` from zoid6_bank and credits credits x
+    ``bank.credit_to_coin_rate`` coins to the sawmill's account, and inserts the building row. A sawmill that already exists
+    is left alone, so a rerun changes nothing. A pool too short for the seed is refused with nothing written.
+    """
+    from bbsengine6 import database
+
+    from . import buildings
+
+    seed_credits = buildings.building_seed_credits()
+    coins = seed_credits * buildings.credit_to_coin_rate()
+    svc = bank.BankService(args)
+    svc.account.get_or_create(POOL_ACCOUNT, 0)
+    try:
+        with database.connect(args, pool=pool) as conn:
+            with database.cursor(conn) as cur:
+                cur.execute("select 1 from empyre.__building where moniker = %s", (SAWMILL_MONIKER,))
+                if cur.fetchone() is not None:
+                    return {"success": True, "message": f"{SAWMILL_MONIKER} already exists"}
+            debit = svc.remove_funds(POOL_ACCOUNT, seed_credits, transaction_type="building_seed",
+                                     description=f"seed {SAWMILL_MONIKER}", conn=conn)
+            if not debit.get("success"):
+                conn.rollback()
+                return {"success": False, "message": debit.get("message", "pool debit refused")}
+            svc.account.get_or_create(SAWMILL_MONIKER, 0)
+            svc.add_funds(SAWMILL_MONIKER, coins, transaction_type="building_seed",
+                          description=f"seeded from {seed_credits} credits", conn=conn)
+            with database.cursor(conn) as cur:
+                cur.execute(
+                    "insert into empyre.__building (moniker, kind, location, bankaccount) "
+                    "values (%s, 'sawmill', 'mainland', %s)",
+                    (SAWMILL_MONIKER, SAWMILL_MONIKER),
+                )
+            conn.commit()
+    except Exception as e:
+        return {"success": False, "message": str(e).splitlines()[0]}
+    return {"success": True, "message": f"{SAWMILL_MONIKER} seeded with {coins} coins", "coins": coins}

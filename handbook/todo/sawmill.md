@@ -9,7 +9,8 @@ todo's prices and the config first, then this one.
   `bankaccount` (references `bank.__account`), and an `ownermoniker` that is null by default. A building does not need an
   owner.
 - **Account.** Every building has its own bank account, created with the building, currency `coins`, unowned. Moniker
-  follows the bank rule (`name` or `name:suffix`): `sawmill:<island>:<n>` or `sawmill:mainland:<n>`.
+  follows the bank rule: letters, digits and underscores only (`name`, or `name:suffix` with one colon). Colons are not allowed
+  twice, so the sawmill is `sawmill_mainland_1` (the bank refused `sawmill:mainland:1`).
 - **Seed.** One sawmill at install, unowned, at `mainland`. One transaction: debit `bank.building_seed_credits` (3,333)
   credits from `zoid6_bank`, credit `credits x bank.credit_to_coin_rate` (3) = 9,999 coins to the building account.
 - **Cap.** One sawmill per owner per island. Enforced by refusing the build, never by destroying a building. Bigger islands
@@ -68,13 +69,13 @@ The `zoid6.json` override for `empyre` keys is in `player-location.md`. It appli
 
 ### 5. Seed (install)
 
-- [ ] `src/empyre/bank_install.py`: add `create_sawmill(args, conn, config)` that, in one transaction: creates the
+- [x] `src/empyre/bank_install.py`: add `create_sawmill(args, conn, config)` that, in one transaction: creates the
   `sawmill:mainland:1` account (currency `coins`, unowned), debits 3,333 credits from `zoid6_bank`, credits 9,999 coins to the
   sawmill account, and inserts the `empyre.__building` row (kind `sawmill`, location `mainland`, owner null).
-- [ ] Call it from `install.py` after the counterparty accounts and before `--startup` verify.
-- [ ] Test: the sawmill exists at mainland with no owner; its account holds 9,999 coins; `zoid6_bank` is debited 3,333 credits.
-- [ ] Test: a rerun changes nothing (idempotent): no second sawmill, no second debit.
-- [ ] Test: if `zoid6_bank` has too few credits, the seed is refused and nothing is written (rollback).
+- [x] Call it from `install.py` after the counterparty accounts and before `--startup` verify.
+- [x] Test: the sawmill exists at mainland with no owner; its account holds 9,999 coins; `zoid6_bank` is debited 3,333 credits.
+- [x] Test: a rerun changes nothing (idempotent): no second sawmill, no second debit.
+- [x] Test: if `zoid6_bank` has too few credits, the seed is refused and nothing is written (rollback).
 
 ### 6. Build rule (cap)
 

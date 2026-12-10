@@ -1,0 +1,90 @@
+"""The sawmill seed (handbook/todo/sawmill.md, step 5): one unowned sawmill at mainland, funded from zoid6_bank.
+
+Runs against zoid6test with scratch rows, removed afterwards. The debit of zoid6_bank and the credit of the building account
+are one transaction; a refusal writes nothing. A rerun changes nothing.
+"""
+
+import pytest
+
+from bbsengine6 import bank, database
+from empyre import bank_install, buildings
+
+SAWMILL = "sawmill_mainland_1"
+POOL = "zoid6_bank"
+
+
+def _balance(test_args, test_pool, moniker):
+    with database.connect(test_args, pool=test_pool) as c:
+        with database.cursor(c) as cur:
+            cur.execute("select balance from bank.__account where moniker = %s", (moniker,))
+            row = cur.fetchone()
+            return int(row["balance"]) if row else None
+
+
+@pytest.fixture
+def clean(test_args, test_pool):
+    bank.BankService(test_args).account.get_or_create(POOL, 0)
+    bank.BankService(test_args).account.get_or_create("barbarians_bank", 0)
+    with database.connect(test_args, pool=test_pool) as c:
+        with database.cursor(c) as cur:
+            cur.execute("delete from empyre.__building where moniker = %s", (SAWMILL,))
+            cur.execute("delete from bank.__transaction where accountid in (select id from bank.__account where moniker = %s)",
+                        (SAWMILL,))
+            cur.execute("delete from bank.__account where moniker = %s", (SAWMILL,))
+            cur.execute("update bank.__account set balance = 1000000 where moniker = %s", (POOL,))
+        c.commit()
+    yield
+    with database.connect(test_args, pool=test_pool) as c:
+        with database.cursor(c) as cur:
+            cur.execute("delete from empyre.__building where moniker = %s", (SAWMILL,))
+            cur.execute("delete from bank.__transaction where accountid in (select id from bank.__account where moniker = %s)",
+                        (SAWMILL,))
+            cur.execute("delete from bank.__account where moniker = %s", (SAWMILL,))
+        c.commit()
+
+
+def test_the_seed_creates_one_unowned_sawmill_at_mainland(clean, test_args, test_pool):
+    result = bank_install.create_sawmill(test_args, pool=test_pool)
+    assert result["success"] is True
+    with database.connect(test_args, pool=test_pool) as c:
+        with database.cursor(c) as cur:
+            cur.execute("select kind, location, bankaccount, ownermoniker from empyre.__building where moniker = %s", (SAWMILL,))
+            row = cur.fetchone()
+    assert row["kind"] == "sawmill"
+    assert row["location"] == "mainland"
+    assert row["bankaccount"] == SAWMILL
+    assert row["ownermoniker"] is None
+
+
+def test_the_pool_is_debited_the_configured_credits_and_the_sawmill_gets_the_coins(clean, test_args, test_pool):
+    before = _balance(test_args, test_pool, POOL)
+    bank_install.create_sawmill(test_args, pool=test_pool)
+    seed_credits = buildings.building_seed_credits()
+    rate = buildings.credit_to_coin_rate()
+    assert _balance(test_args, test_pool, POOL) == before - seed_credits
+    assert _balance(test_args, test_pool, SAWMILL) == seed_credits * rate
+
+
+def test_a_rerun_changes_nothing(clean, test_args, test_pool):
+    bank_install.create_sawmill(test_args, pool=test_pool)
+    pool_after_first = _balance(test_args, test_pool, POOL)
+    sawmill_after_first = _balance(test_args, test_pool, SAWMILL)
+    result = bank_install.create_sawmill(test_args, pool=test_pool)
+    assert result["success"] is True
+    assert _balance(test_args, test_pool, POOL) == pool_after_first
+    assert _balance(test_args, test_pool, SAWMILL) == sawmill_after_first
+    with database.connect(test_args, pool=test_pool) as c:
+        with database.cursor(c) as cur:
+            cur.execute("select count(*) as n from empyre.__building where moniker = %s", (SAWMILL,))
+            assert cur.fetchone()["n"] == 1
+
+
+def test_a_pool_too_short_for_the_seed_is_refused_and_nothing_is_written(clean, test_args, test_pool):
+    with database.connect(test_args, pool=test_pool) as c:
+        with database.cursor(c) as cur:
+            cur.execute("update bank.__account set balance = 1 where moniker = %s", (POOL,))
+        c.commit()
+    result = bank_install.create_sawmill(test_args, pool=test_pool)
+    assert result["success"] is False
+    assert _balance(test_args, test_pool, POOL) == 1
+    assert _balance(test_args, test_pool, SAWMILL) is None
