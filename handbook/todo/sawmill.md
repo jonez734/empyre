@@ -43,13 +43,13 @@ The `zoid6.json` override for `empyre` keys is in `player-location.md`. It appli
 ### 1. Config keys
 
 - [x] `empyre.json`: add `bank` and `buildings` sections with the values above.
-- [ ] `src/empyre/`: read `bank.credit_to_coin_rate` and `bank.building_seed_credits` through `get_section` with the defaults.
+- [x] `src/empyre/`: read `bank.credit_to_coin_rate` and `bank.building_seed_credits` through `get_section` with the defaults.
   Test: a missing key uses the default (3 and 3333).
 - [x] Test: a config file with a different rate changes the seed coins (for example rate 4 gives 13,332 coins).
 
 ### 2. Replace the hard-coded rate
 
-- [ ] `src/empyre/town/naturaldisasterbank.py:35`: replace `exchangerate = 3` with the config value.
+- [x] `src/empyre/town/naturaldisasterbank.py:35`: replace `exchangerate = 3` with the config value.
 - [x] Test: the disaster bank's exchange uses the configured rate.
 
 ### 3. Building table
@@ -57,14 +57,14 @@ The `zoid6.json` override for `empyre` keys is in `player-location.md`. It appli
 - [x] `src/empyre/sql/__building.sql`: `empyre.__building` (moniker citext primary key, kind text, location text,
   `bankaccount` citext references `bank.__account(moniker)`, `ownermoniker` citext nullable references `engine.__member(moniker)`,
   `datecreated`, `dateupdated`). Grants as the other empyre tables.
-- [ ] `src/empyre/sql/building.sql`: `empyre.building` view with the owner's timezone (`currentmember.tz`), following
+- [x] `src/empyre/sql/building.sql`: `empyre.building` view with the owner's timezone (`currentmember.tz`), following
   `player.sql`'s pattern.
 - [x] Add both to `startup/main.py` CLASSES (table first, then view), and add a `test_sql_split` pin for the split.
 - [x] Test: a building with no owner is accepted; an owner that is not an engine member is refused by the foreign key.
 
 ### 4. Lumber resource
 
-- [ ] `src/empyre/player.py` `RESOURCES`: add `lumber` (see the market todo). Test that `getresource("lumber")` returns
+- [x] `src/empyre/player.py` `RESOURCES`: add `lumber` (see the market todo). Test that `getresource("lumber")` returns
   `board`/`boards`.
 
 ### 5. Seed (install)

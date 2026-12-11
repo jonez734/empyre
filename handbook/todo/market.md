@@ -44,49 +44,49 @@ The `zoid6.json` override for `empyre` keys is in `player-location.md`. It appli
 
 ### 1. Prices in `RESOURCES`
 
-- [ ] `src/empyre/player.py` `RESOURCES`: add `price` and `buyprice` to `grain` (12, 6), `horses` (80, 40), `timber` (25, 12),
+- [x] `src/empyre/player.py` `RESOURCES`: add `price` and `buyprice` to `grain` (12, 6), `horses` (80, 40), `timber` (25, 12),
   `spices` (150, 75). Keep the existing `default`, `singular`, `plural`, `ship` fields unchanged.
-- [ ] Add `lumber` to `RESOURCES`: singular `board`, plural `boards`, default 0, `ship` `cargo`, `price` 60, `buyprice` 30.
-- [ ] Test each value by reading `RESOURCES` (eight checks: four prices, four buy-backs, plus lumber's two).
-- [ ] Test every existing `RESOURCES` entry still has `singular` and `plural` (the rule in the repo's README).
+- [x] Add `lumber` to `RESOURCES`: singular `board`, plural `boards`, default 0, `ship` `cargo`, `price` 60, `buyprice` 30.
+- [x] Test each value by reading `RESOURCES` (eight checks: four prices, four buy-backs, plus lumber's two).
+- [x] Test every existing `RESOURCES` entry still has `singular` and `plural` (the rule in the repo's README).
 
 ### 2. `market.py` reads the base price from `RESOURCES`
 
-- [ ] `src/empyre/market.py` `TRADES`: keep the tuples as `(name, base, divisor)`, but take `base` from `RESOURCES[name]["price"]`
+- [x] `src/empyre/market.py` `TRADES`: keep the tuples as `(name, base, divisor)`, but take `base` from `RESOURCES[name]["price"]`
   rather than a literal. Keep the divisor literal in `market.py`.
-- [ ] Test the scaling is unchanged: grain at holding 0 is 12; at holding 100 it is 14; horses at holding 0 is 80, at holding 20 is 81.
-- [ ] Test land is still `("land", 15, 100)`: land has no `RESOURCES` price, so it keeps its literal base. Record that exception in a test comment.
-- [ ] Test the Y ("your stats") and the trade menu still list all five player trades plus land.
+- [x] Test the scaling is unchanged: grain at holding 0 is 12; at holding 100 it is 14; horses at holding 0 is 80, at holding 20 is 81.
+- [x] Test land is still `("land", 15, 100)`: land has no `RESOURCES` price, so it keeps its literal base. Record that exception in a test comment.
+- [x] Test the Y ("your stats") and the trade menu still list all five player trades plus land.
 
 ### 3. Shop seed
 
-- [ ] `src/empyre/bank_install.py` (or a new `create_market(args, conn, config)` called from `install.py`): create the shop
+- [x] `src/empyre/bank_install.py` (or a new `create_market(args, conn, config)` called from `install.py`): create the shop
   `market` on `barbarians_bank` with owner null, through `bbsengine6.shop` (the shop record insert, not a hand-written SQL).
-- [ ] Insert one `shop.__shop_item` row per item (grain, horses, timber, spices, lumber): `price` and `buyprice` from
+- [x] Insert one `shop.__shop_item` row per item (grain, horses, timber, spices, lumber): `price` and `buyprice` from
   `RESOURCES`, `status` `open`, and a unique hex `hotkey`. Use the seed's `on conflict do nothing` pattern.
-- [ ] Insert the `shop.__shop_storage` rows: grain 20,000, horses 100, timber 1,000, spices 0, lumber 0, read from
+- [x] Insert the `shop.__shop_storage` rows: grain 20,000, horses 100, timber 1,000, spices 0, lumber 0, read from
   `market.seed` with the code defaults.
-- [ ] Test: the shop exists with a null owner, on `barbarians_bank`.
-- [ ] Test: every item's hotkey is unique across all shops (cannons `1`, cannonballs `0` included).
-- [ ] Test: the stock quantities match the seed config.
-- [ ] Test: a rerun changes nothing (idempotent).
+- [x] Test: the shop exists with a null owner, on `barbarians_bank`.
+- [x] Test: every item's hotkey is unique across all shops (cannons `1`, cannonballs `0` included).
+- [x] Test: the stock quantities match the seed config.
+- [x] Test: a rerun changes nothing (idempotent).
 
 ### 4. Restock and access
 
-- [ ] Test: `restock.add` on `market` succeeds for a sysop and is refused for anyone else.
-- [ ] Test: no code path refills the market on its own (no turn process writes `shop.__shop_storage` for `market`).
+- [x] Test: `restock.add` on `market` succeeds for a sysop and is refused for anyone else.
+- [x] Test: no code path refills the market on its own (no turn process writes `shop.__shop_storage` for `market`).
 
 ### 5. Land stays out of the shop
 
-- [ ] Test: `market.py` still lists land, and `shop.__shop_item` has no `land` row.
+- [x] Test: `market.py` still lists land, and `shop.__shop_item` has no `land` row.
 
 ### 6. Config
 
-- [ ] Add `market.seed` to `empyre.json` with the values above, plus a code default for each. Test: a missing key uses the default.
+- [x] Add `market.seed` to `empyre.json` with the values above, plus a code default for each. Test: a missing key uses the default.
 
 ### 7. zoid6.json override
 
-- [ ] Add the `empyre` override (shared with `player-location.md`). Test: an override in `zoid6.json` wins over `empyre.json`,
+- [x] Add the `empyre` override (shared with `player-location.md`). Test: an override in `zoid6.json` wins over `empyre.json`,
   and a missing override falls back.
 
 ### 8. Live
