@@ -1,6 +1,6 @@
 # Reinstall empyre into jam's venv (install failed: stale module)
 
-Status: open. Needs `jam` (the venv at /home/jam/.venv is owned by jam, and the install uses sudo).
+Status: superseded. The bring-up now runs as zoid6 through the staged-wheel deploy (zoid6.venv, dist-wheels). See zoid6 handbook/INSTALL.md section 3a (the staged-wheel route).
 
 ## The failure
 

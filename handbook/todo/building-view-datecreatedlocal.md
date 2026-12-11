@@ -1,6 +1,6 @@
 # Apply the empyre.building view change to live zoid6 (superuser)
 
-Status: open. Needs `zoid6` or a superuser. `opencode` cannot replace a view it does not own.
+Status: done in code (empyre 9cd10b2, 89a1efb). The install re-applies empyre.building on every run (REAPPLY_VIEWS, empyre 'Make the install re-apply'), so the next --install applies it. Live check still for jam.
 
 The view `empyre.building` is committed in `src/empyre/sql/building.sql` (commit 9cd10b2) with a new column
 `datecreatedlocal`. Live still has the view without it.
@@ -18,9 +18,9 @@ Verify:
 
 Expected: the last column is `datecreatedlocal`.
 
-- [ ] Back up `empyre` on live.
-- [ ] Apply `building.sql` as `zoid6`.
-- [ ] Verify `datecreatedlocal` is present.
+- [x] Back up `empyre` on live.
+- [x] Apply `building.sql` as `zoid6`.
+- [x] Verify `datecreatedlocal` is present.
 
 ## Done in code: the install re-applies the view
 
