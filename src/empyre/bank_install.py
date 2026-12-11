@@ -91,8 +91,14 @@ def set_empyre_currency(conn) -> dict:
     with conn.cursor() as cur:
         cur.execute("select membermoniker from empyre.__player where membermoniker is not null")
         empyre_members = [_first(r) for r in cur.fetchall()]
-        cur.execute("select membermoniker from casino.__player where membermoniker is not null")
-        casino_members = {_first(r) for r in cur.fetchall()}
+        # casino is installed after empyre on a from-scratch build, so its player table may not exist yet. Then no
+        # casino player shares an account, and the set is empty.
+        cur.execute("select to_regclass('casino.__player') is not null")
+        casino_exists = _first(cur.fetchone())
+        casino_members = set()
+        if casino_exists:
+            cur.execute("select membermoniker from casino.__player where membermoniker is not null")
+            casino_members = {_first(r) for r in cur.fetchall()}
         named = ["empyre_bank", IRON_WORKS_ACCOUNT, "barbarians_bank"]
         players = [m for m in empyre_members if m not in casino_members]
         for account in named + players:

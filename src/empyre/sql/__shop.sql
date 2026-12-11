@@ -1,8 +1,8 @@
+-- empyre.__shop: the Iron Works town row (menu wiring). The owner is not here; it lives in shop.__shop.
 create table if not exists empyre.__shop (
     "moniker" citext not null primary key,
     "location" text,
     "status" text,
-    "ownermoniker" citext constraint fk_empyre_shop_owner references empyre.__player(moniker) on update cascade on delete set null,
     "dateupdated" timestamptz,
     "modulepath" text
 );

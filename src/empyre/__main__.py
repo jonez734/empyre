@@ -13,6 +13,23 @@ def _connect_for_gate(args):
     return database.connect(args, pool=pool)
 
 
+def _ensure_bank_and_shop(args, conn) -> bool:
+    """Create the bank schema and the shop objects if they are missing (bbsengine6's checkbank). A rerun changes nothing."""
+    from bbsengine6.backend import checkbank
+
+    return checkbank.main(args, conn=conn) is True
+
+
+def _require_zoid6_pool(args, conn) -> bool:
+    """empyre's seeds are funded from zoid6's pool. Refuse, clearly, when zoid6 --install has not issued it."""
+    from bbsengine6 import bank
+
+    if bank.BankService(args).get_balance("zoid6_bank") <= 0:
+        io.echo("{level.error}empyre --install: zoid6_bank has no pool; run 'zoid6 --install' first", level="error")
+        return False
+    return True
+
+
 def run_install(args) -> int:
     """``empyre --install``: refuse unless the connecting role is a superuser, before any DDL.
 
@@ -30,14 +47,14 @@ def run_install(args) -> int:
                 level="error",
             )
             return 1
+        if not _ensure_bank_and_shop(args, conn):
+            io.echo("{level.error}empyre --install failed: bank and shop objects not created", level="error")
+            return 1
         if checkempyre.main(args, conn=conn) is not True:
             io.echo("{level.error}empyre --install failed", level="error")
             return 1
         if startup_main.install_objects(args, conn=conn) is not True:
             io.echo("{level.error}empyre --install failed", level="error")
-            return 1
-        if startup_main.verify(args, conn=conn) is not True:
-            io.echo("{level.error}empyre --install failed: objects are not all present", level="error")
             return 1
         # empyre's message identity (empyre:message) owns the news feed's rate-limit row. Created once; a rerun is a no-op.
         from . import identity
@@ -46,6 +63,8 @@ def run_install(args) -> int:
         # Fund empyre_bank from zoid6's pool. Refused when zoid6 --install has not run; a rerun funds nothing.
         from . import bank_install
 
+        if not _require_zoid6_pool(args, conn):
+            return 1
         if bank_install.fund_app(args, "empyre").get("success") is not True:
             io.echo("{level.error}empyre --install failed: empyre_bank not funded", level="error")
             return 1
@@ -76,6 +95,10 @@ def run_install(args) -> int:
             if shop_float.create_shop_float(args, shop, conn=conn).get("success") is not True:
                 io.echo(f"{{level.error}}empyre --install failed: {shop} float not seeded", level="error")
                 return 1
+        # Verify after the seeds: the accounts are coins and the objects are all present only once they have run.
+        if startup_main.verify(args, conn=conn) is not True:
+            io.echo("{level.error}empyre --install failed: objects are not all present", level="error")
+            return 1
     io.echo("{level.ok}empyre --install complete", level="ok")
     return 0
 

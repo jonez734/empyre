@@ -172,12 +172,19 @@ def ensure_shop_record(conn) -> bool:
             "values (%s, %s, %s, now(), %s) on conflict (moniker) do nothing",
             (IRON_WORKS_SHOP, "town", "open", "ironworks.main"),
         )
+        # The shop's account must exist before the shared record references it. Zero balance; create_iron_works funds nothing.
+        cur.execute(
+            "insert into bank.__account (moniker, balance, currency) values ('ironworks_bank', 0, 'coins') "
+            "on conflict (moniker) do nothing"
+        )
         # The shared shop record (bbsengine6 shop.__shop): the bank account the shop trades through, and its owner.
         cur.execute(
             "insert into shop.__shop (moniker, bankaccount, ownermoniker, status, modulepath, dateupdated) "
             "values (%s, %s, %s, %s, %s, now()) on conflict (moniker) do nothing",
             (IRON_WORKS_SHOP, "ironworks_bank", None, "open", "ironworks.main"),
         )
+        # Commit the account before the install opens another connection (fund_app does), which would otherwise wait on it.
+        conn.commit()
     return True
 
 
