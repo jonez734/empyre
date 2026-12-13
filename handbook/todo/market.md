@@ -63,11 +63,12 @@ The `zoid6.json` override for `empyre` keys is in `player-location.md`. It appli
 - [x] `src/empyre/bank_install.py` (or a new `create_market(args, conn, config)` called from `install.py`): create the shop
   `market` on `barbarians_bank` with owner null, through `bbsengine6.shop` (the shop record insert, not a hand-written SQL).
 - [x] Insert one `shop.__shop_item` row per item (grain, horses, timber, spices, lumber): `price` and `buyprice` from
-  `RESOURCES`, `status` `open`, and a unique hex `hotkey`. Use the seed's `on conflict do nothing` pattern.
+  `RESOURCES`, `status` `open`. (A hotkey was planned here; it was removed: a key is menu UI, not item data.) Use the seed's
+  `on conflict do nothing` pattern.
 - [x] Insert the `shop.__shop_storage` rows: grain 20,000, horses 100, timber 1,000, spices 0, lumber 0, read from
   `market.seed` with the code defaults.
 - [x] Test: the shop exists with a null owner, on `barbarians_bank`.
-- [x] Test: every item's hotkey is unique across all shops (cannons `1`, cannonballs `0` included).
+- [x] ~~Test: every item's hotkey is unique across all shops~~ superseded: items carry no hotkey (see bbsengine6 migrate_shop_item_drop_hotkey.sql).
 - [x] Test: the stock quantities match the seed config.
 - [x] Test: a rerun changes nothing (idempotent).
 
