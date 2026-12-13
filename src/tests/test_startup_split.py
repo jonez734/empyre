@@ -81,20 +81,20 @@ def test_install_moves_objects_to_zoid6_only_after_every_import(conn):
 
 def test_verify_passes_when_everything_is_present(conn):
     with patch.object(startup_main, "_missing_items", return_value=[]):
-        assert startup_main.verify(MagicMock(), conn=conn) is True
+        assert startup_main.main(MagicMock(), conn=conn) is True
 
 
 def test_verify_names_each_missing_item_and_fails(conn, capsys):
     with patch.object(startup_main, "_missing_items",
                       return_value=["schema empyre owned by jam", "class empyre.island", "grant usage to web"]):
-        assert startup_main.verify(MagicMock(), conn=conn) is False
+        assert startup_main.main(MagicMock(), conn=conn) is False
 
 
 def test_verify_changes_nothing(conn):
     with patch.object(startup_main, "_missing_items", return_value=[]), \
             patch.object(checkempyre, "_run_sql") as run, \
             patch.object(startup_main, "_import_class") as imp:
-        startup_main.verify(MagicMock(), conn=conn)
+        startup_main.main(MagicMock(), conn=conn)
     run.assert_not_called()
     imp.assert_not_called()
 

@@ -37,7 +37,7 @@ def steps():
     """Every install step, mocked. A refused install must call none of them."""
     with patch("empyre.startup.checkempyre.main", return_value=True) as owner, \
             patch("empyre.startup.main.install_objects", return_value=True) as imports, \
-            patch("empyre.startup.main.verify", return_value=True) as verify:
+            patch("empyre.startup.main.main", return_value=True) as verify:
         yield {"owner": owner, "imports": imports, "verify": verify}
 
 
@@ -82,7 +82,7 @@ def test_install_fails_when_empyre_bank_cannot_be_funded(steps):
 def test_startup_flag_runs_verify_and_returns_its_result():
     args = _args("--startup", "--databasename=zoid6test")
     with patch("empyre.__main__._connect_for_gate", return_value=MagicMock()), \
-            patch("empyre.startup.main.verify", return_value=False) as verify:
+            patch("empyre.startup.main.main", return_value=False) as verify:
         assert em.run_startup_check(args) == 1
     verify.assert_called_once()
 
@@ -90,14 +90,14 @@ def test_startup_flag_runs_verify_and_returns_its_result():
 def test_startup_flag_returns_zero_when_verify_passes():
     args = _args("--startup", "--databasename=zoid6test")
     with patch("empyre.__main__._connect_for_gate", return_value=MagicMock()), \
-            patch("empyre.startup.main.verify", return_value=True):
+            patch("empyre.startup.main.main", return_value=True):
         assert em.run_startup_check(args) == 0
 
 
 def test_a_normal_run_aborts_with_a_nonzero_exit_when_verify_fails():
     args = _args("--databasename=zoid6test")
     with patch("empyre.__main__._connect_for_gate", return_value=MagicMock()), \
-            patch("empyre.startup.main.verify", return_value=False), \
+            patch("empyre.startup.main.main", return_value=False), \
             patch("empyre.__main__.run_game") as game:
         assert em.main_exit_code(args) == 1
     game.assert_not_called()
@@ -106,7 +106,7 @@ def test_a_normal_run_aborts_with_a_nonzero_exit_when_verify_fails():
 def test_a_normal_run_starts_the_game_when_verify_passes():
     args = _args("--databasename=zoid6test")
     with patch("empyre.__main__._connect_for_gate", return_value=MagicMock()), \
-            patch("empyre.startup.main.verify", return_value=True), \
+            patch("empyre.startup.main.main", return_value=True), \
             patch("empyre.__main__.run_game", return_value=0) as game:
         assert em.main_exit_code(args) == 0
     game.assert_called_once()
@@ -140,7 +140,7 @@ def test_every_install_step_gets_the_same_open_connection():
             patch("empyre.__main__.checksuperuser.main", return_value=True), \
             patch("empyre.startup.checkempyre.main", side_effect=record("owner")), \
             patch("empyre.startup.main.install_objects", side_effect=record("install")), \
-            patch("empyre.startup.main.verify", side_effect=record("verify")):
+            patch("empyre.startup.main.main", side_effect=record("verify")):
         gate_conn.return_value.__enter__.return_value = conn
         rc = em.run_install(args)
     assert rc == 0
