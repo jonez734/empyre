@@ -84,13 +84,9 @@ def main(args, **kwargs):
         level="debug",
     )
 
-    # The game only checks the install; it never installs. `empyre --install` runs as a superuser.
-    from .startup import main as startup_main
-
-    with database.context_pool(args, dbname=args.databasename) as _pool, database.connect(args, pool=_pool) as _conn:
-        if startup_main.verify(args, conn=_conn) is not True:
-            io.echo(f"empyre: not installed or incomplete; run 'empyre --install' as a superuser", level="critical")
-            return False
+    if lib.runmodule(args, "startup") is False:
+        io.echo("empyre: startup module does not run", level="error")
+        return False
 
     try:
         with database.context_pool(args, dbname=args.databasename) as pool:
