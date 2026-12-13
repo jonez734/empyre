@@ -59,26 +59,6 @@ def _item_row(args, item: str, pool=None):
             return cur.fetchone()
 
 
-class _ShopStock:
-    """A shop item's stock row (shop.__shop_storage) as one side of trade_core.transact. Delegates to the generic
-    shop stock module, which names no shop: this class supplies the Iron Works moniker and the item."""
-
-    def __init__(self, item):
-        self.item = item
-
-    def lock(self, conn):
-        try:
-            shop_stock.lock(conn, SHOP, self.item)
-        except LookupError:
-            raise LookupError(f"the Iron Works has no {self.item} stock row")
-
-    def check(self, conn, delta):
-        return shop_stock.check(conn, SHOP, self.item, delta)
-
-    def apply(self, conn, delta):
-        shop_stock.apply(conn, SHOP, self.item, delta)
-
-
 class _PlayerItems:
     """The player's items (resources) on the player row. Applies the core's delta as given."""
 
@@ -112,29 +92,6 @@ class _PlayerItems:
                         (json.dumps(res), self.moniker))
 
 
-class _Both:
-    """The shop's row and the player's items, moved together. A refusal on either side refuses the whole; an apply
-    runs on both, so one connection's rollback undoes both."""
-
-    def __init__(self, shop_stock, items):
-        self.shop_stock = shop_stock
-        self.items = items
-
-    def lock(self, conn):
-        self.shop_stock.lock(conn)
-        self.items.lock(conn)
-
-    def check(self, conn, delta):
-        refusal = self.shop_stock.check(conn, delta)
-        if refusal is not None:
-            return refusal
-        return self.items.check(conn, delta)
-
-    def apply(self, conn, delta):
-        self.shop_stock.apply(conn, delta)
-        self.items.apply(conn, delta)
-
-
 def clear_owner(args, sysop: bool, pool=None) -> dict:
     """Clear the Iron Works' owner: the shop is unowned. Sysop only. Written to the shared shop record."""
     from bbsengine6.shop import owner as shop_owner
@@ -150,53 +107,70 @@ def _price_column(direction: str) -> str:
     return "price" if direction == "buy" else "buyprice"
 
 
-def _shop_trade(args, playermoniker: str, item: str, count: int, direction: str, confirmed_unit: int, pool=None) -> dict:
-    """One buy or sell for the Iron Works in one transaction through trade_core. The shop charges no fee.
+class _NoStock:
+    """A stock adapter that moves nothing. Inside the coin leg, trade_core must not touch the shop's stock: the shop's
+    side (price, stock) is moved once, by bbsengine6's shop trade. The coin leg only moves the bank."""
 
-    The price is read here, inside the transaction, under the item's stock lock, and compared with the unit price the
-    player confirmed. A sysop edit made after the confirm therefore refuses the sale: nothing is written, and the player
-    must confirm again. A refusal or an error rolls the whole thing back.
+    def lock(self, conn):
+        return None
+
+    def check(self, conn, delta):
+        return None
+
+    def apply(self, conn, delta):
+        return None
+
+
+def _refusal(err) -> dict:
+    """The menu's refusal shape for a bbsengine6 TradeRefused. A moved price carries the new unit so the player confirms."""
+    out = {"success": False, "message": str(err)}
+    if getattr(err, "price_changed", False):
+        out["price_changed"] = True
+        out["unit"] = err.unit
+    return out
+
+
+def _shop_trade(args, playermoniker: str, item: str, count: int, direction: str, confirmed_unit: int, pool=None) -> dict:
+    """One buy or sell for the Iron Works in one transaction. The shop's side is bbsengine6's shop trade: it reads the
+    price under the stock lock, refuses a moved price, and moves the shop's stock. This function locks the player's
+    items, and the coin leg (trade_core) moves the coins with the shop as counterparty. The shop charges no fee.
+
+    A refusal or an error rolls the whole thing back, so the stock, the coins and the player's items stay consistent.
     """
+    from bbsengine6.shop import trade as shop_trade
     from empyre import trade_core
     if int(count) < 1:
         return {"success": False, "message": "at least one"}
-    column = _price_column(direction)
+    trade = shop_trade.buy if direction == "buy" else shop_trade.sell
     with database.connect(args, pool=pool) as conn:
         try:
-            shop_stock = _ShopStock(item)
             items = _PlayerItems(playermoniker, item)
             items.lock(conn)
-            shop_stock.lock(conn)
-            with database.cursor(conn) as cur:
-                cur.execute(f"select {column} as unit from shop.__shop_item where moniker = %s and status = 'open'",
-                            (item,))
-                row = cur.fetchone()
-            if row is None:
-                conn.rollback()
-                return {"success": False, "message": f"the Iron Works does not trade {item}"}
-            current_unit = int(row["unit"])
-            if current_unit != int(confirmed_unit):
-                conn.rollback()
-                return {"success": False,
-                        "message": f"the price changed to {current_unit} each; confirm again",
-                        "price_changed": True, "unit": current_unit}
-            result = trade_core.transact(
-                conn, args,
-                moniker=playermoniker, item=item, count=count, direction=direction, price=current_unit,
-                fee_percent=0, counterparty=SHOP_ACCOUNT,
-                stock=_Both(shop_stock, items), shopmoniker=SHOP,
-            )
+
+            def coin_leg(total, leg_direction):
+                # The coins only: a unit price of 1 and this count gives the total. The stock is not moved here.
+                return trade_core.transact(
+                    conn, args,
+                    moniker=playermoniker, item=item, count=1, direction=leg_direction, price=total,
+                    fee_percent=0, counterparty=SHOP_ACCOUNT,
+                    stock=_NoStock(), shopmoniker=SHOP,
+                )
+
+            result = trade(conn, SHOP, item, count, confirmed_unit, coin_leg)
+            # The player's side: a buy adds the items to the player, a sell takes them away. Applied only after the
+            # shop's side and the coins succeeded, so a refusal above leaves the player's items unchanged.
+            items.apply(conn, int(count) if direction == "buy" else -int(count))
+            conn.commit()
+            return {"success": True, "message": result["message"], "stock": None}
+        except shop_trade.TradeRefused as e:
+            conn.rollback()
+            return _refusal(e)
         except LookupError as e:
             conn.rollback()
             return {"success": False, "message": str(e)}
         except Exception:
             conn.rollback()
             raise
-        if result["success"]:
-            conn.commit()
-        else:
-            conn.rollback()
-    return result
 
 
 def buy_item(args, playermoniker: str, item: str, count: int, confirmed_unit: int, pool=None) -> dict:

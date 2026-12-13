@@ -1,0 +1,106 @@
+"""The Iron Works trade is a thin caller of bbsengine6's shop trade: the shop's side (price, stock) moves once, in
+bbsengine6; empyre keeps the player's items and the coin legs.
+
+Mock-based: these pin the contract and the single move of stock. The live behaviour (the price race, one transaction,
+the refusals) is covered by the DB-backed tests that run against zoid6test.
+"""
+
+import inspect
+from unittest.mock import MagicMock
+
+from bbsengine6.shop import trade as shop_trade
+from empyre.town.ironworks import cannonball_db as shop
+
+
+def test_the_shop_side_is_delegated_to_bbsengine6_trade():
+    """The shop's side runs through bbsengine6's buy/sell, not a copy in empyre. Checked by behaviour: the buy and the
+    sell are the ones the shop caller reaches, so a patched bbsengine6 trade is the one that runs."""
+    seen = []
+
+    def fake(conn, shop_name, item, count, confirmed_unit, coin_leg):
+        seen.append(shop_name)
+        return {"success": True, "message": "ok"}
+
+    from unittest.mock import patch
+    conn = MagicMock()
+    with patch.object(shop.database, "connect") as connect, \
+            patch.object(shop, "_PlayerItems"), \
+            patch("bbsengine6.shop.trade.buy", side_effect=fake), \
+            patch("bbsengine6.shop.trade.sell", side_effect=fake):
+        connect.return_value.__enter__.return_value = conn
+        shop._shop_trade(MagicMock(), "p", "cannons", 1, "buy", 10, pool=None)
+    assert seen == [shop.SHOP]
+
+
+def test_empyre_does_not_select_the_shop_price_itself():
+    """The price query lives in bbsengine6 now; the caller must not read shop.__shop_item."""
+    src = inspect.getsource(shop._shop_trade)
+    assert "shop.__shop_item" not in src
+
+
+def test_a_price_change_maps_to_the_existing_refusal_shape():
+    """A TradeRefused for a moved price keeps the message and the fields the menu reads."""
+    err = shop_trade.TradeRefused("the price changed to 30 each; confirm again", price_changed=True, unit=30)
+    out = shop._refusal(err)
+    assert out["success"] is False
+    assert out["price_changed"] is True
+    assert out["unit"] == 30
+    assert "price changed" in out["message"]
+
+
+def test_an_ordinary_refusal_maps_without_a_price_change_flag():
+    out = shop._refusal(shop_trade.TradeRefused("only 2 cannons left"))
+    assert out == {"success": False, "message": "only 2 cannons left"}
+
+
+def _trade_with(direction, held_before):
+    """Run _shop_trade with bbsengine6 trade and the coin leg faked. Returns the player's held count after the trade
+    and the deltas the player's items received."""
+    from unittest.mock import patch
+
+    deltas = []
+
+    class FakeItems:
+        def __init__(self, moniker, item):
+            pass
+
+        def lock(self, conn):
+            return None
+
+        def apply(self, conn, delta):
+            deltas.append(delta)
+
+    def fake_trade(conn, shop_name, item, count, confirmed_unit, coin_leg):
+        coin_leg(count * confirmed_unit, direction)
+        return {"success": True, "message": "ok"}
+
+    conn = MagicMock()
+    with patch.object(shop.database, "connect") as connect, \
+            patch.object(shop, "_PlayerItems", FakeItems), \
+            patch("bbsengine6.shop.trade.buy", side_effect=fake_trade), \
+            patch("bbsengine6.shop.trade.sell", side_effect=fake_trade), \
+            patch("empyre.trade_core.transact", return_value={"success": True, "message": "ok"}):
+        connect.return_value.__enter__.return_value = conn
+        shop._shop_trade(MagicMock(), "p", "cannons", 2, direction, 10, pool=None)
+    return deltas
+
+
+def test_a_buy_gives_the_player_the_items():
+    """A buy must increase the player's items. Without the caller applying them, the player pays and gets nothing."""
+    deltas = _trade_with("buy", held_before=0)
+    assert deltas == [2], f"a buy of 2 must add 2 to the player's items, got {deltas}"
+
+
+def test_a_sell_takes_the_items_from_the_player():
+    deltas = _trade_with("sell", held_before=5)
+    assert deltas == [-2], f"a sell of 2 must remove 2 from the player's items, got {deltas}"
+
+
+def test_the_coin_leg_stock_adapter_moves_nothing():
+    """trade_core also moves stock. Inside the coin leg the stock adapter must do nothing, so the stock moves once."""
+    adapter = shop._NoStock()
+    conn = MagicMock()
+    adapter.lock(conn)
+    assert adapter.check(conn, 5) is None
+    adapter.apply(conn, 5)
+    conn.cursor.assert_not_called()
