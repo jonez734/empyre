@@ -51,10 +51,10 @@ def set_owner(args, playermoniker, sysop: bool, pool=None) -> dict:
 # ---- Generic item operations: price and stock come from the item's row (handbook/todo/ironworks-data-driven.md) ----
 
 def _item_row(args, item: str, pool=None):
-    """The open item's row (price, buyprice, hotkey), or None when the shop does not sell it."""
+    """The open item's row (price, buyprice), or None when the shop does not sell it."""
     with database.connect(args, pool=pool) as conn:
         with database.cursor(conn) as cur:
-            cur.execute("select moniker, price, buyprice, hotkey from shop.__shop_item "
+            cur.execute("select moniker, price, buyprice from shop.__shop_item "
                         "where moniker = %s and status = 'open'", (item,))
             return cur.fetchone()
 

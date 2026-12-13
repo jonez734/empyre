@@ -1,7 +1,7 @@
 """The Iron Works top-level menu, as a string menu (handbook/todo/ironworks-data-driven.md).
 
 inputchoice over B (buy), S (sell), X (leave), and R (sysop restock) and V (info, owner or sysop). B and S then ask
-for an item with inputshopitemname (tab completion; hotkey, name, or unique prefix). Nothing is read in key mode.
+for an item with inputshopitemname (tab completion; name or unique prefix). Nothing is read in key mode.
 """
 
 from bbsengine6 import io

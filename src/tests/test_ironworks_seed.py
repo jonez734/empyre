@@ -1,7 +1,8 @@
 """The install seeds the shop from config, keyed by item name. Config seeds the database; the database wins once set.
 
-A fresh install writes every item with its sale price, buy price, hotkey, and starting stock. The items are the ones
-named in config, not a list fixed in code. A rerun leaves an existing item untouched.
+A fresh install writes every item with its sale price, buy price, and starting stock. Items carry no hotkey: a key is
+not shared item data. The items are the ones named in config, not a list fixed in code. A rerun leaves an existing
+item untouched.
 """
 
 import importlib
@@ -24,7 +25,13 @@ def test_the_seed_reads_every_item_named_in_config(tmp_path):
     }}})
     items = seed.seed_items(source=str(p))
     assert set(items) == {"cannons", "cannonballs", "lanterns"}
-    assert items["lanterns"] == {"price": 7, "buyprice": 3, "hotkey": "2", "stock": 4}
+    assert items["lanterns"] == {"price": 7, "buyprice": 3, "stock": 4}
+
+
+def test_a_seeded_item_carries_no_hotkey(tmp_path):
+    p = tmp_path / "zoid6.json"
+    write(p, {"ironworks": {"items": {"cannons": {"price": 50, "stock": 1}}}})
+    assert "hotkey" not in seed.seed_items(source=str(p))["cannons"]
 
 
 def test_a_seed_item_with_no_price_is_refused_rather_than_guessed(tmp_path):
@@ -44,23 +51,31 @@ def test_the_buy_price_is_the_ratio_of_the_sale_price_rounded_down_when_not_give
     assert seed.seed_items(source=str(p))["cannons"]["buyprice"] == 25
 
 
-def test_the_hotkeys_are_assigned_in_name_order_from_the_hex_digits(tmp_path):
+def test_the_seed_does_not_limit_the_number_of_items(tmp_path):
+    """The old limit came from the hex hotkey alphabet. With no hotkey, any number of items seeds."""
     p = tmp_path / "zoid6.json"
-    write(p, {"ironworks": {"items": {"cannons": {"price": 50, "stock": 1},
-                                      "cannonballs": {"price": 2, "stock": 1}}}})
-    items = seed.seed_items(source=str(p))
-    assert items["cannonballs"]["hotkey"] == "0"
-    assert items["cannons"]["hotkey"] == "1"
+    many = {f"item{i:02d}": {"price": 1, "stock": 1} for i in range(20)}
+    write(p, {"ironworks": {"items": many}})
+    assert len(seed.seed_items(source=str(p))) == 20
 
 
 def test_an_existing_item_is_not_rewritten_by_the_seed():
     conn = MagicMock()
     cur = MagicMock()
     conn.cursor.return_value.__enter__.return_value = cur
-    seed.write_items(conn, {"cannons": {"price": 60, "buyprice": 30, "hotkey": "1", "stock": 5}})
+    seed.write_items(conn, {"cannons": {"price": 60, "buyprice": 30, "stock": 5}})
     sqls = [c.args[0] for c in cur.execute.call_args_list]
     assert any("on conflict (moniker) do nothing" in s for s in sqls)
     assert not any("on conflict (moniker) do update" in s for s in sqls)
+
+
+def test_the_item_write_names_no_hotkey_column():
+    conn = MagicMock()
+    cur = MagicMock()
+    conn.cursor.return_value.__enter__.return_value = cur
+    seed.write_items(conn, {"cannons": {"price": 60, "buyprice": 30, "stock": 5}})
+    sqls = [c.args[0] for c in cur.execute.call_args_list]
+    assert not any("hotkey" in s for s in sqls)
 
 
 def test_a_missing_zoid6_json_seeds_no_items(tmp_path):

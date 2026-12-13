@@ -9,7 +9,6 @@ import json
 from pathlib import Path
 
 DEFAULT_BUY_RATIO = 0.5
-HEX_DIGITS = "0123456789ABCDEF"
 
 
 def _zoid6_json_path() -> str:
@@ -37,17 +36,14 @@ def _buy_ratio(block: dict) -> float:
 
 
 def seed_items(source=None) -> dict:
-    """The items config names, each with price, buyprice, hotkey, and stock. Hotkeys are assigned in name order."""
+    """The items config names, each with price, buyprice, and stock. Items carry no key: a key is menu UI."""
     block = _block(source)
     ratio = _buy_ratio(block)
     raw = block.get("items", {})
     if not isinstance(raw, dict):
         return {}
-    names = sorted(raw)
-    if len(names) > len(HEX_DIGITS):
-        raise ValueError("more items than hex hotkeys (0-9, A-F)")
     out = {}
-    for hotkey, name in zip(HEX_DIGITS, names):
+    for name in sorted(raw):
         spec = raw[name] or {}
         if spec.get("price") is None:
             raise ValueError(f"ironworks item {name!r} has no price in config")
@@ -56,7 +52,6 @@ def seed_items(source=None) -> dict:
         out[name] = {
             "price": price,
             "buyprice": buyprice,
-            "hotkey": hotkey,
             "stock": max(int(spec.get("stock", 0) or 0), 0),
         }
     return out
@@ -67,9 +62,9 @@ def write_items(conn, items: dict) -> None:
     with conn.cursor() as cur:
         for name, spec in items.items():
             cur.execute(
-                "insert into shop.__shop_item (moniker, status, dateupdated, modulepath, price, buyprice, hotkey) "
-                "values (%s, %s, now(), %s, %s, %s, %s) on conflict (moniker) do nothing",
-                (name, "open", "ironworks.main", spec["price"], spec["buyprice"], spec["hotkey"]),
+                "insert into shop.__shop_item (moniker, status, dateupdated, modulepath, price, buyprice) "
+                "values (%s, %s, now(), %s, %s, %s) on conflict (moniker) do nothing",
+                (name, "open", "ironworks.main", spec["price"], spec["buyprice"]),
             )
             cur.execute(
                 "insert into shop.__shop_storage (shopmoniker, itemmoniker, count, dateupdated) "

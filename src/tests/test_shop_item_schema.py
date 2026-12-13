@@ -15,13 +15,13 @@ SQL = Path(__file__).resolve().parents[1] / "empyre" / "sql"
 BBS_SQL = Path(__file__).resolve().parents[3] / "bbsengine6" / "py" / "src" / "bbsengine6" / "sql"
 
 
-def test_the_shop_item_file_defines_price_buyprice_and_hotkey():
+def test_the_shop_item_file_defines_price_and_buyprice_and_no_hotkey():
+    """Comments are ignored: a note that there is no hotkey is documentation, not a column."""
     text = (BBS_SQL / "shop_item.sql").read_text(encoding="utf-8")
-    assert '"price" bigint' in text
-    assert '"buyprice" bigint' in text
-    assert '"hotkey" char(1)' in text
-    assert "check (\"hotkey\" ~ '^[0-9A-F]$')" in text
-    assert "unique (\"hotkey\")" in text or "unique(\"hotkey\")" in text
+    sql = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("--"))
+    assert '"price" bigint' in sql
+    assert '"buyprice" bigint' in sql
+    assert "hotkey" not in sql
 
 
 def test_the_shop_storage_file_no_longer_defines_a_price():
@@ -35,16 +35,13 @@ def db(test_args, test_pool):
         yield c
 
 
-def test_on_zoid6test_each_item_has_a_price_buyprice_and_unique_hex_hotkey(db):
+def test_on_zoid6test_each_item_has_a_price_and_buyprice(db):
     with database.cursor(db) as cur:
-        cur.execute("select moniker, price, buyprice, hotkey from shop.__shop_item where status = 'open' order by moniker")
+        cur.execute("select moniker, price, buyprice from shop.__shop_item where status = 'open' order by moniker")
         rows = cur.fetchall()
     assert rows, "the shop has items"
     for r in rows:
         assert r["price"] is not None and r["buyprice"] is not None, r["moniker"]
-        assert re.fullmatch(r"[0-9A-F]", r["hotkey"]), r["hotkey"]
-    keys = [r["hotkey"] for r in rows]
-    assert len(keys) == len(set(keys))
 
 
 def test_on_zoid6test_the_buy_price_is_the_sale_price_times_the_ratio_rounded_down(db):

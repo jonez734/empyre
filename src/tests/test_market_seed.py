@@ -1,7 +1,6 @@
 """The market shop is seeded from player.RESOURCES (prices) and empyre.json (stock). Owner null, account barbarians_bank.
 
-Hotkeys are unique across all shops. Cannons hold 1 and cannonballs 0; the market's items take unused hex digits.
-Runs against zoid6test; every row it writes is removed afterwards.
+Items carry no hotkey: a key is menu UI, not shared item data. Runs against zoid6test; every row it writes is removed afterwards.
 """
 
 import pytest
@@ -39,12 +38,11 @@ def test_each_market_item_has_its_shop_price_and_buy_back_from_resources(seeded,
         assert rows[name]["buyprice"] == player.RESOURCES[name]["buyprice"], name
 
 
-def test_hotkeys_are_unique_across_all_shops(seeded, test_args, test_pool):
-    with database.connect(test_args, pool=test_pool) as c:
-        with database.cursor(c) as cur:
-            cur.execute("select hotkey from shop.__shop_item where hotkey is not null")
-            keys = [r["hotkey"] for r in cur.fetchall()]
-    assert len(keys) == len(set(keys)), keys
+def test_the_market_writes_no_hotkey():
+    """Keys are not stored on shared items. The market seed writes price and buyprice only."""
+    from pathlib import Path
+    src = Path(market_seed.__file__).read_text(encoding="utf-8")
+    assert "hotkey" not in src.lower()
 
 
 def test_the_stock_matches_the_seed(seeded, approved_market_stock, test_args, test_pool):

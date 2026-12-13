@@ -1,8 +1,8 @@
-"""The Iron Works item prompt: tab completion and resolution of an item name or hotkey.
+"""The Iron Works item prompt: tab completion and resolution of an item name.
 
-Modelled on casino's action completion (casino/client/action_input.py). An item is chosen by its hotkey (one hex
-digit), its exact name, or a unique prefix of its name, tried in that order. Items come from the caller (the open
-rows of shop.__shop_item), so nothing here names an item.
+Modelled on casino's action completion (casino/client/action_input.py). An item is chosen by its exact name, or by a
+unique prefix of its name, tried in that order. Items come from the caller (the open rows of shop.__shop_item), so
+nothing here names an item. Items carry no key: a key is menu UI, and this prompt has none.
 """
 
 from __future__ import annotations
@@ -12,22 +12,17 @@ from bbsengine6.io.inputstring import Completer
 
 
 def _matches(text: str, items: list[dict]) -> list[str]:
-    """Names of the items that start with ``text`` (case-insensitive), or whose hotkey equals it."""
+    """Names of the items that start with ``text`` (case-insensitive)."""
     t = text.lower()
-    out = {i["moniker"] for i in items if i["moniker"].lower().startswith(t)}
-    out |= {i["moniker"] for i in items if t and str(i.get("hotkey") or "").lower() == t}
-    return sorted(out)
+    return sorted({i["moniker"] for i in items if i["moniker"].lower().startswith(t)})
 
 
 def resolve(text: str, items: list[dict]) -> str | None:
-    """The item the text names, or None. An exact hotkey, then an exact name, then a unique prefix. An ambiguous prefix
-    selects nothing (see ambiguity_message)."""
+    """The item the text names, or None. An exact name, then a unique prefix. An ambiguous prefix selects nothing
+    (see ambiguity_message)."""
     if not text:
         return None
     t = text.lower()
-    for i in items:
-        if str(i.get("hotkey") or "").lower() == t:
-            return i["moniker"]
     for i in items:
         if i["moniker"].lower() == t:
             return i["moniker"]
@@ -65,7 +60,7 @@ def common_prefix(names: list[str]) -> str:
 
 
 class ItemPromptCompleter(Completer):
-    """Tab completion for the item prompt. ``items`` are the open items (dicts with moniker and hotkey)."""
+    """Tab completion for the item prompt. ``items`` are the open items (dicts with a moniker)."""
 
     def __init__(self, items: list[dict]):
         super().__init__()
@@ -85,14 +80,14 @@ def open_items(args, pool=None) -> list[dict]:
     with database.connect(args, pool=pool) as conn:
         with database.cursor(conn) as cur:
             cur.execute(
-                "select moniker, hotkey, price, buyprice, modulepath from shop.__shop_item "
+                "select moniker, price, buyprice, modulepath from shop.__shop_item "
                 "where status = 'open' order by moniker"
             )
             return cur.fetchall()
 
 
 def inputshopitemname(args, pool=None, prompt: str = "Which item? "):
-    """Ask for an item by name or hotkey, with tab completion. Returns the item's moniker, or None."""
+    """Ask for an item by name, with tab completion. Returns the item's moniker, or None."""
     items = open_items(args, pool=pool)
     text = io.inputstring(prompt, completer=ItemPromptCompleter(items)) or ""
     name = resolve(text.strip(), items)

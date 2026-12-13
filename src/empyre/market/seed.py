@@ -2,7 +2,7 @@
 
 Prices come from player.RESOURCES (one source with market.py). Stock comes from empyre.json under ``market.seed``, with code
 defaults. The shop is unowned and trades through the barbarians' account. A rerun finds each row and changes nothing.
-Hotkeys are unique across all shops: cannons hold 1 and cannonballs 0, so the market's items take 2 to 6.
+Items carry no key: a key is menu UI, not shared item data.
 """
 
 import json
@@ -16,8 +16,8 @@ MARKET = "market"
 MARKET_ACCOUNT = "barbarians_bank"
 CONFIG_FILE = "empyre.json"
 
-# Items in the order they are listed, with their unused hotkeys. Land is not an item (it stays in market.py).
-ITEM_HOTKEYS = {"grain": "2", "horses": "3", "timber": "4", "spices": "5", "lumber": "6"}
+# The market's items, in the order they are listed. Land is not an item (it stays in market.py).
+ITEMS = ("grain", "horses", "timber", "spices", "lumber")
 
 DEFAULT_SEED = {"grain": player.RESOURCES["grain"]["default"], "horses": 100, "timber": 1000, "spices": 0, "lumber": 0}
 
@@ -29,7 +29,7 @@ def seed_stock(path=None) -> dict:
     except (OSError, ValueError):
         cfg = {}
     block = (cfg.get("market") or {}).get("seed") or {}
-    return {name: int(block.get(name, DEFAULT_SEED[name])) for name in ITEM_HOTKEYS}
+    return {name: int(block.get(name, DEFAULT_SEED[name])) for name in ITEMS}
 
 
 def create_market(args, config=None, conn=None) -> dict:
@@ -43,12 +43,12 @@ def create_market(args, config=None, conn=None) -> dict:
                 "values (%s, %s, null, 'open', 'market', now()) on conflict (moniker) do nothing",
                 (MARKET, MARKET_ACCOUNT),
             )
-            for name, hotkey in ITEM_HOTKEYS.items():
+            for name in ITEMS:
                 res = player.RESOURCES[name]
                 cur.execute(
-                    "insert into shop.__shop_item (moniker, status, dateupdated, modulepath, price, buyprice, hotkey) "
-                    "values (%s, 'open', now(), 'market', %s, %s, %s) on conflict (moniker) do nothing",
-                    (name, res["price"], res["buyprice"], hotkey),
+                    "insert into shop.__shop_item (moniker, status, dateupdated, modulepath, price, buyprice) "
+                    "values (%s, 'open', now(), 'market', %s, %s) on conflict (moniker) do nothing",
+                    (name, res["price"], res["buyprice"]),
                 )
                 cur.execute(
                     "insert into shop.__shop_storage (shopmoniker, itemmoniker, count, dateupdated, modulepath) "
