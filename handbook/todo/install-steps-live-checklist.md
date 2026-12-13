@@ -1,0 +1,46 @@
+# empyre install: live checklist (run by jam or zoid6, not opencode)
+
+opencode is not a superuser and cannot read the bank and shop tables, so nothing here is run by opencode. Each step
+says what to check and how to reverse it.
+
+## Before anything
+
+- [ ] confirm the code is deployed in this order: bbsengine6 through 84d5c10; casino through a609a1c; empyre through the step-module commits
+- [ ] back up the schemas: `pg_dump -Fc -n empyre -n shop -n bank -n engine zoid6 > zoid6-pre-install-steps.dump`
+
+## 1. Migrations (each in one transaction)
+
+Run as `psql -v ON_ERROR_STOP=1 -1 -d zoid6 -f <file>`, in this order.
+
+- [ ] `bbsengine6/py/src/bbsengine6/sql/migrate_shop_datecreated.sql`: adds `shop.__shop.datecreated`, backfills from `dateupdated` (an approximation), rebuilds `shop.shop`
+- [ ] `bbsengine6/py/src/bbsengine6/sql/migrate_shop_item_drop_hotkey.sql`: only after the empyre prompt and seeds without hotkey are live. Otherwise the prompt queries a missing column.
+- [ ] `empyre/src/empyre/sql/migrate_shop_town_references_shop.sql`: refuses if any `empyre.__shop` moniker has no `shop.__shop` row. Confirm `ironworks` and `market` exist in `shop.__shop` first.
+
+## 2. Check accounts and shops before the install
+
+- [ ] `select moniker, currency, balance from bank.__account where moniker in ('empyre_bank','ironworks_bank','barbarians_bank','sawmill_mainland_1','zoid6_bank');`
+      expect `coins` for the empyre accounts, `credits` for `zoid6_bank`
+- [ ] `select moniker, bankaccount from shop.__shop;`
+      expect `ironworks` on `ironworks_bank`, and `market` on `barbarians_bank`
+- [ ] `market_bank` should not exist. If it does, leave it empty unless you decide otherwise.
+
+## 3. Run the install as a superuser
+
+- [ ] `empyre --install`. It stops at the first failing step and names the module.
+- [ ] run `empyre --install` a second time. Row counts must not change.
+
+## 4. Verify
+
+- [ ] `empyre --startup` reports no missing items
+- [ ] `select * from empyre.shop;` returns `ironworks` and `market` with `bankaccount`, `ownermoniker`, `status`
+- [ ] `\d empyre.__shop` shows FK `fk_empyre_shop_shop` and only `moniker`, `location`, `datecreated`
+- [ ] Iron Works buy, sell, and a changed-price refusal work in the game
+
+## 5. Casino (separate)
+
+- [ ] `casino_bank` currency to `tokens`, after a backup of `bank`. See `casino/handbook/todo/casino-tokens-accounts.md`.
+
+## Reverse
+
+- [ ] partial install state: restore the affected schema from the step-0 dump, then re-run `empyre --install`
+- [ ] a misbehaving migration: each runs in one transaction, so a failure rolls back. Restore from the dump only if it committed and the result is wrong.
