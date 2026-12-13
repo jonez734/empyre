@@ -176,23 +176,24 @@ def ensure_shop_record(conn, moniker: str, location: str, bankaccount: str, modu
     """Create one shop's records if they are missing: its bank account, the shared shop record (shop.__shop, which
     holds the owner), and the empyre town row (empyre.__shop, which references shop.__shop). Open, no owner.
     A rerun finds them and changes nothing. Called once per shop: ironworks and market."""
+    from bbsengine6.shop import lib as shop_lib
+
     with conn.cursor() as cur:
         # The account first: the shared record references it. Zero balance; the shop is funded elsewhere.
         cur.execute(
             "insert into bank.__account (moniker, balance, currency) values (%s, 0, 'coins') on conflict (moniker) do nothing",
             (bankaccount,),
         )
-        cur.execute(
-            "insert into shop.__shop (moniker, bankaccount, ownermoniker, status, modulepath, dateupdated) "
-            "values (%s, %s, null, 'open', %s, now()) on conflict (moniker) do nothing",
-            (moniker, bankaccount, modulepath),
-        )
+    # The shared shop record is bbsengine6's: the generic ensure_shop writes it, for any shop.
+    shop_lib.ensure_shop(conn, moniker, bankaccount, modulepath)
+    with conn.cursor() as cur:
+        # empyre's own town row, which references the shared record just written.
         cur.execute(
             "insert into empyre.__shop (moniker, location, datecreated) values (%s, %s, now()) on conflict (moniker) do nothing",
             (moniker, location),
         )
-        # Commit before the install opens another connection (fund_app does), which would otherwise wait on it.
-        conn.commit()
+    # Commit before the install opens another connection (fund_app does), which would otherwise wait on it.
+    conn.commit()
     return True
 
 

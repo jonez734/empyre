@@ -9,8 +9,9 @@ from empyre.startup import main as startup
 
 
 def test_the_account_is_created_before_the_shop_record_is_written():
+    """The shared record references the account, so the account insert must come before ensure_shop writes it."""
     src = inspect.getsource(startup.ensure_shop_record)
-    assert src.index("insert into bank.__account") < src.index("insert into shop.__shop")
+    assert src.index("insert into bank.__account") < src.index("ensure_shop(")
 
 
 def test_the_account_is_committed_before_the_install_opens_another_connection():

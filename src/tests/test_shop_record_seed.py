@@ -7,26 +7,39 @@ from unittest.mock import MagicMock
 startup = importlib.import_module("empyre.startup.main")
 
 
-def test_ensure_shop_record_seeds_the_shared_shop_with_its_bank_account():
+def test_ensure_shop_record_creates_the_shops_bank_account_and_its_town_row():
+    """empyre creates the account the shop trades through and its own town row; the shared record is bbsengine6's."""
+    from unittest.mock import patch
+
     cur = MagicMock()
     conn = MagicMock()
     conn.cursor.return_value.__enter__.return_value = cur
-    startup.ensure_shop_record(conn, "ironworks", "town", "ironworks_bank", "ironworks.main")
+    with patch("bbsengine6.shop.lib.ensure_shop"):
+        startup.ensure_shop_record(conn, "ironworks", "town", "ironworks_bank", "ironworks.main")
     sqls = [c.args for c in cur.execute.call_args_list]
-    shared = [a for a in sqls if "shop.__shop" in a[0]]
-    assert shared, "ensure_shop_record must write shop.__shop"
-    sql, params = shared[0][0], shared[0][1]
-    assert "on conflict (moniker) do nothing" in sql
-    assert "ironworks" in params
-    assert "ironworks_bank" in params
+    assert any("insert into bank.__account" in a[0] and "ironworks_bank" in a[1] for a in sqls)
+    assert any("insert into empyre.__shop" in a[0] and "ironworks" in a[1] for a in sqls)
 
 
-def test_the_shared_shop_owner_is_null_at_seed():
-    cur = MagicMock()
+def test_the_shared_record_is_written_with_no_owner_by_default():
+    """The shop starts unowned: ensure_shop is called without an owner, so the shared record's owner is null."""
+    from unittest.mock import patch
+
     conn = MagicMock()
-    conn.cursor.return_value.__enter__.return_value = cur
-    startup.ensure_shop_record(conn, "ironworks", "town", "ironworks_bank", "ironworks.main")
-    shared = [c.args for c in cur.execute.call_args_list if "insert into shop.__shop" in c.args[0]]
-    assert shared, "ensure_shop_record must write shop.__shop"
-    # The owner is written as a literal null, not bound, so the SQL itself must say so.
-    assert "null, 'open'" in shared[0][0]
+    with patch("bbsengine6.shop.lib.ensure_shop") as ensure:
+        startup.ensure_shop_record(conn, "ironworks", "town", "ironworks_bank", "ironworks.main")
+    kwargs = ensure.call_args.kwargs
+    assert kwargs.get("ownermoniker") is None
+
+
+def test_ensure_shop_record_delegates_the_shared_record_to_bbsengine6():
+    """The shared shop record is written by bbsengine6's generic ensure_shop, not a copy of its SQL here. empyre keeps
+    the account it funds and its own town row."""
+    from unittest.mock import patch
+
+    conn = MagicMock()
+    with patch("bbsengine6.shop.lib.ensure_shop") as ensure:
+        startup.ensure_shop_record(conn, "market", "town", "market_bank", "market.main")
+    ensure.assert_called_once()
+    args = ensure.call_args.args
+    assert args[1:] == ("market", "market_bank", "market.main")
