@@ -4,6 +4,8 @@ install_objects() imports the classes and moves them to zoid6, stopping at the f
 verify() changes nothing: it names every missing item and returns True only when none is missing.
 """
 
+import argparse
+
 from bbsengine6 import database, io
 
 from . import checkempyre
@@ -42,7 +44,7 @@ GRANTS = (
 )
 
 
-def init(args, **kwargs):
+def init(args: argparse.Namespace, **kwargs) -> bool | None:
     from empyre.combat import presence as _battle_presence
 
     _battle_presence.register_handlers()
@@ -59,6 +61,7 @@ def init(args, **kwargs):
             "cityscape": "\U0001f3d9",  # 🏙
             "desert": "\U0001f3dc",  # 🏜
             "farmer": "\U0001f9d1",  # 👤
+            "hammer": "\U0001f528",  # 🔨
         }
     )
     return True
@@ -137,6 +140,9 @@ def _reapply_views(args, conn) -> bool:
 def install_objects(args, **kwargs) -> bool:
     """Import every class, then move the objects to zoid6. Stops at the first failing class."""
     conn = kwargs.get("conn")
+    if conn is None:
+        io.echo("install_objects: a connection is required (conn=)", level="error")
+        return False
     for cls, sqlfile in CLASSES:
         io.echo(f"{{var:labelcolor}}class {{var:valuecolor}}{cls}{{var:labelcolor}}: ", end="")
         if _import_class(args, conn, cls, sqlfile) is False:
@@ -150,8 +156,10 @@ def install_objects(args, **kwargs) -> bool:
             "insert into engine.member_flag(name, defaultvalue, description) "
             "values ('EMPYRE', 'f', 'Empyre Player') on conflict (name) do nothing"
         )
-    # The Iron Works shop record: verify requires it, so it is created here, with the classes it sits in.
-    if ensure_shop_record(conn) is False:
+    # The shop records: verify requires them, so they are created here, with the classes they sit in.
+    if ensure_shop_record(conn, IRON_WORKS_SHOP, "town", "ironworks_bank", "ironworks.main") is False:
+        return False
+    if ensure_shop_record(conn, MARKET_SHOP, "town", "market_bank", "market.main") is False:
         return False
     if _reapply_views(args, conn) is False:
         return False
@@ -161,29 +169,29 @@ def install_objects(args, **kwargs) -> bool:
 
 
 IRON_WORKS_SHOP = "ironworks"
+MARKET_SHOP = "market"
 
 
-def ensure_shop_record(conn) -> bool:
-    """Create the Iron Works shop records if they are missing: the town row (empyre.__shop, no owner column) and the shared
-    record (shop.__shop, which holds the owner). Open, no owner. A rerun finds them and changes nothing."""
+def ensure_shop_record(conn, moniker: str, location: str, bankaccount: str, modulepath: str) -> bool:
+    """Create one shop's records if they are missing: its bank account, the shared shop record (shop.__shop, which
+    holds the owner), and the empyre town row (empyre.__shop, which references shop.__shop). Open, no owner.
+    A rerun finds them and changes nothing. Called once per shop: ironworks and market."""
     with conn.cursor() as cur:
+        # The account first: the shared record references it. Zero balance; the shop is funded elsewhere.
         cur.execute(
-            "insert into empyre.__shop (moniker, location, status, dateupdated, modulepath) "
-            "values (%s, %s, %s, now(), %s) on conflict (moniker) do nothing",
-            (IRON_WORKS_SHOP, "town", "open", "ironworks.main"),
+            "insert into bank.__account (moniker, balance, currency) values (%s, 0, 'coins') on conflict (moniker) do nothing",
+            (bankaccount,),
         )
-        # The shop's account must exist before the shared record references it. Zero balance; create_iron_works funds nothing.
-        cur.execute(
-            "insert into bank.__account (moniker, balance, currency) values ('ironworks_bank', 0, 'coins') "
-            "on conflict (moniker) do nothing"
-        )
-        # The shared shop record (bbsengine6 shop.__shop): the bank account the shop trades through, and its owner.
         cur.execute(
             "insert into shop.__shop (moniker, bankaccount, ownermoniker, status, modulepath, dateupdated) "
-            "values (%s, %s, %s, %s, %s, now()) on conflict (moniker) do nothing",
-            (IRON_WORKS_SHOP, "ironworks_bank", None, "open", "ironworks.main"),
+            "values (%s, %s, null, 'open', %s, now()) on conflict (moniker) do nothing",
+            (moniker, bankaccount, modulepath),
         )
-        # Commit the account before the install opens another connection (fund_app does), which would otherwise wait on it.
+        cur.execute(
+            "insert into empyre.__shop (moniker, location, datecreated) values (%s, %s, now()) on conflict (moniker) do nothing",
+            (moniker, location),
+        )
+        # Commit before the install opens another connection (fund_app does), which would otherwise wait on it.
         conn.commit()
     return True
 
@@ -215,6 +223,8 @@ def _missing_items(args, conn) -> list:
             missing.append(f"{SCHEMA}.{name} is owned by {owner}, not {OWNER}")
     if not _shop_record_exists(conn, "ironworks"):
         missing.append("shop record ironworks is missing from empyre.__shop (run empyre --install)")
+    if not _shop_record_exists(conn, "market"):
+        missing.append("shop record market is missing from empyre.__shop (run emppyre --install)")
     missing.extend(_shop_objects_missing(conn))
     missing.extend(_shared_shop_missing(conn))
     missing.extend(_ledger_missing(conn))
@@ -278,10 +288,18 @@ def _shop_record_exists(conn, moniker: str) -> bool:
         return cur.fetchone() is not None
 
 
-def verify(args, **kwargs) -> bool:
-    """Read-only check. Prints each missing item and returns True only when none is missing."""
+def main(args, **kwargs) -> bool:
+    """Read-only check: prints each missing item and returns True only when none is missing. Changes nothing.
+
+    Uses the connection runmodule passes in (kwargs["conn"]) so the check sees the same session as the caller. It
+    opens its own session only when none is given, so it can also run standalone.
+    """
     conn = kwargs.get("conn")
-    missing = _missing_items(args, conn)
+    if conn is not None:
+        missing = _missing_items(args, conn)
+    else:
+        with database.context_pool(args, dbname=args.databasename) as _pool, database.connect(args, pool=_pool) as _conn:
+            missing = _missing_items(args, _conn)
     for item in missing:
         io.echo(f"missing: {item}", level="error")
     return not missing

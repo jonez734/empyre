@@ -25,7 +25,7 @@ def _require_zoid6_pool(args, conn) -> bool:
     from bbsengine6 import bank
 
     if bank.BankService(args).get_balance("zoid6_bank") <= 0:
-        io.echo("{level.error}empyre --install: zoid6_bank has no pool; run 'zoid6 --install' first", level="error")
+        io.echo("empyre --install: zoid6_bank has no pool; run 'zoid6 --install' first", level="error")
         return False
     return True
 
@@ -43,18 +43,18 @@ def run_install(args) -> int:
     with _connect_for_gate(args) as conn:
         if checksuperuser.main(args, conn=conn) is not True:
             io.echo(
-                "{level.error}empyre --install: connecting role is not a superuser",
+                "empyre --install: connecting role is not a superuser",
                 level="error",
             )
             return 1
         if not _ensure_bank_and_shop(args, conn):
-            io.echo("{level.error}empyre --install failed: bank and shop objects not created", level="error")
+            io.echo("empyre --install failed: bank and shop objects not created", level="error")
             return 1
         if checkempyre.main(args, conn=conn) is not True:
-            io.echo("{level.error}empyre --install failed", level="error")
+            io.echo("empyre --install failed", level="error")
             return 1
         if startup_main.install_objects(args, conn=conn) is not True:
-            io.echo("{level.error}empyre --install failed", level="error")
+            io.echo("empyre --install failed", level="error")
             return 1
         # empyre's message identity (empyre:message) owns the news feed's rate-limit row. Created once; a rerun is a no-op.
         from . import identity
@@ -66,40 +66,40 @@ def run_install(args) -> int:
         if not _require_zoid6_pool(args, conn):
             return 1
         if bank_install.fund_app(args, "empyre").get("success") is not True:
-            io.echo("{level.error}empyre --install failed: empyre_bank not funded", level="error")
+            io.echo("empyre --install failed: empyre_bank not funded", level="error")
             return 1
         # The trading counterparty accounts (barbarians for trade(), the Iron Works shop). Created at zero, once.
         if bank_install.create_counterparty_accounts(args).get("success") is not True:
-            io.echo("{level.error}empyre --install failed: counterparty accounts not created", level="error")
+            io.echo("empyre --install failed: counterparty accounts not created", level="error")
             return 1
         # empyre's accounts are coins (the shop, barbarians, and empyre players not shared with casino). Idempotent.
         if bank_install.set_empyre_currency(conn).get("success") is not True:
-            io.echo("{level.error}empyre --install failed: empyre accounts not set to coins", level="error")
+            io.echo("empyre --install failed: empyre accounts not set to coins", level="error")
             return 1
         # The Iron Works' own account (zero; its takings come from sales). Created once; a rerun changes nothing.
         if bank_install.create_iron_works(args, conn=conn).get("success") is not True:
-            io.echo("{level.error}empyre --install failed: ironworks_bank not created", level="error")
+            io.echo("empyre --install failed: ironworks_bank not created", level="error")
             return 1
         # The barbarian market: an unowned shop on barbarians_bank, seeded once from RESOURCES and empyre.json.
         from .market import seed as market_seed
         if market_seed.create_market(args, conn=conn).get("success") is not True:
-            io.echo("{level.error}empyre --install failed: market not seeded", level="error")
+            io.echo("empyre --install failed: market not seeded", level="error")
             return 1
         # The default sawmill: unowned, at mainland, funded from zoid6_bank. A rerun finds it and changes nothing.
         if bank_install.create_sawmill(args, conn=conn).get("success") is not True:
-            io.echo("{level.error}empyre --install failed: sawmill not seeded", level="error")
+            io.echo("empyre --install failed: sawmill not seeded", level="error")
             return 1
         # Each shop's one-time float from empyre_bank. A shop already seeded is left alone.
         from . import shop_float
         for shop in ("ironworks", "market"):
             if shop_float.create_shop_float(args, shop, conn=conn).get("success") is not True:
-                io.echo(f"{{level.error}}empyre --install failed: {shop} float not seeded", level="error")
+                io.echo(f"empyre --install failed: {shop} float not seeded", level="error")
                 return 1
         # Verify after the seeds: the accounts are coins and the objects are all present only once they have run.
-        if startup_main.verify(args, conn=conn) is not True:
-            io.echo("{level.error}empyre --install failed: objects are not all present", level="error")
+        if startup_main.main(args, conn=conn) is not True:
+            io.echo("empyre --install failed: objects are not all present", level="error")
             return 1
-    io.echo("{level.ok}empyre --install complete", level="ok")
+    io.echo("empyre --install complete", level="ok")
     return 0
 
 
@@ -108,7 +108,7 @@ def run_startup_check(args) -> int:
     from .startup import main as startup_main
 
     with _connect_for_gate(args) as conn:
-        return 0 if startup_main.verify(args, conn=conn) is True else 1
+        return 0 if startup_main.main(args, conn=conn) is True else 1
 
 
 def main_exit_code(args) -> int:
@@ -116,9 +116,9 @@ def main_exit_code(args) -> int:
     from .startup import main as startup_main
 
     with _connect_for_gate(args) as conn:
-        if startup_main.verify(args, conn=conn) is not True:
+        if startup_main.main(args, conn=conn) is not True:
             io.echo(
-                "{level.error}empyre: not installed or incomplete; run 'empyre --install' as a superuser",
+                "empyre: not installed or incomplete; run 'empyre --install' as a superuser",
                 level="error",
             )
             return 1
@@ -190,9 +190,9 @@ def main():
     # The outcome is written after the bar is shut down, so the bar cannot clear it on a short terminal.
     if args.install or args.startup:
         if code == 0:
-            io.echo("{level.ok}empyre: %s ok" % ("install" if args.install else "startup check"), level="ok")
+            io.echo("empyre: %s ok" % ("install" if args.install else "startup check"), level="ok")
         else:
-            io.echo("{level.error}empyre: %s failed" % ("install" if args.install else "startup check"), level="error")
+            io.echo("empyre: %s failed" % ("install" if args.install else "startup check"), level="error")
     raise SystemExit(code)
 
 
