@@ -2,6 +2,7 @@
 A rerun changes nothing. Runs against zoid6test with a scratch check that does not disturb other shops."""
 
 import importlib
+from pathlib import Path
 from unittest.mock import MagicMock
 
 startup = importlib.import_module("empyre.startup.main")
@@ -39,7 +40,13 @@ def test_ensure_shop_record_delegates_the_shared_record_to_bbsengine6():
 
     conn = MagicMock()
     with patch("bbsengine6.shop.lib.ensure_shop") as ensure:
-        startup.ensure_shop_record(conn, "market", "town", "market_bank", "market.main")
+        startup.ensure_shop_record(conn, "market", "town", "barbarians_bank", "market.main")
     ensure.assert_called_once()
     args = ensure.call_args.args
-    assert args[1:] == ("market", "market_bank", "market.main")
+    assert args[1:] == ("market", "barbarians_bank", "market.main")
+
+
+def test_the_market_never_creates_a_market_bank_account():
+    """The market trades through barbarians_bank, the counterparty account. No market_bank is created."""
+    src = Path(startup.__file__).read_text(encoding="utf-8")
+    assert "market_bank" not in src

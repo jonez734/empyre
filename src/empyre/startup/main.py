@@ -159,7 +159,8 @@ def install_objects(args, **kwargs) -> bool:
     # The shop records: verify requires them, so they are created here, with the classes they sit in.
     if ensure_shop_record(conn, IRON_WORKS_SHOP, "town", "ironworks_bank", "ironworks.main") is False:
         return False
-    if ensure_shop_record(conn, MARKET_SHOP, "town", "market_bank", "market.main") is False:
+    # The market trades through the barbarians' counterparty account, as market/seed.py does (MARKET_ACCOUNT).
+    if ensure_shop_record(conn, MARKET_SHOP, "town", "barbarians_bank", "market.main") is False:
         return False
     if _reapply_views(args, conn) is False:
         return False
