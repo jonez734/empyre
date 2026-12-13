@@ -12,12 +12,12 @@ Decisions (from the user):
 - `modulepath` decides an item's behaviour. `ironworks_screen` items use the generic path. No module means stock-and-sell only.
 - Cannons are a player resource (`resources.cannons`), already loadable onto a ship and installable into a fort.
 - The menu is a string menu: `inputchoice` over `B`, `S`, `X`, `R` (sysop), `V` (owner or sysop). `B` and `S` then
-  ask for an item with `inputshopitemname`: tab completion, exact-hotkey or exact-name first, then a unique prefix.
+  ask for an item with `inputshopitemname`: tab completion, exact name first, then a unique prefix. Items carry no hotkey.
 - Fort tuning (`fort.cannon_cap`, `fort.cannonballs_per_cannon`) stays in `empyre.json`, not treated as seeds.
 
 ## Build order
 
-- [ ] 1. Schema: `price`, `buyprice`, `hotkey` on `empyre.__shop_item`; backfill; drop `empyre.__shop_storage.price`.
+- [x] 1. Schema: `price` and `buyprice` on `shop.__shop_item` (bbsengine6); no hotkey (dropped, see bbsengine6 migrate_shop_item_drop_hotkey.sql). Backfill and the storage price drop were done earlier.
          Backup and dry run before `zoid6`.
 - [ ] 2. Completer and resolver (`town/ironworks_prompt.py`), tested like casino's `test_action_completion.py`.
 - [ ] 3. Generic `buy_item`, `sell_item`, `restock_item`, reading the item's row.
