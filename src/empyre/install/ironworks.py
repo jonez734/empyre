@@ -1,6 +1,6 @@
 """Install step: the Iron Works town shop and its items and stock, on the install's conn. A rerun changes nothing.
 
-The shop record and its account come from empyre.startup.helpers.ensure_town_shop (the account is coins, on
+The shop record and its account come from empyre.install.helpers.ensure_town_shop (the account is coins, on
 ironworks_bank). Its items and starting stock come from zoid6's config (ironworks in zoid6.json, via the seed).
 """
 
@@ -8,7 +8,7 @@ import argparse
 
 from bbsengine6 import io
 
-from empyre.startup.helpers import ensure_items, ensure_town_shop
+from empyre.install.helpers import ensure_items, ensure_town_shop
 from empyre.town.ironworks import seed as ironworks_seed
 
 SHOP = "ironworks"
@@ -37,7 +37,7 @@ def buildargs(args: argparse.Namespace, **kwargs) -> argparse.ArgumentParser | N
 def main(args: argparse.Namespace, **kwargs) -> bool:
     conn = kwargs.get("conn")
     if conn is None:
-        raise ValueError("iron_works needs conn= (the install's session)")
+        raise ValueError("ironworks needs conn= (the install's session)")
     ensure_town_shop(args, SHOP, LOCATION, ACCOUNT, MODULEPATH, conn=conn)
     ensure_items(args, conn, SHOP, items_for_shop(kwargs.get("config")))
     io.echo("empyre --install: ironworks ready", level="ok")
