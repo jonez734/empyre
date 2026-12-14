@@ -55,4 +55,7 @@ Run as `psql -v ON_ERROR_STOP=1 -1 -d zoid6 -f <file>`, in this order.
 - [x] full install and verify pass on zoid6test (run-steps rehearsal, superuser gate skipped): schema, objects, precheck, identity, fund_app, counterparties, currency, ironworks, market, sawmill, shop_float, verify.
 - [x] checkbank now adds shop.__shop.datecreated itself (cd9b9a6), so a database created before the column needs no manual migration.
 - [x] install_app_account tops up to the allocation (c3f84b7); the verify is registered (d0a20d4).
-- [ ] the full `empyre --install` as a superuser (the gate): run by jam.
+- [x] `empyre --install --databasename=zoid6test` completed as superuser (jam), after `zoid6 --install` topped the pool up.
+- [x] end state verified: zoid6_bank 9,895,677 credits; empyre_bank 100,000 coins; ironworks_bank 1,000 and barbarians_bank 600 (floats); sawmill_mainland_1 9,999 (seeded once); shops ironworks and market; empyre has 21 tables owned by zoid6.
+- [x] rerun: a second run after completion moves no money (balances unchanged).
+- [ ] the same run on zoid6 (live): not yet; needs a backup and jam.
