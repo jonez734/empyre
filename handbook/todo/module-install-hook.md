@@ -1,5 +1,7 @@
 # Install hook for module packages (deferred)
 
+> Superseded: `create_iron_works` and `create_market` no longer run from `__main__`. Each shop is an install step (`install.ironworks`, `install.market`), registered through bbsengine6 `register_steps`.
+
 Status: deferred, low priority. Decided with the user: keep the simpler direct install call for now.
 
 Current state:

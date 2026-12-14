@@ -1,5 +1,7 @@
 # Install seeds must share the install's connection
 
+> Superseded: `bank_install._shared` was removed (bc79787). Seeds take the caller's session through `database.connect(args, pool=..., conn=...)`. The install runs as steps in `install.STEPS`.
+
 Status: done in code. Live install still to be run by jam (see reinstall-empyre-for-jam.md).
 
 ## Cause

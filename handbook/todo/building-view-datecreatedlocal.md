@@ -1,5 +1,7 @@
 # Apply the empyre.building view change to live zoid6 (superuser)
 
+> Updated: `REAPPLY_VIEWS` now lives in `empyre/install/objects.py` (the `objects` step), not `startup/main.py`. The install still re-applies `empyre.building` on every run.
+
 Status: done in code (empyre 9cd10b2, 89a1efb). The install re-applies empyre.building on every run (REAPPLY_VIEWS, empyre 'Make the install re-apply'), so the next --install applies it. Live check still for jam.
 
 The view `empyre.building` is committed in `src/empyre/sql/building.sql` (commit 9cd10b2) with a new column
