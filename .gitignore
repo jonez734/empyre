@@ -12,3 +12,4 @@ dist/
 # build version stamp (rewritten by every build; not tracked)
 _version.py
 captures/
+backups/
