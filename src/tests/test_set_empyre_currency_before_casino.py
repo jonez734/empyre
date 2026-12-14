@@ -12,6 +12,7 @@ class _Cur:
         self.executed = []
         self._rows = []
         self._one = None
+        self.rowcount = 0
 
     def execute(self, sql, params=None):
         self.executed.append(sql)

@@ -101,10 +101,12 @@ def set_empyre_currency(conn) -> dict:
             casino_members = {_first(r) for r in cur.fetchall()}
         named = ["empyre_bank", IRON_WORKS_ACCOUNT, "barbarians_bank"]
         players = [m for m in empyre_members if m not in casino_members]
+        changed = 0
         for account in named + players:
             cur.execute("update bank.__account set currency = 'coins' where moniker = %s and currency <> 'coins'",
                         (account,))
-    return {"success": True, "message": "empyre accounts are coins"}
+            changed += cur.rowcount
+    return {"success": True, "changed": changed, "message": f"empyre accounts are coins ({changed} changed)"}
 
 
 SAWMILL_MONIKER = "sawmill_mainland_1"

@@ -29,6 +29,14 @@ STEPS = (
 _PACKAGE = "empyre.install"
 
 
+VERIFY = "startup"
+
+
 def register() -> None:
-    """Register every install step with bbsengine6 and require registration. Idempotent."""
+    """Register every install step, and the verify, with bbsengine6; require registration. Idempotent.
+
+    The verify (empyre.startup) runs through runmodule too, so it is registered here as well: the gate refuses any
+    module that was not registered, and run_install reaches the verify after the steps.
+    """
     bbs_module.register_steps(_PACKAGE, STEPS, "install")
+    bbs_module.register_steps("empyre", (VERIFY,), "install")
