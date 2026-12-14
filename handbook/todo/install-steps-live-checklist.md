@@ -49,7 +49,10 @@ Run as `psql -v ON_ERROR_STOP=1 -1 -d zoid6 -f <file>`, in this order.
 
 - [x] schema step created `empyre AUTHORIZATION zoid6` on zoid6test (after the schema was dropped by jam)
 - [x] objects step ran: 21 classes, member flag, views, owner pass, grants (rolled back with the later failure)
-- [ ] precheck refused: `zoid6_bank` has no pool. Correct behaviour. Needs `zoid6 --install`, which is superuser-gated and
+- [x] precheck refused: `zoid6_bank` has no pool. (resolved: pool issued on zoid6test, 58b0a28 fixed the database) Correct behaviour. Needs `zoid6 --install`, which is superuser-gated and
       needs bed installed first. Run it as a superuser on zoid6test, then re-run the steps.
 - [ ] `empyre --install` full run: blocked at the superuser gate for `opencode` (expected). Run as a superuser.
-- [ ] market fixtures (6): pass once the datecreated migration and the empyre schema are on zoid6test.
+- [x] full install and verify pass on zoid6test (run-steps rehearsal, superuser gate skipped): schema, objects, precheck, identity, fund_app, counterparties, currency, ironworks, market, sawmill, shop_float, verify.
+- [x] checkbank now adds shop.__shop.datecreated itself (cd9b9a6), so a database created before the column needs no manual migration.
+- [x] install_app_account tops up to the allocation (c3f84b7); the verify is registered (d0a20d4).
+- [ ] the full `empyre --install` as a superuser (the gate): run by jam.
