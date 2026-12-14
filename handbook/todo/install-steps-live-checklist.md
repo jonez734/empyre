@@ -70,26 +70,26 @@ Run as `psql -v ON_ERROR_STOP=1 -1 -d zoid6 -f <file>`, in this order.
 Rerun 2 moved another 100,000 to empyre_bank (ledger row 15). Cause: the funding marker searched for the bare reason, but
 allocate writes 'allocate from <pool>: <reason>', so it never matched. Fixed in bbsengine6 6b31119.
 
-- [ ] deploy bbsengine6 6b31119 (already deployed for rerun 2 is NOT enough: this is the description fix)
+- [x] deploy bbsengine6 6b31119 (already deployed for rerun 2 is NOT enough: this is the description fix)
 - [ ] `empyre --install --databasename=zoid6` as jam
 - [ ] `psql -d zoid6 -f scripts/check-zoid6-pool-ledger.sql`: expect NO new allocate_out to empyre_bank and NO new issue row;
       issued stays 10,203,333 and balance = issued - debited
 
-## Deploy check before rerun 3 (done by build mode, read-only against the venvs)
+## Deploy check before rerun 3 (resolved) (done by build mode, read-only against the venvs)
 
 - [x] bbsengine6 6b31119: in /home/jam/.venv and /home/zoid6/venv (marker uses `like 'allocate from %: <reason>'`).
-- [ ] zoid6 bd96364 NOT deployed. /home/zoid6/venv has zoid6-0.5.0.dev20261211151629 (built Dec 11); its install_bank still
+- [x] zoid6 bd96364 NOT deployed. /home/zoid6/venv has zoid6-0.5.0.dev20261211151629 (built Dec 11); its install_bank still
       uses the balance rule (`get_balance > 0`). The source is at 3ef4b07. Build and install a zoid6 wheel from HEAD before
       rerun 3, or the pool can be re-issued again.
 - [ ] /home/jam/.venv has no zoid6 package: `zoid6 --install` from that venv is not the deployed code.
 
 ## zoid6 deploy: wheels then venv (run as jam; no --force-wheels)
 
-- [ ] `sudo -u zoid6 /home/zoid6/venv/bin/deploy --dry-run zoid6.wheels` : expect the build helper line and no copy
-- [ ] `sudo -u zoid6 /home/zoid6/venv/bin/deploy zoid6.wheels` : stamp mismatch triggers the build (4 of 5 HEADs differ)
-- [ ] check the staged wheels: zoid6 newer than 0.5.0.dev20261211151629, bbsengine6 newer than 0.5.1.dev20261214112152
-- [ ] `sudo -u zoid6 /home/zoid6/venv/bin/deploy --prefix=/home/zoid6/venv/ zoid6.venv`: expect upgrades, not already-installed
-- [ ] verify inside /home/zoid6/venv: `pool_already_issued` in zoid6/install_bank.py; `allocate from %` in bbsengine6/bank/bank.py
+- [x] `sudo -u zoid6 /home/zoid6/venv/bin/deploy --dry-run zoid6.wheels` : expect the build helper line and no copy
+- [x] `sudo -u zoid6 /home/zoid6/venv/bin/deploy zoid6.wheels` : stamp mismatch triggers the build (4 of 5 HEADs differ)
+- [x] check the staged wheels: zoid6 newer than 0.5.0.dev20261211151629, bbsengine6 newer than 0.5.1.dev20261214112152
+- [x] `sudo -u zoid6 /home/zoid6/venv/bin/deploy --prefix=/home/zoid6/venv/ zoid6.venv`: expect upgrades, not already-installed
+- [x] verify inside /home/zoid6/venv: `pool_already_issued` in zoid6/install_bank.py; `allocate from %` in bbsengine6/bank/bank.py
 - [ ] then rerun 3 and `psql -d zoid6 -f scripts/check-zoid6-pool-ledger.sql`
 
 ## zoid6 deploy result (wheels and venv)
@@ -104,3 +104,12 @@ allocate writes 'allocate from <pool>: <reason>', so it never matched. Fixed in 
       the stamp exists and names the current HEADs (3ef4b07, 6b31119, ...). If it is still missing, the cause is the
       deploy user's write, not the source.
 - [ ] rerun 3 on live, then scripts/check-zoid6-pool-ledger.sql.
+
+## Current state (as of the docs update)
+
+- Code committed: bbsengine6 6b31119 (marker description), 2281f05 (once per app), 2eb70d4 (dict-row marker), 6b31119 (description like), 49d8716 (account writes via database.update); zoid6 bd96364 (pool once), 3228522 (dict-row marker); empyre 6412bca (runmodule checks once).
+- Deployed and verified in /home/zoid6/venv: zoid6 0.5.1.dev20261214164425, bbsengine6 0.5.1.dev20261214164422.
+- Stamp present and current. Next zoid6.wheels run with a source change: check the stamp is written.
+- ONE live step remains: `empyre --install --databasename=zoid6` as jam, then `scripts/check-zoid6-pool-ledger.sql`.
+  Expect no new `issue` row and no new `allocate_out` to `empyre_bank`, and balance = issued - debited.
+- Earlier rerun records (rerun 2 moved 205,333; the 'no money moved' note was wrong) are corrected above.
