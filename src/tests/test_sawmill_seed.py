@@ -23,6 +23,10 @@ def _balance(test_args, test_pool, moniker):
 
 @pytest.fixture
 def clean(test_args, test_pool):
+    """Scratch rows only. The pool is topped up through a ledger row, never by writing its balance directly, so the
+    pool's balance and its ledger still agree after the test. Refuses to run against the install's own database."""
+    if test_args.databasename in ("zoid6",):
+        pytest.skip("the sawmill fixture never runs against the live database; set EMPORE_TEST_DBNAME to a scratch copy")
     bank.BankService(test_args).account.get_or_create(POOL, 0)
     bank.BankService(test_args).account.get_or_create("barbarians_bank", 0)
     with database.connect(test_args, pool=test_pool) as c:
@@ -31,8 +35,8 @@ def clean(test_args, test_pool):
             cur.execute("delete from bank.__transaction where accountid in (select id from bank.__account where moniker = %s)",
                         (SAWMILL,))
             cur.execute("delete from bank.__account where moniker = %s", (SAWMILL,))
-            cur.execute("update bank.__account set balance = 1000000 where moniker = %s", (POOL,))
         c.commit()
+    bank.BankService(test_args).add_funds(POOL, 1_000_000, transaction_type="issue", description="sawmill fixture top-up")
     yield
     with database.connect(test_args, pool=test_pool) as c:
         with database.cursor(c) as cur:
