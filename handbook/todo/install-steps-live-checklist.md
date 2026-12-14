@@ -64,3 +64,13 @@ Run as `psql -v ON_ERROR_STOP=1 -1 -d zoid6 -f <file>`, in this order.
       Cause: the balance rule (c3f84b7, edb0cfd) treated a drawn-down pool and app as a shortfall. Fixed: bbsengine6 2281f05 (app funded once, by its allocation row); zoid6 bd96364 (pool issued once, by its issue row). Earlier report that it moved no money was wrong.
 - [ ] jam: rerun `empyre --install` on live after these fixes deploy, and run scripts/check-zoid6-pool-ledger.sql: the reconciliation must show balance = issued - debited, and no new issue row.
 - [ ] live balances and shops (bank and shop tables are not readable by opencode): jam to confirm zoid6_bank, empyre_bank, ironworks_bank, barbarians_bank, sawmill_mainland_1, and shop.__shop.
+
+## Live rerun 3 (after 6b31119 deploys)
+
+Rerun 2 moved another 100,000 to empyre_bank (ledger row 15). Cause: the funding marker searched for the bare reason, but
+allocate writes 'allocate from <pool>: <reason>', so it never matched. Fixed in bbsengine6 6b31119.
+
+- [ ] deploy bbsengine6 6b31119 (already deployed for rerun 2 is NOT enough: this is the description fix)
+- [ ] `empyre --install --databasename=zoid6` as jam
+- [ ] `psql -d zoid6 -f scripts/check-zoid6-pool-ledger.sql`: expect NO new allocate_out to empyre_bank and NO new issue row;
+      issued stays 10,203,333 and balance = issued - debited
