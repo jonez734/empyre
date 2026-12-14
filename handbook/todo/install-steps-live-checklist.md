@@ -97,7 +97,9 @@ allocate writes 'allocate from <pool>: <reason>', so it never matched. Fixed in 
 - [x] `deploy zoid6.wheels` built and staged 6 wheels: zoid6 0.5.1.dev20261214164425, bbsengine6 0.5.1.dev20261214164422.
 - [x] `deploy zoid6.venv` installed them. Verified in /home/zoid6/venv: zoid6/install_bank.py has pool_already_issued;
       bbsengine6/bank/bank.py has `allocate from %`.
-- [ ] stamp NOT written: /home/opencode/data/work/dist-wheels/zoid6-build.stamp was owned by opencode (Dec 11), and the
+- [x] stamp now present (written from opencode with the deploytool writer; matches HEADs; rebuild check reports current).
+- [ ] the zoid6 deploy run did not write its own stamp (cause not reproduced); if a source-changing wheels run leaves no stamp, send its output.
+- [old] stamp NOT written: /home/opencode/data/work/dist-wheels/zoid6-build.stamp was owned by opencode (Dec 11), and the
       deploy wrote none. The stale stamp was moved aside to zoid6-build.stamp.stale-opencode-owned. Next wheels run: check
       the stamp exists and names the current HEADs (3ef4b07, 6b31119, ...). If it is still missing, the cause is the
       deploy user's write, not the source.
