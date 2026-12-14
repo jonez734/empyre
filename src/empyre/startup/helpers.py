@@ -8,9 +8,7 @@ returning False.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-
-from bbsengine6 import database
+from bbsengine6.shop.items import ensure_items
 from bbsengine6.bank.account import Account
 from bbsengine6.shop import lib as shop_lib
 
@@ -37,51 +35,4 @@ def ensure_town_shop(args, moniker: str, location: str, bankaccount: str, module
             "insert into empyre.__shop (moniker, location, datecreated) values (%s, %s, now()) "
             "on conflict (moniker) do nothing",
             (moniker, location),
-        )
-
-
-def ensure_items(args, conn, shop: str, items: dict) -> None:
-    """Write a shop's items and their starting stock, once. A row that already exists is left alone.
-
-    ``items`` maps an item moniker to {"price", "buyprice", "stock"}. Items carry no hotkey (a key is menu UI). Stock
-    must be zero or more; a negative count is refused before any write. Failed writes raise.
-    """
-    for name, spec in items.items():
-        stock = int(spec.get("stock", 0) or 0)
-        if stock < 0:
-            raise ValueError(f"{shop} item {name!r} stock must be zero or more, not {stock}")
-        database.insert(
-            args,
-            "shop.__shop_item",
-            {
-                "moniker": name,
-                "status": "open",
-                "dateupdated": datetime.now(timezone.utc),
-                "modulepath": shop,
-                "price": int(spec["price"]),
-                "buyprice": int(spec["buyprice"]),
-            },
-            conn=conn,
-            returnid=False,
-            commit=False,
-            on_conflict="nothing",
-            conflict=["moniker"],
-            raise_on_error=True,
-        )
-        database.insert(
-            args,
-            "shop.__shop_storage",
-            {
-                "shopmoniker": shop,
-                "itemmoniker": name,
-                "count": stock,
-                "dateupdated": datetime.now(timezone.utc),
-                "modulepath": shop,
-            },
-            conn=conn,
-            returnid=False,
-            commit=False,
-            on_conflict="nothing",
-            conflict=["shopmoniker", "itemmoniker"],
-            raise_on_error=True,
         )

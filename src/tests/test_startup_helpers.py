@@ -124,66 +124,8 @@ def test_ensure_town_shop_creates_both_shops_with_their_own_accounts():
     assert shops == ["ironworks", "market"]
 
 
-# ---- ensure_items ---------------------------------------------------------
+# ensure_items is bbsengine6's now (bbsengine6/tests/test_shop_items_ensure.py).
 
 @pytest.mark.unit
-def test_ensure_items_writes_each_item_with_on_conflict_nothing():
-    conn = MagicMock()
-    with patch.object(helpers, "database") as db:
-        helpers.ensure_items(_args(), conn, "market", {"grain": {"price": 4, "buyprice": 2, "stock": 10}})
-    kwargs = db.insert.call_args_list
-    item_calls = [c for c in kwargs if c.args[1] == "shop.__shop_item"]
-    assert item_calls, "the item row is written through database.insert"
-    assert item_calls[0].kwargs.get("on_conflict") == "nothing"
-    assert item_calls[0].kwargs.get("conflict") == ["moniker"]
-    assert item_calls[0].kwargs.get("conn") is conn
-
-
-@pytest.mark.unit
-def test_ensure_items_writes_the_stock_row_for_the_shop():
-    conn = MagicMock()
-    with patch.object(helpers, "database") as db:
-        helpers.ensure_items(_args(), conn, "market", {"grain": {"price": 4, "buyprice": 2, "stock": 10}})
-    stock = [c for c in db.insert.call_args_list if c.args[1] == "shop.__shop_storage"]
-    assert stock, "the stock row is written"
-    items = stock[0].args[2]
-    assert items["shopmoniker"] == "market" and items["itemmoniker"] == "grain" and items["count"] == 10
-    assert stock[0].kwargs.get("conflict") == ["shopmoniker", "itemmoniker"]
-
-
-@pytest.mark.unit
-def test_ensure_items_refuses_a_negative_stock_before_any_write():
-    conn = MagicMock()
-    with patch.object(helpers, "database") as db:
-        with pytest.raises(ValueError, match="stock"):
-            helpers.ensure_items(_args(), conn, "market", {"grain": {"price": 4, "buyprice": 2, "stock": -1}})
-    db.insert.assert_not_called()
-
-
-@pytest.mark.unit
-def test_ensure_items_failures_raise_rather_than_return_false():
-    """install writes opt in to raise_on_error: a failed write must stop the install, not pass silently."""
-    conn = MagicMock()
-    with patch.object(helpers, "database") as db:
-        helpers.ensure_items(_args(), conn, "market", {"grain": {"price": 4, "buyprice": 2, "stock": 10}})
-    for c in db.insert.call_args_list:
-        assert c.kwargs.get("raise_on_error") is True
-
-
-@pytest.mark.unit
-def test_ensure_items_writes_no_hotkey():
-    conn = MagicMock()
-    with patch.object(helpers, "database") as db:
-        helpers.ensure_items(_args(), conn, "market", {"grain": {"price": 4, "buyprice": 2, "stock": 10}})
-    assert not any("hotkey" in str(c) for c in db.insert.call_args_list)
-
-
-@pytest.mark.unit
-def test_ensure_items_stamps_the_update_time_on_both_rows():
-    """The column has no default and database.insert has no now(): a NULL would leave the row undated. Each row is
-    stamped with a real time."""
-    conn = MagicMock()
-    with patch.object(helpers, "database") as db:
-        helpers.ensure_items(_args(), conn, "market", {"grain": {"price": 4, "buyprice": 2, "stock": 10}})
-    for c in db.insert.call_args_list:
-        assert c.args[2]["dateupdated"] is not None
+def test_ensure_items_is_the_bbsengine6_writer():
+    assert helpers.ensure_items.__module__ == "bbsengine6.shop.items"
