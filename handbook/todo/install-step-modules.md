@@ -27,7 +27,7 @@ Tests first.
 
 Each module has `init`, `access`, `buildargs`, and `main(args, **kwargs) -> bool`. `main` reads `conn` from kwargs and returns `False` on failure with no partial write.
 
-- [ ] `install/__init__.py`
+- [x] `install/__init__.py`
 - [ ] `install/precheck.py`: zoid6 pool present (refuses if `zoid6 --install` has not run)
 - [ ] `install/fund_app.py`: `empyre_bank` via `Account.ensure`, funded through `install_app_account(conn=...)`
 - [ ] `install/counterparties.py`: `barbarians_bank`, `ironworks_bank` via `Account.ensure`
@@ -36,7 +36,7 @@ Each module has `init`, `access`, `buildargs`, and `main(args, **kwargs) -> bool
 - [ ] `install/market.py`: `ensure_town_shop("market", ..., "barbarians_bank", ...)` and market items
 - [ ] `install/sawmill.py`: `create_sawmill` on the passed conn
 - [ ] `install/shop_float.py`: float per shop, one run per shop
-- [ ] `startup/install.py`: the install objects (moved from `startup/main.py`), with `main`
+- [x] `install/startup.py` (runmodule name `install.startup`): the install's schema objects, moved from `startup/main.py` (e319798); creates no shop rows
 
 Each module gets tests for: uses the passed `conn` only (no second session), creates its rows once, a rerun changes nothing, returns `False` with no partial write.
 
