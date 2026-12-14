@@ -2,7 +2,7 @@
 
 import inspect
 
-from empyre.startup import main as startup_main
+startup_main = __import__("importlib").import_module("empyre.startup.main")
 
 
 def test_install_objects_inserts_the_empyre_flag_once_and_idempotently():

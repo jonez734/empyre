@@ -5,7 +5,7 @@ ensure_shop_record is generic: the account name is a parameter, so the test chec
 
 import inspect
 
-from empyre.startup import main as startup
+startup = __import__("importlib").import_module("empyre.startup.main")
 
 
 def test_the_account_is_created_before_the_shop_record_is_written():

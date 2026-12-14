@@ -14,7 +14,8 @@ def test_the_install_ensures_the_bank_and_shop_objects_before_empyre_objects():
     ensured, which happens before the first runmodule. Order is pinned by the gate and STEPS."""
     from empyre import install
 
-    assert install.STEPS[0] == "startup"
+    assert install.STEPS[0] == "schema"
+    assert install.STEPS.index("schema") < install.STEPS.index("startup")
     src = inspect.getsource(em.run_install)
     assert src.index("_ensure_bank_and_shop") < src.index("install_pkg.register()")
 

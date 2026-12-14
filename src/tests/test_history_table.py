@@ -49,7 +49,7 @@ def test_history_views_are_defined_with_grants():
 
 
 def test_history_is_installed_by_startup():
-    from empyre.startup import main as startup
+    startup = __import__("importlib").import_module("empyre.startup.main")
 
     classes = [c for c, _ in startup.CLASSES]
     assert "empyre.__history" in classes

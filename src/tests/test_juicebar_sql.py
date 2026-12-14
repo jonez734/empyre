@@ -17,7 +17,7 @@ def test_both_juicebar_queries_read_the_mercs_view():
 
 
 def test_mercs_is_installed_with_its_view():
-    from empyre.startup import main as startup
+    startup = __import__("importlib").import_module("empyre.startup.main")
 
     classes = [c for c, _ in startup.CLASSES]
     assert "empyre.__mercs" in classes

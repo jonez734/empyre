@@ -51,6 +51,6 @@ def test_the_building_view_adds_the_viewers_local_time():
 
 @pytest.mark.unit
 def test_startup_creates_the_building_table_and_view_in_order():
-    from empyre.startup import main as startup
+    startup = __import__("importlib").import_module("empyre.startup.main")
     names = [c for c, _ in startup.CLASSES]
     assert names.index("empyre.__building") < names.index("empyre.building")

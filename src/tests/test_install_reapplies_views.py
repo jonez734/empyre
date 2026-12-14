@@ -6,7 +6,7 @@ re-applies the view files that are safe to re-run (``create or replace view``, w
 
 import inspect
 
-from empyre.startup import main as startup
+startup = __import__("importlib").import_module("empyre.startup.main")
 
 
 def test_the_building_view_is_in_the_reapply_list():

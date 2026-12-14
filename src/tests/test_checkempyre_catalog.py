@@ -45,7 +45,7 @@ def test_schema_owner_query_runs_on_the_live_catalog(live_conn):
 
 
 def test_move_to_owner_query_runs_on_the_live_catalog(live_conn):
-    from empyre.startup import main as startup_main
+    startup_main = __import__("importlib").import_module("empyre.startup.main")
 
     # Read-only check that the relation listing used by the owner pass is valid SQL on this catalog.
     with live_conn.cursor() as cur:
@@ -64,7 +64,7 @@ def test_the_owner_pass_does_not_move_a_column_owned_sequence(live_conn):
 
     Checks the pass's own relation list on the live catalog: no sequence it selects is column-owned.
     """
-    from empyre.startup import main as startup_main
+    startup_main = __import__("importlib").import_module("empyre.startup.main")
 
     rels = startup_main._owned_relations(live_conn)
     for name, kind in rels:

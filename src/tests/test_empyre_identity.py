@@ -23,7 +23,7 @@ def test_the_install_creates_the_identity_before_the_bank_step():
 
 
 def test_the_install_step_runs_the_identity_for_empyre(monkeypatch):
-    from empyre.startup import main as startup_main  # noqa: F401
+    startup_main = __import__("importlib").import_module("empyre.startup.main")  # noqa: F401
 
     called = []
     monkeypatch.setattr("bbsengine6.member.lib.ensure_app_identity", lambda args, app, **k: called.append(app) or f"{app}:message")

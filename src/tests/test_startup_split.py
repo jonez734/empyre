@@ -9,7 +9,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from empyre.startup import checkempyre
-from empyre.startup import main as startup_main
+startup_main = __import__("importlib").import_module("empyre.startup.main")
 
 
 @pytest.fixture
