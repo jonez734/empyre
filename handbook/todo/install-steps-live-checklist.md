@@ -74,3 +74,11 @@ allocate writes 'allocate from <pool>: <reason>', so it never matched. Fixed in 
 - [ ] `empyre --install --databasename=zoid6` as jam
 - [ ] `psql -d zoid6 -f scripts/check-zoid6-pool-ledger.sql`: expect NO new allocate_out to empyre_bank and NO new issue row;
       issued stays 10,203,333 and balance = issued - debited
+
+## Deploy check before rerun 3 (done by build mode, read-only against the venvs)
+
+- [x] bbsengine6 6b31119: in /home/jam/.venv and /home/zoid6/venv (marker uses `like 'allocate from %: <reason>'`).
+- [ ] zoid6 bd96364 NOT deployed. /home/zoid6/venv has zoid6-0.5.0.dev20261211151629 (built Dec 11); its install_bank still
+      uses the balance rule (`get_balance > 0`). The source is at 3ef4b07. Build and install a zoid6 wheel from HEAD before
+      rerun 3, or the pool can be re-issued again.
+- [ ] /home/jam/.venv has no zoid6 package: `zoid6 --install` from that venv is not the deployed code.
