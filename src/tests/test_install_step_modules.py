@@ -18,7 +18,7 @@ STEPS = (
     "fund_app",
     "counterparties",
     "currency",
-    "iron_works",
+    "ironworks",
     "market",
     "sawmill",
     "shop_float",
@@ -168,11 +168,11 @@ def test_currency_fails_when_the_update_is_refused():
         assert m.main(_args(), conn=MagicMock()) is False
 
 
-# ---- iron_works and market ---------------------------------------------
+# ---- ironworks and market ---------------------------------------------
 
 @pytest.mark.unit
-def test_iron_works_creates_its_town_shop_and_items_on_the_passed_conn():
-    m = _mod("iron_works")
+def test_ironworks_creates_its_town_shop_and_items_on_the_passed_conn():
+    m = _mod("ironworks")
     conn = MagicMock()
     with patch.object(m, "ensure_town_shop") as ets, patch.object(m, "ensure_items") as ei, \
          patch.object(m, "items_for_shop", return_value={"cannons": {"price": 50, "buyprice": 25, "stock": 3}}):

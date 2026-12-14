@@ -10,7 +10,7 @@ from bbsengine6 import io
 
 from empyre import player
 from empyre.market import seed as market_seed
-from empyre.startup.helpers import ensure_items, ensure_town_shop
+from empyre.install.helpers import ensure_items, ensure_town_shop
 
 SHOP = "market"
 ACCOUNT = "barbarians_bank"

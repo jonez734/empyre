@@ -12,6 +12,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from empyre import install
+from empyre.schema_owner import HELPERS as owner_HELPERS
 
 schema = importlib.import_module("empyre.install.schema")
 
@@ -42,18 +43,19 @@ def test_schema_step_refuses_without_conn():
 
 
 @pytest.mark.unit
-def test_schema_step_runs_the_owner_gate_on_the_passed_conn():
+def test_schema_step_creates_the_schema_on_the_passed_conn_when_missing():
     conn = MagicMock()
-    with patch.object(schema, "checkempyre") as gate:
-        gate.main.return_value = True
+    with patch.object(schema, "helper_owners", return_value={h: "zoid6" for h in owner_HELPERS}), \
+         patch.object(schema.database, "schemaexists", return_value=False), \
+         patch.object(schema, "_run_sql") as run:
         assert schema.main(_args(), conn=conn) is True
-    assert gate.main.call_args.kwargs.get("conn") is conn
+    assert run.call_args.args[0] is conn
+    assert "CREATE SCHEMA empyre AUTHORIZATION zoid6" in run.call_args.args[1]
 
 
 @pytest.mark.unit
-def test_schema_step_fails_when_the_gate_refuses():
-    with patch.object(schema, "checkempyre") as gate:
-        gate.main.return_value = False
+def test_schema_step_fails_when_a_helper_is_owned_outside_the_allow_list():
+    with patch.object(schema, "helper_owners", return_value={h: "mallory" for h in owner_HELPERS}):
         assert schema.main(_args(), conn=MagicMock()) is False
 
 

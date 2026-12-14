@@ -35,10 +35,10 @@ def seed_stock(path=None) -> dict:
 def create_market(args, config=None, conn=None) -> dict:
     """Create the market shop, its items and its stock, once, on the caller's connection. Owner null, on barbarians_bank.
 
-    The shop and its town row are written by empyre.startup.helpers.ensure_town_shop, and the items and stock by the
+    The shop and its town row are written by empyre.install.helpers.ensure_town_shop, and the items and stock by the
     generic bbsengine6 ensure_items: the same writers the install's market step uses, so there is one write path.
     """
-    from ..startup.helpers import ensure_items, ensure_town_shop
+    from ..install.helpers import ensure_items, ensure_town_shop
     from .. import install as _install  # noqa: F401  (the install package owns the market's shop constants)
 
     from bbsengine6 import database

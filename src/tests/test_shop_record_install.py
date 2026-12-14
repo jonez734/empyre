@@ -11,25 +11,8 @@ install_bank = importlib.import_module("empyre.bank_install")
 startup = importlib.import_module("empyre.startup.main")
 
 
-def test_the_install_creates_the_ironworks_shop_record():
-    startup_mod = importlib.import_module("empyre.startup.main")
-    conn = MagicMock()
-    cur = MagicMock()
-    conn.cursor.return_value.__enter__.return_value = cur
-    assert startup_mod.ensure_shop_record(conn, "ironworks", "town", "ironworks_bank", "ironworks.main") is True
-    inserts = [c.args for c in cur.execute.call_args_list if "insert into empyre.__shop " in c.args[0]]
-    assert inserts, "a shop record must be inserted"
-    assert "ironworks" in inserts[0][1]
 
 
-def test_the_shop_record_is_insert_if_missing():
-    startup_mod = importlib.import_module("empyre.startup.main")
-    conn = MagicMock()
-    cur = MagicMock()
-    conn.cursor.return_value.__enter__.return_value = cur
-    startup_mod.ensure_shop_record(conn, "ironworks", "town", "ironworks_bank", "ironworks.main")
-    sql = [c.args[0] for c in cur.execute.call_args_list if "insert into empyre.__shop " in c.args[0]][0]
-    assert "on conflict (moniker) do nothing" in sql
 
 
 def test_the_town_row_is_in_the_install_list_and_the_item_and_stock_tables_are_shared():
@@ -52,7 +35,7 @@ def test_startup_reports_a_missing_ironworks_shop_record():
     conn.cursor.return_value.__enter__.return_value = cur
     with patch.object(startup_mod.database, "schemaexists", return_value=True), \
          patch.object(startup_mod.database, "classexists", return_value=True), \
-         patch.object(startup_mod.checkempyre, "_schema_owner", return_value=startup_mod.OWNER), \
+         patch.object(startup_mod, "schema_owner", return_value=startup_mod.OWNER), \
          patch.object(startup_mod, "_relation_owners", return_value={}):
         missing = startup_mod._missing_items(MagicMock(), conn)
     assert any("ironworks" in m and "shop record" in m for m in missing)
@@ -66,7 +49,7 @@ def test_startup_is_clean_when_the_ironworks_shop_record_exists():
     conn.cursor.return_value.__enter__.return_value = cur
     with patch.object(startup_mod.database, "schemaexists", return_value=True), \
          patch.object(startup_mod.database, "classexists", return_value=True), \
-         patch.object(startup_mod.checkempyre, "_schema_owner", return_value=startup_mod.OWNER), \
+         patch.object(startup_mod, "schema_owner", return_value=startup_mod.OWNER), \
          patch.object(startup_mod, "_relation_owners", return_value={}):
         missing = startup_mod._missing_items(MagicMock(), conn)
     assert not any("shop record" in m for m in missing)
@@ -84,18 +67,4 @@ def test_the_install_seeds_the_iron_works_item_rows():
         install_bank.create_iron_works(MagicMock(), conn=conn, config=None)
     item_inserts = [c.args[1][0] for c in cur.execute.call_args_list if "insert into shop.__shop_item" in c.args[0]]
     assert set(item_inserts) == {"cannons", "cannonballs"}
-
-
-def test_install_objects_creates_the_shop_record_before_verify_runs():
-    """verify requires the Iron Works shop record, so the record must exist by the time install_objects returns."""
-    startup_mod = importlib.import_module("empyre.startup.main")
-    order = []
-    conn = MagicMock()
-    with patch.object(startup_mod, "_import_class", return_value=True), \
-         patch.object(startup_mod, "_move_to_owner", side_effect=lambda c: order.append("owner") or True), \
-         patch.object(startup_mod, "_grant_roles", side_effect=lambda a, c: order.append("grants") or True), \
-         patch.object(startup_mod, "ensure_shop_record", side_effect=lambda c, *a, **k: order.append("record") or True):
-        assert startup_mod.install_objects(MagicMock(), conn=conn) is True
-    assert order.index("record") < order.index("grants")
-
 

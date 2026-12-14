@@ -10,12 +10,13 @@ from empyre import __main__ as em
 
 
 def test_the_install_ensures_the_bank_and_shop_objects_before_empyre_objects():
-    """The schema step (install.startup, which creates the empyre objects) runs after the bank and shop objects are
-    ensured, which happens before the first runmodule. Order is pinned by the gate and STEPS."""
+    """The schema step creates the schema, then the objects step creates the empyre objects. Both run after the bank and
+    shop objects are ensured, which happens before the first runmodule. The verify is not an install step."""
     from empyre import install
 
     assert install.STEPS[0] == "schema"
-    assert install.STEPS.index("schema") < install.STEPS.index("startup")
+    assert install.STEPS.index("schema") < install.STEPS.index("objects")
+    assert "startup" not in install.STEPS
     src = inspect.getsource(em.run_install)
     assert src.index("_ensure_bank_and_shop") < src.index("install_pkg.register()")
 

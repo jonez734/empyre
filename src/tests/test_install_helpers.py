@@ -1,4 +1,4 @@
-"""empyre.startup.helpers: ensure_town_shop and ensure_items.
+"""empyre.install.helpers: ensure_town_shop and ensure_items.
 
 ensure_town_shop creates one town shop: its bank account (bbsengine6 Account.ensure, coins), the shared shop record
 (bbsengine6 ensure_shop), and the empyre town row (empyre.__shop, which references shop.__shop). Every write runs on
@@ -12,7 +12,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-helpers = importlib.import_module("empyre.startup.helpers")
+helpers = importlib.import_module("empyre.install.helpers")
 
 
 class _Cur:

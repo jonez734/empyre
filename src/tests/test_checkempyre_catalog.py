@@ -8,7 +8,8 @@ These tests run it on the live test database (zoid6test) and skip when it is una
 import pytest
 
 from bbsengine6 import database
-from empyre.startup import checkempyre
+import importlib
+checkempyre = importlib.import_module("empyre.schema_owner")
 
 DBNAME = "zoid6test"
 
@@ -28,19 +29,19 @@ def live_conn():
 
 
 def test_helper_owners_query_runs_and_reports_every_helper(live_conn):
-    owners = checkempyre._helper_owners(live_conn)
+    owners = checkempyre.helper_owners(live_conn)
     assert set(owners) == set(checkempyre.HELPERS)
     for name, owner in owners.items():
         assert owner is not None, f"{name} was not found in the catalog"
 
 
 def test_helper_owners_are_zoid6_on_the_test_database(live_conn):
-    owners = checkempyre._helper_owners(live_conn)
+    owners = checkempyre.helper_owners(live_conn)
     assert all(owner in checkempyre.ACCEPTABLE_HELPER_OWNERS for owner in owners.values()), owners
 
 
 def test_schema_owner_query_runs_on_the_live_catalog(live_conn):
-    owner = checkempyre._schema_owner(live_conn)
+    owner = checkempyre.schema_owner(live_conn)
     assert owner is None or isinstance(owner, str)
 
 
@@ -66,7 +67,7 @@ def test_the_owner_pass_does_not_move_a_column_owned_sequence(live_conn):
     """
     startup_main = __import__("importlib").import_module("empyre.startup.main")
 
-    rels = startup_main._owned_relations(live_conn)
+    rels = importlib.import_module("empyre.install.objects")._owned_relations(live_conn)
     for name, kind in rels:
         if kind == "S":
             with live_conn.cursor() as cur:

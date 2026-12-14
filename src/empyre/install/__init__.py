@@ -10,17 +10,17 @@ never from input.
 
 from bbsengine6 import module as bbs_module
 
-# The install's steps, in order. The schema step (startup, the object import) runs first: the shops and seeds reference
-# the tables it creates. The verify is not a step; run_install runs it last, through the startup module.
+# The install's steps, in order. The schema step runs first, then the objects step imports the tables: the shops and
+# seeds reference them. The verify is not a step; run_install runs it last, through the startup module.
 STEPS = (
     "schema",
-    "startup",
+    "objects",
     "precheck",
     "identity",
     "fund_app",
     "counterparties",
     "currency",
-    "iron_works",
+    "ironworks",
     "market",
     "sawmill",
     "shop_float",
