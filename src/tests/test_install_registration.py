@@ -27,8 +27,8 @@ def _restore_registry():
 def test_steps_is_a_fixed_tuple_of_the_install_modules():
     assert isinstance(install.STEPS, tuple)
     assert install.STEPS == (
-        "precheck", "fund_app", "counterparties", "currency", "iron_works", "market", "sawmill", "shop_float",
-        "startup",
+        "startup", "precheck", "identity", "fund_app", "counterparties", "currency", "iron_works", "market", "sawmill",
+        "shop_float",
     )
 
 

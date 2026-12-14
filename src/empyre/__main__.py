@@ -33,70 +33,27 @@ def _require_zoid6_pool(args, conn) -> bool:
 def run_install(args) -> int:
     """``empyre --install``: refuse unless the connecting role is a superuser, before any DDL.
 
-    The gate is bbsengine6's checksuperuser (the role the connection runs as must have rolsuper). A refusal
-    returns 1 and runs none of the install steps.
+    The gate is bbsengine6's checksuperuser (the role the connection runs as must have rolsuper). A refusal returns 1
+    and runs no install step. Every step, the verify included, runs through libempyre.runmodule on the one connection
+    the gate checked, in the order of empyre.install.STEPS, and the run stops at the first step that refuses.
     """
-    from .startup import checkempyre
-    from .startup import main as startup_main
+    from . import install as install_pkg
 
     # One connection serves the whole install, so the gate and every step run on the same session.
     with _connect_for_gate(args) as conn:
         if checksuperuser.main(args, conn=conn) is not True:
-            io.echo(
-                "empyre --install: connecting role is not a superuser",
-                level="error",
-            )
+            io.echo("empyre --install: connecting role is not a superuser", level="error")
             return 1
         if not _ensure_bank_and_shop(args, conn):
             io.echo("empyre --install failed: bank and shop objects not created", level="error")
             return 1
-        if checkempyre.main(args, conn=conn) is not True:
-            io.echo("empyre --install failed", level="error")
-            return 1
-        if startup_main.install_objects(args, conn=conn) is not True:
-            io.echo("empyre --install failed", level="error")
-            return 1
-        # empyre's message identity (empyre:message) owns the news feed's rate-limit row. Created once; a rerun is a no-op.
-        from . import identity
-
-        identity.ensure_empyre_identity(args, conn=conn)
-        # Fund empyre_bank from zoid6's pool. Refused when zoid6 --install has not run; a rerun funds nothing.
-        from . import bank_install
-
-        if not _require_zoid6_pool(args, conn):
-            return 1
-        if bank_install.fund_app(args, "empyre").get("success") is not True:
-            io.echo("empyre --install failed: empyre_bank not funded", level="error")
-            return 1
-        # The trading counterparty accounts (barbarians for trade(), the Iron Works shop). Created at zero, once.
-        if bank_install.create_counterparty_accounts(args).get("success") is not True:
-            io.echo("empyre --install failed: counterparty accounts not created", level="error")
-            return 1
-        # empyre's accounts are coins (the shop, barbarians, and empyre players not shared with casino). Idempotent.
-        if bank_install.set_empyre_currency(conn).get("success") is not True:
-            io.echo("empyre --install failed: empyre accounts not set to coins", level="error")
-            return 1
-        # The Iron Works' own account (zero; its takings come from sales). Created once; a rerun changes nothing.
-        if bank_install.create_iron_works(args, conn=conn).get("success") is not True:
-            io.echo("empyre --install failed: ironworks_bank not created", level="error")
-            return 1
-        # The barbarian market: an unowned shop on barbarians_bank, seeded once from RESOURCES and empyre.json.
-        from .market import seed as market_seed
-        if market_seed.create_market(args, conn=conn).get("success") is not True:
-            io.echo("empyre --install failed: market not seeded", level="error")
-            return 1
-        # The default sawmill: unowned, at mainland, funded from zoid6_bank. A rerun finds it and changes nothing.
-        if bank_install.create_sawmill(args, conn=conn).get("success") is not True:
-            io.echo("empyre --install failed: sawmill not seeded", level="error")
-            return 1
-        # Each shop's one-time float from empyre_bank. A shop already seeded is left alone.
-        from . import shop_float
-        for shop in ("ironworks", "market"):
-            if shop_float.create_shop_float(args, shop, conn=conn).get("success") is not True:
-                io.echo(f"empyre --install failed: {shop} float not seeded", level="error")
+        install_pkg.register()
+        for step in install_pkg.STEPS:
+            if libempyre.runmodule(args, f"install.{step}", conn=conn) is not True:
+                io.echo(f"empyre --install failed at step {step!r}", level="error")
                 return 1
-        # Verify after the seeds: the accounts are coins and the objects are all present only once they have run.
-        if startup_main.main(args, conn=conn) is not True:
+        # The verify runs last, once every shop and seed exists; it is the read-only startup module.
+        if libempyre.runmodule(args, "startup.main", conn=conn) is not True:
             io.echo("empyre --install failed: objects are not all present", level="error")
             return 1
     io.echo("empyre --install complete", level="ok")
@@ -105,18 +62,14 @@ def run_install(args) -> int:
 
 def run_startup_check(args) -> int:
     """``empyre --startup``: the read-only verify. 0 when every object is installed, 1 otherwise."""
-    from .startup import main as startup_main
-
     with _connect_for_gate(args) as conn:
-        return 0 if startup_main.main(args, conn=conn) is True else 1
+        return 0 if libempyre.runmodule(args, "startup.main", conn=conn) is True else 1
 
 
 def main_exit_code(args) -> int:
     """A normal run verifies the install first. A failed verify aborts with 1; the game does not start."""
-    from .startup import main as startup_main
-
     with _connect_for_gate(args) as conn:
-        if startup_main.main(args, conn=conn) is not True:
+        if libempyre.runmodule(args, "startup.main", conn=conn) is not True:
             io.echo(
                 "empyre: not installed or incomplete; run 'empyre --install' as a superuser",
                 level="error",

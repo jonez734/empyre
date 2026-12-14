@@ -15,9 +15,11 @@ def test_the_feed_reserves_under_the_app_identity():
 
 
 def test_the_install_creates_the_identity_before_the_bank_step():
-    src = inspect.getsource(entry.run_install)
-    assert "ensure_empyre_identity" in src
-    assert src.index("ensure_empyre_identity") < src.index("bank_install.fund_app")
+    """The identity is a step, and it runs before the bank funding step (install order is pinned in STEPS)."""
+    from empyre import install
+
+    assert "identity" in install.STEPS
+    assert install.STEPS.index("identity") < install.STEPS.index("fund_app")
 
 
 def test_the_install_step_runs_the_identity_for_empyre(monkeypatch):

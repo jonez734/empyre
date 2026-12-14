@@ -10,8 +10,12 @@ never from input.
 
 from bbsengine6 import module as bbs_module
 
+# The install's steps, in order. The schema step (startup, the object import) runs first: the shops and seeds reference
+# the tables it creates. The verify is not a step; run_install runs it last, through the startup module.
 STEPS = (
+    "startup",
     "precheck",
+    "identity",
     "fund_app",
     "counterparties",
     "currency",
@@ -19,7 +23,6 @@ STEPS = (
     "market",
     "sawmill",
     "shop_float",
-    "startup",
 )
 
 _PACKAGE = "empyre.install"

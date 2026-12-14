@@ -10,15 +10,20 @@ from empyre import __main__ as em
 
 
 def test_the_install_ensures_the_bank_and_shop_objects_before_empyre_objects():
+    """The schema step (install.startup, which creates the empyre objects) runs after the bank and shop objects are
+    ensured, which happens before the first runmodule. Order is pinned by the gate and STEPS."""
+    from empyre import install
+
+    assert install.STEPS[0] == "startup"
     src = inspect.getsource(em.run_install)
-    assert "_ensure_bank_and_shop" in src
-    assert src.index("_ensure_bank_and_shop") < src.index("checkempyre.main(args, conn=conn)")
+    assert src.index("_ensure_bank_and_shop") < src.index("install_pkg.register()")
 
 
 def test_the_install_checks_the_zoid6_pool_before_seeding():
-    src = inspect.getsource(em.run_install)
-    assert "_require_zoid6_pool" in src
-    assert src.index("_require_zoid6_pool") < src.index("fund_app")
+    """The pool precheck is the first step that writes nothing: it runs before fund_app and every seed."""
+    from empyre import install
+
+    assert install.STEPS.index("precheck") < install.STEPS.index("fund_app")
 
 
 def test_the_pool_check_refuses_when_zoid6_has_not_issued_the_pool():
