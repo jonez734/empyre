@@ -58,4 +58,6 @@ Run as `psql -v ON_ERROR_STOP=1 -1 -d zoid6 -f <file>`, in this order.
 - [x] `empyre --install --databasename=zoid6test` completed as superuser (jam), after `zoid6 --install` topped the pool up.
 - [x] end state verified: zoid6_bank 9,895,677 credits; empyre_bank 100,000 coins; ironworks_bank 1,000 and barbarians_bank 600 (floats); sawmill_mainland_1 9,999 (seeded once); shops ironworks and market; empyre has 21 tables owned by zoid6.
 - [x] rerun: a second run after completion moves no money (balances unchanged).
-- [ ] the same run on zoid6 (live): not yet; needs a backup and jam.
+- [x] the same run on zoid6 (live): `zoid6 --install --databasename=zoid6` and `empyre --install` completed as jam.
+- [x] live empyre schema checked by opencode: 21 tables, owned by zoid6.
+- [ ] live balances and shops (bank and shop tables are not readable by opencode): jam to confirm zoid6_bank, empyre_bank, ironworks_bank, barbarians_bank, sawmill_mainland_1, and shop.__shop.
