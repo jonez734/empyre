@@ -44,7 +44,7 @@ def _run(results):
 def test_every_step_runs_through_runmodule_in_order():
     code, calls, conn, reg = _run({})
     names = [n for n, _ in calls]
-    expected = ["install." + s for s in install_pkg.STEPS] + ["startup.main"]
+    expected = ["install." + s for s in install_pkg.STEPS] + ["startup"]
     assert names == expected, names
     assert code == 0
 
@@ -112,5 +112,5 @@ def test_install_imports_no_step_module_directly():
 def test_the_verify_entry_points_run_the_startup_module_through_runmodule():
     for fn in (em.run_startup_check, em.main_exit_code):
         src = inspect.getsource(fn)
-        assert 'runmodule(args, "startup.main"' in src, fn.__name__
-        assert "startup_main" not in src, fn.__name__
+        assert 'runmodule(args, "startup"' in src, fn.__name__
+        assert "startup.main" not in src and "startup_main" not in src, fn.__name__

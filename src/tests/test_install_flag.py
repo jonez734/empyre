@@ -63,7 +63,7 @@ def test_a_superuser_passes_the_gate_and_runs_the_steps(steps):
         rc = em.run_install(args)
     assert rc == 0
     from empyre import install as install_pkg
-    assert steps["calls"] == ["install." + s for s in install_pkg.STEPS] + ["startup.main"]
+    assert steps["calls"] == ["install." + s for s in install_pkg.STEPS] + ["startup"]
 
 
 def test_install_fails_when_empyre_bank_cannot_be_funded(steps):
@@ -85,7 +85,7 @@ def test_install_fails_when_empyre_bank_cannot_be_funded(steps):
 def _verify_answers(result):
     """runmodule answers the verify (startup.main) with ``result``; any other step passes."""
     def answer(args, name, **kwargs):
-        return result if name == "startup.main" else True
+        return result if name == "startup" else True
     return answer
 
 
@@ -94,7 +94,7 @@ def test_startup_flag_runs_verify_and_returns_its_result():
     with patch("empyre.__main__._connect_for_gate", return_value=MagicMock()), \
             patch("empyre.lib.runmodule", side_effect=_verify_answers(False)) as rm:
         assert em.run_startup_check(args) == 1
-    assert rm.call_args.args[1] == "startup.main"
+    assert rm.call_args.args[1] == "startup"
 
 
 def test_startup_flag_returns_zero_when_verify_passes():

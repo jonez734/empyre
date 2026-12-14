@@ -53,7 +53,7 @@ def run_install(args) -> int:
                 io.echo(f"empyre --install failed at step {step!r}", level="error")
                 return 1
         # The verify runs last, once every shop and seed exists; it is the read-only startup module.
-        if libempyre.runmodule(args, "startup.main", conn=conn) is not True:
+        if libempyre.runmodule(args, "startup", conn=conn) is not True:
             io.echo("empyre --install failed: objects are not all present", level="error")
             return 1
     io.echo("empyre --install complete", level="ok")
@@ -63,13 +63,13 @@ def run_install(args) -> int:
 def run_startup_check(args) -> int:
     """``empyre --startup``: the read-only verify. 0 when every object is installed, 1 otherwise."""
     with _connect_for_gate(args) as conn:
-        return 0 if libempyre.runmodule(args, "startup.main", conn=conn) is True else 1
+        return 0 if libempyre.runmodule(args, "startup", conn=conn) is True else 1
 
 
 def main_exit_code(args) -> int:
     """A normal run verifies the install first. A failed verify aborts with 1; the game does not start."""
     with _connect_for_gate(args) as conn:
-        if libempyre.runmodule(args, "startup.main", conn=conn) is not True:
+        if libempyre.runmodule(args, "startup", conn=conn) is not True:
             io.echo(
                 "empyre: not installed or incomplete; run 'empyre --install' as a superuser",
                 level="error",

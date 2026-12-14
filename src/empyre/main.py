@@ -84,7 +84,7 @@ def main(args, **kwargs):
         level="debug",
     )
 
-    if lib.runmodule(args, "startup.main") is False:
+    if lib.runmodule(args, "startup") is False:
         io.echo("empyre: startup module does not run", level="error")
         return False
 
