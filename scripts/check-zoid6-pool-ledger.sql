@@ -7,3 +7,11 @@ from bank.__transaction t
 join bank.__account a on a.id = t.accountid
 where a.moniker = 'zoid6_bank'
 order by t.id;
+
+-- Reconcile: the pool balance must equal issued minus everything debited. Any difference means a write bypassed the ledger.
+select
+  (select balance from bank.__account where moniker = 'zoid6_bank') as balance,
+  (select coalesce(sum(t.amount), 0) from bank.__transaction t join bank.__account a on a.id = t.accountid
+     where a.moniker = 'zoid6_bank' and t.transactiontype = 'issue') as issued,
+  (select coalesce(sum(t.amount), 0) from bank.__transaction t join bank.__account a on a.id = t.accountid
+     where a.moniker = 'zoid6_bank' and t.transactiontype in ('allocate_out', 'building_seed', 'remove')) as debited;
