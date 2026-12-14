@@ -32,11 +32,11 @@ Each module has `init`, `access`, `buildargs`, and `main(args, **kwargs) -> bool
 - [ ] `install/fund_app.py`: `empyre_bank` via `Account.ensure`, funded through `install_app_account(conn=...)`
 - [ ] `install/counterparties.py`: `barbarians_bank`, `ironworks_bank` via `Account.ensure`
 - [ ] `install/currency.py`: `set_empyre_currency` on the passed conn
-- [ ] `install/iron_works.py`: `ensure_town_shop("ironworks", ...)` and Iron Works items
+- [x] `install/ironworks.py` (renamed from `iron_works`; 659340c): `ensure_town_shop("ironworks", ...)` and Iron Works items
 - [ ] `install/market.py`: `ensure_town_shop("market", ..., "barbarians_bank", ...)` and market items
 - [ ] `install/sawmill.py`: `create_sawmill` on the passed conn
 - [ ] `install/shop_float.py`: float per shop, one run per shop
-- [x] `install/startup.py` (runmodule name `install.startup`): the install's schema objects, moved from `startup/main.py` (e319798); creates no shop rows
+- [x] `install/objects.py` (runmodule name `objects`, renamed from `install.startup`; 4d5bde4): the install's schema objects, moved from `startup/main.py` (e319798); creates no shop rows
 
 Each module gets tests for: uses the passed `conn` only (no second session), creates its rows once, a rerun changes nothing, returns `False` with no partial write.
 
