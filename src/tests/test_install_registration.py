@@ -58,15 +58,16 @@ def test_register_is_idempotent():
 
 @pytest.mark.unit
 def test_an_unregistered_install_step_is_refused_by_runmodule():
+    """The gate is bbsengine6's module.run: with registration required, an unregistered step is imported but not run."""
     from empyre import lib as libempyre
+    from empyre.install import precheck
 
     bbs_module.set_require_registration(True)
     bbs_module.unregister("empyre.install.precheck")
     args = MagicMock(debug=False, argv=[], databasename="zoid6test")
-    with patch.object(bbs_module, "run") as run:
+    with patch.object(precheck, "main", side_effect=AssertionError("an unregistered step must not run")):
         result = libempyre.runmodule(args, "install.precheck", conn=MagicMock())
     assert result is False
-    run.assert_not_called()
 
 
 @pytest.mark.unit

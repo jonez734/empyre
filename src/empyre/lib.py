@@ -797,8 +797,9 @@ def runmodule(args, modulename: str, **kwargs: dict):
 
 #    io.echo(f"empyre.lib.runmodule.120: {x=} {modulename=} {kwargs=}", level="debug")
 
-    if checkmodule(args, modulename, **kwargs) is False:
-        # io.echo(f"empyre.lib.runmodule.120: check of module {x!r} failed.", level="error")
+    # An unimportable module is refused here, as a boolean. Every other check (registration, signature, access) is
+    # made once, by module.run, so the registration line is not printed twice.
+    if not module.is_importable(x):
         return False
 
     return module.run(args, x, **kwargs)
