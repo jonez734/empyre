@@ -60,4 +60,5 @@ Run as `psql -v ON_ERROR_STOP=1 -1 -d zoid6 -f <file>`, in this order.
 - [x] rerun: a second run after completion moves no money (balances unchanged).
 - [x] the same run on zoid6 (live): `zoid6 --install --databasename=zoid6` and `empyre --install` completed as jam.
 - [x] live empyre schema checked by opencode: 21 tables, owned by zoid6.
+- [x] rerun on live zoid6: a second `empyre --install` moved no money (confirmed by jam).
 - [ ] live balances and shops (bank and shop tables are not readable by opencode): jam to confirm zoid6_bank, empyre_bank, ironworks_bank, barbarians_bank, sawmill_mainland_1, and shop.__shop.
