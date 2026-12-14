@@ -44,3 +44,12 @@ Run as `psql -v ON_ERROR_STOP=1 -1 -d zoid6 -f <file>`, in this order.
 
 - [ ] partial install state: restore the affected schema from the step-0 dump, then re-run `empyre --install`
 - [ ] a misbehaving migration: each runs in one transaction, so a failure rolls back. Restore from the dump only if it committed and the result is wrong.
+
+## zoid6test rehearsal (what ran, what it proved)
+
+- [x] schema step created `empyre AUTHORIZATION zoid6` on zoid6test (after the schema was dropped by jam)
+- [x] objects step ran: 21 classes, member flag, views, owner pass, grants (rolled back with the later failure)
+- [ ] precheck refused: `zoid6_bank` has no pool. Correct behaviour. Needs `zoid6 --install`, which is superuser-gated and
+      needs bed installed first. Run it as a superuser on zoid6test, then re-run the steps.
+- [ ] `empyre --install` full run: blocked at the superuser gate for `opencode` (expected). Run as a superuser.
+- [ ] market fixtures (6): pass once the datecreated migration and the empyre schema are on zoid6test.
