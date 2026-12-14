@@ -82,3 +82,12 @@ allocate writes 'allocate from <pool>: <reason>', so it never matched. Fixed in 
       uses the balance rule (`get_balance > 0`). The source is at 3ef4b07. Build and install a zoid6 wheel from HEAD before
       rerun 3, or the pool can be re-issued again.
 - [ ] /home/jam/.venv has no zoid6 package: `zoid6 --install` from that venv is not the deployed code.
+
+## zoid6 deploy: wheels then venv (run as jam; no --force-wheels)
+
+- [ ] `sudo -u zoid6 /home/zoid6/venv/bin/deploy --dry-run zoid6.wheels` : expect the build helper line and no copy
+- [ ] `sudo -u zoid6 /home/zoid6/venv/bin/deploy zoid6.wheels` : stamp mismatch triggers the build (4 of 5 HEADs differ)
+- [ ] check the staged wheels: zoid6 newer than 0.5.0.dev20261211151629, bbsengine6 newer than 0.5.1.dev20261214112152
+- [ ] `sudo -u zoid6 /home/zoid6/venv/bin/deploy --prefix=/home/zoid6/venv/ zoid6.venv`: expect upgrades, not already-installed
+- [ ] verify inside /home/zoid6/venv: `pool_already_issued` in zoid6/install_bank.py; `allocate from %` in bbsengine6/bank/bank.py
+- [ ] then rerun 3 and `psql -d zoid6 -f scripts/check-zoid6-pool-ledger.sql`
