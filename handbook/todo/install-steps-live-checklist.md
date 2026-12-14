@@ -91,3 +91,14 @@ allocate writes 'allocate from <pool>: <reason>', so it never matched. Fixed in 
 - [ ] `sudo -u zoid6 /home/zoid6/venv/bin/deploy --prefix=/home/zoid6/venv/ zoid6.venv`: expect upgrades, not already-installed
 - [ ] verify inside /home/zoid6/venv: `pool_already_issued` in zoid6/install_bank.py; `allocate from %` in bbsengine6/bank/bank.py
 - [ ] then rerun 3 and `psql -d zoid6 -f scripts/check-zoid6-pool-ledger.sql`
+
+## zoid6 deploy result (wheels and venv)
+
+- [x] `deploy zoid6.wheels` built and staged 6 wheels: zoid6 0.5.1.dev20261214164425, bbsengine6 0.5.1.dev20261214164422.
+- [x] `deploy zoid6.venv` installed them. Verified in /home/zoid6/venv: zoid6/install_bank.py has pool_already_issued;
+      bbsengine6/bank/bank.py has `allocate from %`.
+- [ ] stamp NOT written: /home/opencode/data/work/dist-wheels/zoid6-build.stamp was owned by opencode (Dec 11), and the
+      deploy wrote none. The stale stamp was moved aside to zoid6-build.stamp.stale-opencode-owned. Next wheels run: check
+      the stamp exists and names the current HEADs (3ef4b07, 6b31119, ...). If it is still missing, the cause is the
+      deploy user's write, not the source.
+- [ ] rerun 3 on live, then scripts/check-zoid6-pool-ledger.sql.
