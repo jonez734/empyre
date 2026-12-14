@@ -25,3 +25,17 @@ def test_create_shop_float_takes_the_install_connection():
 def test_create_sawmill_uses_the_passed_connection_not_a_new_one():
     src = inspect.getsource(bank_install.create_sawmill)
     assert "database.connect(args, pool=pool)" not in src
+
+
+def test_create_market_writes_through_the_generic_helpers_not_raw_sql():
+    """The market's rows are written by the same ensure_town_shop and ensure_items the market step uses: one write path,
+    and no raw shop SQL left in the seed."""
+    src = inspect.getsource(market_seed.create_market)
+    assert "insert into shop." not in src
+    assert "ensure_items" in src or "items_for_shop" in src
+
+
+def test_no_install_path_depends_on_the_shared_connection_class():
+    import pathlib
+    for f in ("src/empyre/shop_float.py", "src/empyre/bank_install.py", "src/empyre/market/seed.py"):
+        assert "_shared(" not in pathlib.Path(f).read_text(encoding="utf-8"), f

@@ -42,21 +42,26 @@ Each module gets tests for: uses the passed `conn` only (no second session), cre
 
 ## 3. run_install rewrite (`src/empyre/__main__.py`)
 
-- [ ] restore `__main__.py` from HEAD (discards the broken working-tree diff)
-- [ ] one `libempyre.runmodule(args, "<module>", conn=conn)` per step, in order, on one session
-- [ ] stop at the first `False`, return 1; no direct imports of install, startup, bank, or shop modules
-- [ ] remove `_shared` from `bank_install.py` once no step uses it
-- [ ] check `runmodule` returns `main`'s value (already confirmed by probe)
+- [x] restore `__main__.py` from HEAD (discards the broken working-tree diff)
+- [x] one `libempyre.runmodule(args, "install.<step>", conn=conn)` per step, in order, on one session (aef92d6)
+- [x] stop at the first `False`, return 1; no direct imports of install, startup, bank, or shop modules
+- [x] remove `_shared`: no reference left in empyre; `create_sawmill` and `create_shop_float` take `database.connect(conn=...)`
+- [x] check `runmodule` returns `main`'s value (confirmed by probe)
 
 ## 4. Registration
 
-- [ ] empyre registers each module it runs with bbsengine6's module registry
-- [ ] a test that an unregistered module name is refused by `runmodule`
-- [ ] module names come from a fixed list in code, never from input
+- [x] empyre registers each step with bbsengine6's `register_steps` (generic, in bbsengine6 module.py; 5bdfc7a)
+- [x] a test that an unregistered module name is refused by `runmodule` (test_install_registration)
+- [x] module names come from the fixed `STEPS` tuple in code, never from input
 
 ## Verification
 
-- [ ] empyre suite against `captures/baseline-failures-pre-startup-fix.txt`: no new failures (168 DB-environment failures are the known baseline)
+- [x] empyre suite against `captures/baseline-ids.txt`: no new failures from the install work, except 6 market fixtures blocked on the live datecreated migration (see Known blocked)
+- [x] bbsengine6 suite (8 known pre-existing failures) and shop suite pass
+
+## Known blocked
+
+- The market DB fixtures (test_market_seed x5, test_market_restock x1) fail on the test database: `shop.__shop` there has no `datecreated`. Run `migrate_shop_datecreated.sql` against zoid6test (or the live checklist step 1) and they pass.
 - [ ] bbsengine6 suite and shop suite (126) unchanged
 - [ ] the live install is verified by the checklist, not here (`opencode` is not a superuser on zoid6test)
 

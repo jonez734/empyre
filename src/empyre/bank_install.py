@@ -110,28 +110,6 @@ def set_empyre_currency(conn) -> dict:
 SAWMILL_MONIKER = "sawmill_mainland_1"
 
 
-class _shared:
-    """The caller's connection when one is given (the install's, so it sees the tables it created and commits with the
-    install); otherwise a new one that is committed on exit. Used by the install seeds."""
-
-    def __init__(self, args, pool, conn):
-        self.args, self.pool, self.conn = args, pool, conn
-        self._own = None
-
-    def __enter__(self):
-        from bbsengine6 import database
-
-        if self.conn is not None:
-            return self.conn
-        self._own = database.connect(self.args, pool=self.pool)
-        return self._own.__enter__()
-
-    def __exit__(self, *exc):
-        if self._own is not None:
-            return self._own.__exit__(*exc)
-        return False
-
-
 def create_sawmill(args, pool=None, conn=None) -> dict:
     """Seed the one default sawmill: unowned, at mainland, with its own account funded from zoid6_bank.
 
@@ -149,7 +127,7 @@ def create_sawmill(args, pool=None, conn=None) -> dict:
     svc.account.get_or_create(POOL_ACCOUNT, 0)
     owned = conn is None
     try:
-        with _shared(args, pool, conn) as conn:
+        with database.connect(args, pool=pool, conn=conn) as conn:
             with database.cursor(conn) as cur:
                 # Seeded once: the building row, the sawmill's account, or its seed ledger row means it was seeded already.
                 # Checking only the building row let a deleted row seed the sawmill a second time.
