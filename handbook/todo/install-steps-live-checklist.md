@@ -57,8 +57,10 @@ Run as `psql -v ON_ERROR_STOP=1 -1 -d zoid6 -f <file>`, in this order.
 - [x] install_app_account tops up to the allocation (c3f84b7); the verify is registered (d0a20d4).
 - [x] `empyre --install --databasename=zoid6test` completed as superuser (jam), after `zoid6 --install` topped the pool up.
 - [x] end state verified: zoid6_bank 9,895,677 credits; empyre_bank 100,000 coins; ironworks_bank 1,000 and barbarians_bank 600 (floats); sawmill_mainland_1 9,999 (seeded once); shops ironworks and market; empyre has 21 tables owned by zoid6.
-- [x] rerun: a second run after completion moves no money (balances unchanged).
+- [x] rerun on zoid6test: a second run moved money (balance rule); corrected: see the live section below.
 - [x] the same run on zoid6 (live): `zoid6 --install --databasename=zoid6` and `empyre --install` completed as jam.
 - [x] live empyre schema checked by opencode: 21 tables, owned by zoid6.
-- [x] rerun on live zoid6: a second `empyre --install` moved no money (confirmed by jam).
+- [x] rerun on live zoid6: a second `empyre --install` moved 205,333 (203,333 re-issued to the pool, 2,000 back to empyre_bank).
+      Cause: the balance rule (c3f84b7, edb0cfd) treated a drawn-down pool and app as a shortfall. Fixed: bbsengine6 2281f05 (app funded once, by its allocation row); zoid6 bd96364 (pool issued once, by its issue row). Earlier report that it moved no money was wrong.
+- [ ] jam: rerun `empyre --install` on live after these fixes deploy, and run scripts/check-zoid6-pool-ledger.sql: the reconciliation must show balance = issued - debited, and no new issue row.
 - [ ] live balances and shops (bank and shop tables are not readable by opencode): jam to confirm zoid6_bank, empyre_bank, ironworks_bank, barbarians_bank, sawmill_mainland_1, and shop.__shop.
