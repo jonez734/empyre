@@ -14,14 +14,14 @@ Decisions (from the planning discussion):
 - [x] `insert(on_conflict="nothing", conflict=...)`, `update(where=..., where_not=...)`, `raise_on_error` (84d5c10)
 - [x] casino table accounts via `Account.ensure(..., currency="tokens")` (a609a1c)
 
-## 1. Helpers (`src/empyre/startup/helpers.py`)
+## 1. Helpers (`src/empyre/install/helpers.py`; moved from `startup/helpers.py` in 4d5bde4)
 
 Tests first.
 
-- [ ] `ensure_town_shop(args, moniker, location, bankaccount, modulepath, **kwargs)`: `Account.ensure` (coins), then `ensure_shop`, then the `empyre.__shop` town row. Uses the passed `conn` only.
-- [ ] a rerun changes nothing; the account row precedes the shop row; the commit is left to the caller
-- [ ] `ensure_items(conn, shop, items)`: one writer for Iron Works and market items and stock, using `insert(on_conflict="nothing", conflict=["moniker"])`
-- [ ] `ensure_town_shop` writes both rows for `ironworks` and `market`, with `barbarians_bank` for market
+- [x] `ensure_town_shop(args, moniker, location, bankaccount, modulepath, **kwargs)`: `Account.ensure` (coins), then `ensure_shop`, then the `empyre.__shop` town row. Uses the passed `conn` only (affda1f, 4d5bde4).
+- [x] a rerun changes nothing; the account row precedes the shop row; the commit is left to the caller (test_install_helpers)
+- [x] `ensure_items`: now bbsengine6's generic writer, `bbsengine6.shop.items.ensure_items(args, conn, shop, items)` (5dd065b). empyre re-exports it. Uses `insert(on_conflict="nothing")`.
+- [x] `ensure_town_shop` writes both rows for `ironworks` and `market`, with `barbarians_bank` for market (install/ironworks.py, install/market.py)
 
 ## 2. Step modules (`src/empyre/install/`)
 
@@ -33,7 +33,7 @@ Each module has `init`, `access`, `buildargs`, and `main(args, **kwargs) -> bool
 - [ ] `install/counterparties.py`: `barbarians_bank`, `ironworks_bank` via `Account.ensure`
 - [ ] `install/currency.py`: `set_empyre_currency` on the passed conn
 - [x] `install/ironworks.py` (renamed from `iron_works`; 659340c): `ensure_town_shop("ironworks", ...)` and Iron Works items
-- [ ] `install/market.py`: `ensure_town_shop("market", ..., "barbarians_bank", ...)` and market items
+- [x] `install/market.py`: `ensure_town_shop("market", ..., "barbarians_bank", ...)` and market items
 - [ ] `install/sawmill.py`: `create_sawmill` on the passed conn
 - [ ] `install/shop_float.py`: float per shop, one run per shop
 - [x] `install/objects.py` (runmodule name `objects`, renamed from `install.startup`; 4d5bde4): the install's schema objects, moved from `startup/main.py` (e319798); creates no shop rows
@@ -68,4 +68,4 @@ Each module gets tests for: uses the passed `conn` only (no second session), cre
 ## Commits
 
 One concern each, explicit paths, nothing pushed:
-helpers; each step module with its tests; `startup/install.py`; `run_install` rewrite; `_shared` removal; registration.
+helpers; each step module with its tests; `install/objects.py` (was `startup/install.py`); `run_install` rewrite; `_shared` removal; registration.
