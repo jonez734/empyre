@@ -103,8 +103,8 @@ def _restock(args, pool):
 
 def show_help(**_kw) -> None:
     """The Iron Works help: the top-level letters, then the shop's prices (from the database, not config)."""
-    io.echo("{f6}Welcome to the Iron Works.")
-    io.echo("B buy  S sell  L list  ? or F1 help  R restock (sysop)  X leave")
+    io.echo("{/all}{f6}Welcome to the Iron Works.")
+    io.echo("B buy  S sell  L list  ? or F1 help  R restock (sysop)  (X) leave")
 
 
 HELP_FRAGMENT = "F1=Help"
@@ -145,7 +145,7 @@ def run_loop(args, player, sysop: bool, owner: bool, pool=None) -> None:
 def _shop_loop(args, player, letters, pool):
     while True:
         choice = io.inputchoice(
-            f"{{promptcolor}}iron works [" + letters + "]: {{inputcolor}}", letters, "X",
+            f"{{promptcolor}}iron works [{{optioncolor}}{letters}{{promptcolor}}]: {{inputcolor}}", letters, "X",
             help=show_help,
         )
         if choice in (None, "", "X"):
