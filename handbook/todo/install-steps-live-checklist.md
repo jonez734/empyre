@@ -113,3 +113,11 @@ allocate writes 'allocate from <pool>: <reason>', so it never matched. Fixed in 
 - ONE live step remains: `empyre --install --databasename=zoid6` as jam, then `scripts/check-zoid6-pool-ledger.sql`.
   Expect no new `issue` row and no new `allocate_out` to `empyre_bank`, and balance = issued - debited.
 - Earlier rerun records (rerun 2 moved 205,333; the 'no money moved' note was wrong) are corrected above.
+
+## Deploy and rerun check (jam reports: completed, no new issues)
+
+- [x] zoid6.wheels and zoid6.venv deployed. Installed: zoid6 0.5.1.dev20261214172812, bbsengine6 0.5.1.dev20261214172809.
+- [x] installed zoid6 has the dict-row pool marker (`fetchone()["exists"]`); installed bbsengine6 has `allocate from %`.
+- [x] rerun on live: no new issue row, no new allocate_out to empyre_bank (reported by jam).
+- [ ] stamp is stale for zoid6: it names 3ef4b07, but the deployed zoid6 includes 3228522 (committed 12:05, wheel built 12:28).
+      Source HEADs now: bbsengine6/py f413d60 (docs only since 6b31119), zoid6/src 3228522. The next zoid6.wheels run will rebuild.
