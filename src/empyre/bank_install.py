@@ -147,6 +147,7 @@ def create_sawmill(args, pool=None, conn=None) -> dict:
     coins = seed_credits * buildings.credit_to_coin_rate()
     svc = bank.BankService(args)
     svc.account.get_or_create(POOL_ACCOUNT, 0)
+    owned = conn is None
     try:
         with _shared(args, pool, conn) as conn:
             with database.cursor(conn) as cur:
@@ -164,7 +165,7 @@ def create_sawmill(args, pool=None, conn=None) -> dict:
             debit = svc.remove_funds(POOL_ACCOUNT, seed_credits, transaction_type="building_seed",
                                      description=f"seed {SAWMILL_MONIKER}", conn=conn)
             if not debit.get("success"):
-                conn.rollback()
+                _finish(conn, owned, commit=False)
                 return {"success": False, "message": debit.get("message", "pool debit refused")}
             # The building's coins live in a coins account. get_or_create would make it credits (the bank default), so set it.
             with database.cursor(conn) as cur:
@@ -181,7 +182,18 @@ def create_sawmill(args, pool=None, conn=None) -> dict:
                     "values (%s, 'sawmill', 'mainland', %s)",
                     (SAWMILL_MONIKER, SAWMILL_MONIKER),
                 )
-            conn.commit()
+            _finish(conn, owned, commit=True)
     except Exception as e:
         return {"success": False, "message": str(e).splitlines()[0]}
     return {"success": True, "message": f"{SAWMILL_MONIKER} seeded with {coins} coins", "coins": coins}
+
+
+def _finish(conn, owned: bool, *, commit: bool) -> None:
+    """Commit or roll back only a session this step opened. A caller's session is the caller's to finish, so a later
+    failure in the install undoes this step's writes with the rest."""
+    if not owned:
+        return
+    if commit:
+        conn.commit()
+    else:
+        conn.rollback()

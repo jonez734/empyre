@@ -32,6 +32,7 @@ def float_for(shop: str, path=None) -> int:
 def create_shop_float(args, shop: str, pool=None, config=None, conn=None) -> dict:
     """Seed ``shop``'s account from empyre_bank, once. One transaction; a rerun finds the marker and changes nothing."""
     amount = float_for(shop, config)
+    owned = conn is None
     svc = bank.BankService(args)
     try:
         from .bank_install import _shared
@@ -48,11 +49,21 @@ def create_shop_float(args, shop: str, pool=None, config=None, conn=None) -> dic
                     return {"success": True, "message": f"{shop} already has its float"}
             debit = svc.remove_funds(POOL, amount, transaction_type="shop_float", description=f"float for {shop}", conn=conn)
             if not debit.get("success"):
-                conn.rollback()
+                _finish(conn, owned, commit=False)
                 return {"success": False, "message": debit.get("message", f"{POOL} cannot fund {amount}")}
             svc.add_funds(account, amount, transaction_type="shop_float", description=f"float from {POOL}", conn=conn,
                           shopmoniker=shop)
-            conn.commit()
+            _finish(conn, owned, commit=True)
     except Exception as e:
         return {"success": False, "message": str(e).splitlines()[0]}
     return {"success": True, "message": f"{shop} seeded with {amount}", "float": amount}
+
+
+def _finish(conn, owned: bool, *, commit: bool) -> None:
+    """Commit or roll back only a session this step opened. A caller's session is finished by the install."""
+    if not owned:
+        return
+    if commit:
+        conn.commit()
+    else:
+        conn.rollback()
