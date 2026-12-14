@@ -239,3 +239,85 @@ def test_shop_float_stops_at_the_first_failed_shop():
     with patch.object(m, "create_shop_float", side_effect=results) as csf:
         assert m.main(_args(), conn=MagicMock()) is False
     assert csf.call_count == 1
+
+
+@pytest.mark.unit
+def test_counterparties_reads_the_iron_works_counterparty_from_the_config_file(tmp_path):
+    """The Iron Works counterparty comes from ironworks.counterparty in zoid6.json, read as a file, not a dict."""
+    import json
+
+    m = _mod("counterparties")
+    cfg = tmp_path / "zoid6.json"
+    cfg.write_text(json.dumps({"ironworks": {"counterparty": "shopbank_x"}}), encoding="utf-8")
+    assert m.counterparty_names(str(cfg)) == ("barbarians_bank", "shopbank_x")
+
+
+@pytest.mark.unit
+def test_create_sawmill_does_not_commit_or_roll_back_a_passed_conn():
+    """On the install's conn the sawmill is one step of one transaction: it must leave commit and rollback to the
+    install, so a later failure undoes the earlier steps together."""
+    from empyre import bank_install
+
+    conn = MagicMock()
+    cur = MagicMock()
+    cur.fetchone.return_value = {"seeded": False}
+    conn.cursor.return_value.__enter__.return_value = cur
+    with patch("empyre.bank_install.bank.BankService") as svc, \
+         patch("empyre.buildings.building_seed_credits", return_value=5000), \
+         patch("empyre.buildings.credit_to_coin_rate", return_value=2):
+        svc.return_value.remove_funds.return_value = {"success": False, "message": "pool too short"}
+        result = bank_install.create_sawmill(_args(), conn=conn)
+    assert result["success"] is False
+    conn.rollback.assert_not_called()
+    conn.commit.assert_not_called()
+
+
+@pytest.mark.unit
+def test_create_sawmill_success_on_a_passed_conn_leaves_the_commit_to_the_caller():
+    from empyre import bank_install
+
+    conn = MagicMock()
+    cur = MagicMock()
+    cur.fetchone.return_value = {"seeded": False}
+    conn.cursor.return_value.__enter__.return_value = cur
+    with patch("empyre.bank_install.bank.BankService") as svc, \
+         patch("empyre.buildings.building_seed_credits", return_value=5000), \
+         patch("empyre.buildings.credit_to_coin_rate", return_value=2):
+        svc.return_value.remove_funds.return_value = {"success": True}
+        svc.return_value.add_funds.return_value = {"success": True}
+        result = bank_install.create_sawmill(_args(), conn=conn)
+    assert result["success"] is True
+    conn.commit.assert_not_called()
+
+
+@pytest.mark.unit
+def test_shop_float_does_not_commit_or_roll_back_a_passed_conn():
+    """The float is one step of the install's transaction, so it leaves commit and rollback to the install."""
+    from empyre import shop_float
+
+    conn = MagicMock()
+    cur = MagicMock()
+    cur.fetchone.side_effect = [{"bankaccount": "ironworks_bank"}, None]
+    conn.cursor.return_value.__enter__.return_value = cur
+    with patch("empyre.shop_float.bank.BankService") as svc:
+        svc.return_value.remove_funds.return_value = {"success": True}
+        svc.return_value.add_funds.return_value = {"success": True}
+        result = shop_float.create_shop_float(_args(), "ironworks", conn=conn)
+    assert result["success"] is True
+    conn.commit.assert_not_called()
+    conn.rollback.assert_not_called()
+
+
+@pytest.mark.unit
+def test_shop_float_refusal_on_a_passed_conn_is_not_rolled_back_here():
+    from empyre import shop_float
+
+    conn = MagicMock()
+    cur = MagicMock()
+    cur.fetchone.side_effect = [{"bankaccount": "ironworks_bank"}, None]
+    conn.cursor.return_value.__enter__.return_value = cur
+    with patch("empyre.shop_float.bank.BankService") as svc:
+        svc.return_value.remove_funds.return_value = {"success": False, "message": "pool short"}
+        result = shop_float.create_shop_float(_args(), "ironworks", conn=conn)
+    assert result["success"] is False
+    conn.rollback.assert_not_called()
