@@ -12,11 +12,17 @@ and is not decided by that plan. Changing it is a separate, reviewed step.
   checks relation owners (`9ed21d2`).
 
 
-- `empyre --install` (superuser only; refuses before any DDL via `checksuperuser`). Runs the owner gate
-  (schema `empyre` created or reassigned to `zoid6`), imports the classes, moves objects to `zoid6`, grants roles,
-  then verifies. Aborts at the first failing step.
-- `empyre --startup`: read-only verify. Exit 0 when installed, 1 otherwise.
+- `empyre --install` (superuser only; refuses before any DDL via `checksuperuser`). Each step runs through
+  `libempyre.runmodule(args, "install.<step>", conn=conn)` on one connection, in `empyre.install.STEPS`:
+  `schema` (owner gate: schema `empyre` created or reassigned to `zoid6`), `objects` (import the classes, member flag,
+  views, owner pass, grants), `precheck` (zoid6 pool issued), `identity` (message identity), `fund_app` (`empyre_bank`
+  funded once), `counterparties`, `currency`, `ironworks`, `market`, `sawmill`, `shop_float`. The run stops at the first
+  step that returns False. A step funds or issues once, marked by its ledger row, not its balance.
+- After the steps, `libempyre.runmodule(args, "startup", conn=conn)` verifies (read-only).
+- `empyre --startup`: runs the verify (`startup`). Exit 0 when installed, 1 otherwise.
 - A normal `empyre` run verifies first and exits 1 when the install is incomplete; the game does not install.
+- The Iron Works office (`O`) runs bbsengine6's `shop.office` through `runmodule(..., packagename="bbsengine6")`.
+  See bbsengine6 `handbook/specs/module.md` (Running a module from another package).
 - Install as a superuser, for example: `empyre --install --databasename zoid6` (as `jam`). Test install:
   `--databasename zoid6test`.
 
