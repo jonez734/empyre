@@ -2,6 +2,7 @@ import argparse
 
 from bbsengine6 import io, util
 from bbsengine6.menu_next import MenuOption, read_menu
+from bbsengine6.help_keys import add_help_fragment, help_option, remove_help_fragment
 from .. import lib as libempyre
 from .. import player as libplayer
 from . import lib
@@ -32,7 +33,7 @@ TOWN_MENU = (
 )
 
 
-def town_menu_options(run, quit_action=None):
+def town_menu_options(run, quit_action=None, townhelp=None):
     """The town menu as menu_next options. ``run(key, title, target)`` runs the chosen entry.
 
     X is the exit, with Q as its alias. X is reserved for exit in every empyre menu.
@@ -47,6 +48,8 @@ def town_menu_options(run, quit_action=None):
                 action=(lambda _state, k=key, t=title, g=target: run(k, t, g)),
             )
         )
+    # "?" is a listed option, shown with the rest. It runs the same help as F1 (the read loop's help=townhelp).
+    options.append(help_option(townhelp or (lambda **kw: None)))
     options.append(
         MenuOption(
             letter="X",
@@ -101,6 +104,7 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
     def quit_town(_state=None):
         io.echo(":door: {green}Leaving town{/all}")
 
+    add_help_fragment()
     done = False
     while not done:
         libempyre.setbottombar(args, "town menu", player=player)
@@ -108,8 +112,10 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
         player.save()
         menu()
         targets = {key: target for key, _title, target in TOWN_MENU}
-        options = [o for o in town_menu_options(run, quit_action=quit_town)
-                   if o.letter == "X" or offered(targets[o.letter])]
+        # X (exit) and the help option (?) have no town target, so they are always offered. Every other option is a
+        # town entry, offered only when its module passes the check.
+        options = [o for o in town_menu_options(run, quit_action=quit_town, townhelp=townhelp)
+                   if o.letter in ("X", "?") or offered(targets[o.letter])]
         # The prompt lists the offered keys with X (the exit) as the default: "town [(X)CLPRTEY]: ".
         keys = "".join(o.letter for o in options if o.letter != "X")
         prompt = f"{{promptcolor}}town [{{optioncolor}}(X){keys}{{promptcolor}}]: {{inputcolor}}"
@@ -124,4 +130,5 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
         )
         if choice.key == "X":
             done = True
+    remove_help_fragment()
     return True
