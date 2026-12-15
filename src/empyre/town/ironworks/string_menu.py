@@ -24,13 +24,13 @@ def confirm_sale(item: str, count: int, unit: int, total: int, direction: str) -
     """Show what the transaction will charge, then ask yes or no. Only an explicit yes returns True; a no, or a cancelled
     prompt, returns False and the caller changes nothing."""
     verb = "buy" if direction == "buy" else "sell"
-    io.echo(f"{verb.capitalize()} {count} {item} at {unit} each: total {total}.")
-    answer = io.inputboolean(f"{verb.capitalize()} {count} {item} for {total}? (yes/no) ", "N")
+    io.echo(f"{{labelcolor}}{verb.capitalize()} {{valuecolor}}{count} {item}{{labelcolor}} at {{valuecolor}}{unit}{{labelcolor}} each: total {{valuecolor}}{total}{{valuecolor}}.")
+    answer = io.inputboolean(f"{{promptcolor}}Confirm? [{{optioncolor}}(Y)N{{promptcolor}}]", "N")
     return answer is True
 
 
 def ask_count(prompt: str, **kwargs):
-    count = io.inputinteger(prompt, 0, **kwargs)
+    count = io.inputinteger(prompt, 1, **kwargs)
     return None if count is None or count < 1 else count
 
 
@@ -46,7 +46,7 @@ def _buy(args, player, pool):
     item = inputshopitemname(args, pool=pool, prompt="Buy which item? ")
     if item is None:
         return
-    count = ask_count(f"How many {item}? ")
+    count = ask_count(f"{{promptcolor}}How many {item}? {{inputcolor}}")
     if count is None:
         io.echo("Nothing bought.", level="info")
         return
@@ -107,29 +107,8 @@ def show_help(**_kw) -> None:
     io.echo("B buy  S sell  L list  ? or F1 help  R restock (sysop)  (X) leave")
 
 
-HELP_FRAGMENT = "F1=Help"
-
-
-def _default_registry():
-    from bbsengine6 import bottombar
-    return bottombar._resolve_registry()
-
-
-def _target(registry):
-    # An empty registry is falsy (__len__ is 0), so test for None rather than using "or".
-    return _default_registry() if registry is None else registry
-
-
-def add_help_fragment(registry=None) -> None:
-    """Show F1=Help on the bottom bar while the shop runs. register() ignores a duplicate."""
-    _target(registry).register(HELP_FRAGMENT)
-
-
-def remove_help_fragment(registry=None) -> None:
-    """Take F1=Help off the bottom bar when the shop exits."""
-    _target(registry).unregister(HELP_FRAGMENT)
-
-
+# The F1=Help bottom bar fragment and its add/remove are bbsengine6's generic help (help_keys), shared by every menu.
+from bbsengine6.help_keys import HELP_FRAGMENT, add_help_fragment, remove_help_fragment  # noqa: E402,F401
 
 
 def run_loop(args, player, sysop: bool, owner: bool, pool=None) -> None:
@@ -144,8 +123,9 @@ def run_loop(args, player, sysop: bool, owner: bool, pool=None) -> None:
 
 def _shop_loop(args, player, letters, pool):
     while True:
+        letters_prompt = letters.replace("X", "(X)")
         choice = io.inputchoice(
-            f"{{promptcolor}}iron works [{{optioncolor}}{letters}{{promptcolor}}]: {{inputcolor}}", letters, "X",
+            f"{{promptcolor}}ironworks [{{optioncolor}}{letters_prompt}{{promptcolor}}]: {{inputcolor}}", letters, "X",
             help=show_help,
         )
         if choice in (None, "", "X"):
