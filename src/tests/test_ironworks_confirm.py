@@ -37,4 +37,5 @@ def test_the_summary_shows_the_item_count_unit_price_and_total():
 
 def test_the_question_is_a_yes_or_no():
     _, ask, _ = _ask(True)
-    assert "yes" in ask.call_args.args[0].lower() or "y/n" in ask.call_args.args[0].lower()
+    question = ask.call_args.args[0].lower()
+    assert "confirm?" in question and "(y)n" in question  # yes/no with N as the default (c4605eb wording)
