@@ -130,5 +130,9 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
         )
         if choice.key == "X":
             done = True
+        elif choice.key == "?":
+            io.echo("Help")
+            townhelp()
+
     remove_help_fragment()
     return True
