@@ -792,10 +792,11 @@ def refusal_message(modulename: str, reason: str) -> str:
     return _REFUSAL_TEXT.get(reason, _REFUSAL_TEXT["failed"]).format(module=modulename)
 
 
-def runmodule(args, modulename: str, **kwargs: dict):
-    x: str = f"{PACKAGENAME}.{modulename}"
+def runmodule(args, modulename: str, *, packagename=PACKAGENAME, **kwargs: dict):
+    x: str = f"{packagename}.{modulename}"
 
-#    io.echo(f"empyre.lib.runmodule.120: {x=} {modulename=} {kwargs=}", level="debug")
+    # Debug names only: the keyword names, never their values (conn and pool are objects, not text).
+    io.echo(f"empyre.lib.runmodule.120: {x=} {modulename=} keys={sorted(kwargs)}", level="debug")
 
     # An unimportable module is refused here, as a boolean. Every other check (registration, signature, access) is
     # made once, by module.run, so the registration line is not printed twice.

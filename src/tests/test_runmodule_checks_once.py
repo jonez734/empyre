@@ -33,3 +33,12 @@ def test_a_module_is_checked_once_per_run():
          patch.object(libempyre.module, "run", wraps=None, return_value=True) as run:
         libempyre.runmodule(args, "startup", conn=MagicMock())
     chk.assert_not_called()
+
+
+@pytest.mark.unit
+def test_the_debug_echo_names_the_keywords_and_never_prints_their_values():
+    """The debug line lists keyword names only. conn and pool are objects; printing them dumps connection state."""
+    import inspect
+    src = inspect.getsource(libempyre.runmodule)
+    assert "keys=" in src
+    assert "{kwargs=}" not in src and "conn=" not in src.split("runmodule.120")[1][:200]
