@@ -73,3 +73,17 @@ def test_each_key_dispatches_its_module(key, module):
     assert s.wait_for(f"ran {module}", seconds=5), s.text()
     s.type("Q")
     s.wait_exit(10)
+
+
+def test_f1_in_the_town_keeps_x_to_leave():
+    """KEY_F1 shows the town help and keeps the menu; the (X) exit is still offered and leaves the town."""
+    Screen = require_screen()
+    s = _start(Screen)
+    try:
+        s.key("\x1bOP")
+        assert s.wait_for("[X] Exit Town", seconds=5), s.text()
+        assert s.wait_for("town [", seconds=5), s.text()
+        s.type("X")
+        assert s.wait_for("Leaving town", seconds=8), s.text()
+    finally:
+        s.close()
