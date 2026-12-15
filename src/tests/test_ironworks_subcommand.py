@@ -42,3 +42,13 @@ def test_main_sets_the_bottom_bar_and_runs_the_iron_works_menu():
     bar.assert_called_once()
     assert bar.call_args.args[1] == "ironworks"
     screen.assert_called_once()
+
+
+def test_the_subcommand_reaches_the_screen_module_not_a_package_function():
+    """The package exports main as a function, so 'from .town.ironworks import main' gives the function, and screen.main
+    fails. The subcommand must reach the module by its full path."""
+    import inspect
+    src = inspect.getsource(ironworks)
+    assert "from .town.ironworks import main as screen" not in src
+    assert "import_module" in src or "from .town.ironworks.main import" in src or "from .town.ironworks import main as" not in src
+    assert ironworks.screen.__name__ == "empyre.town.ironworks.main"

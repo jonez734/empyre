@@ -4,7 +4,9 @@ module). The shop itself is town/ironworks/main.py (menu_next); this module sets
 from bbsengine6 import io
 
 from . import lib as libempyre
-from .town.ironworks import main as screen
+# Reached by its full module path: the package exports a main function, which would shadow the module.
+import importlib as _importlib
+screen = _importlib.import_module("empyre.town.ironworks.main")
 
 
 def init(args, **kwargs):
