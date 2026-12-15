@@ -10,7 +10,7 @@ from . import cannonball_db
 from . import info
 from .lib import SHOP as IRON_WORKS_SHOP
 from .prompt import inputshopitemname
-
+from .. import lib as libempyre
 
 def choice_letters(sysop: bool, owner: bool) -> str:
     """The top-level letters offered to this player, in display order. X always leaves."""
@@ -121,6 +121,29 @@ def run_loop(args, player, sysop: bool, owner: bool, pool=None) -> None:
         remove_help_fragment()
 
 
+
+# The Iron Works layer over bbsengine6's generic shop office. The office is bbsengine6's; this only names the shop and
+# reports a refusal. Paste this function, with its shop moniker, into any other menu that offers the office.
+OFFICE_MODULE = "shop.office"
+OFFICE_PACKAGE = "bbsengine6"
+
+
+def run_office(args, *, player, pool) -> bool:
+    """Run the generic shop office for the Iron Works. A refusal says why, from the module check.
+
+    Calls empyre.lib directly. The town wrapper (town.lib) prefixes "town." and would look for empyre.town.shop.office.
+    """
+    # Three dots: from empyre.town.ironworks, "..lib" is empyre.town.lib (the town wrapper); "...lib" is empyre.lib.
+    from ...lib import runmodule as _runmodule, refusal_reason as _refusal_reason, refusal_message as _refusal_message
+
+    res = _runmodule(args, OFFICE_MODULE, packagename=OFFICE_PACKAGE,
+                               pool=pool, player=player, shop=IRON_WORKS_SHOP)
+    if res is True:
+        return True
+    reason = _refusal_reason(args, OFFICE_MODULE, packagename=OFFICE_PACKAGE) or "failed"
+    io.echo(_refusal_message(f"{OFFICE_PACKAGE}.{OFFICE_MODULE}", reason), level="error")
+    return False
+
 def _shop_loop(args, player, letters, pool):
     while True:
         letters_prompt = letters.replace("X", "(X)")
@@ -132,6 +155,7 @@ def _shop_loop(args, player, letters, pool):
             return
         if choice == "?":
             # ? is the same help as F1: the prompt's help callback, run directly.
+            io.echo("Help")
             show_help()
             continue
         if choice == "B":
@@ -142,8 +166,9 @@ def _shop_loop(args, player, letters, pool):
             _sell(args, player, pool)
         elif choice == "O":
             io.echo("Ironworks Office")
-            from bbsengine6.shop import office as shop_office
-            shop_office.office_main(args, player=player, shop=IRON_WORKS_SHOP, pool=pool)
+            run_office(args, player=player, pool=pool)
+#            from bbsengine6.shop import office as shop_office
+#            shop_office.office_main(args, player=player, shop=IRON_WORKS_SHOP, pool=pool)
 #            from bbsengine6.shop import office as shop_office
 #            # The owner's completer draws from empyre's players, not engine members (the Iron Works is an empyre module).
 #            shop_office.office_main(args, player=player, shop=IRON_WORKS_SHOP, pool=pool, member_table="empyre.player")

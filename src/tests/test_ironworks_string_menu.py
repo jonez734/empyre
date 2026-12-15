@@ -85,9 +85,13 @@ def test_l_runs_the_list_for_a_player():
 
 
 def test_o_runs_the_generic_office_for_the_ironworks_shop():
-    player = SimpleNamespace(moniker="zz_sysop")
+    """The O key runs bbsengine6's shop office through the Iron Works layer (run_office), for the ironworks shop.
+    Behaviour is pinned in test_ironworks_office_layer.py; this keeps the menu-level contract."""
+    from empyre.town.ironworks import string_menu as sm
+
+    seen = {}
     answers = iter(["O", "X"])
-    with patch.object(sm.io, "inputchoice", side_effect=lambda *a, **k: next(answers)), \
-         patch("bbsengine6.shop.office.office_main", return_value=True) as office:
-        sm.run_loop(MagicMock(), player, sysop=True, owner=False, pool=None)
-    assert office.call_args.kwargs["shop"] == "ironworks"
+    with patch.object(sm, "run_office", side_effect=lambda args, **kw: seen.setdefault("called", True)), \
+         patch.object(sm.io, "inputchoice", side_effect=lambda *a, **k: next(answers)):
+        sm._shop_loop(MagicMock(), SimpleNamespace(moniker="zz_p"), "BSLOX", None)
+    assert seen == {"called": True}
