@@ -1,6 +1,7 @@
 # Migrate legacy member credits to bank
 
-**Status: IMPLEMENTED; live validation remains with jam/zoid6.**
+**Status: IMPLEMENTED; live validation remains with jam/zoid6.** The helper and post-auth call are committed; the test
+results and remaining live checklist are recorded below.
 
 This migration moves the legacy `engine.__member.credits` value into a member's bank account once. It must run after
 authentication, use the configured starting amount for zero-credit members, and be safe to retry.
@@ -94,7 +95,10 @@ authentication, use the configured starting amount for zero-credit members, and 
 ## 7. Verify and docs
 
 - [x] Run focused member, bank, console add-member, and authentication/session tests.
-- [x] Run the bbsengine6 and Empyre suites against their saved baselines; no new failures.
+- [x] Empyre suite: 38 failure IDs, no new IDs against the saved baseline.
+- [x] bbsengine6 suite: full run had 14 IDs. The 8 known failures remain; 6 invite tests are order-dependent (all 6 pass
+      when run alone). `test_invite` also has 2 integration cases that fail alone because casino.__table is absent in this
+      test database. No failure is in the new migration/helper tests.
 - [x] Document that `engine.__member.credits` is legacy and `NULL` means migration complete.
 - [x] Document the zoid6 `bank.starting_balance` config key and the post-auth invocation point.
 - [x] Commit by concern, explicit paths; don't commit database dumps or deploy artifacts.
