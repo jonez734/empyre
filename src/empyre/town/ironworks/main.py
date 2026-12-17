@@ -8,7 +8,7 @@ importing terminal I/O from here.
 from __future__ import annotations
 
 from bbsengine6 import io, member
-from bbsengine6.help_keys import HELP_FRAGMENT, add_help_fragment, remove_help_fragment
+from bbsengine6.help_keys import add_help_fragment, remove_help_fragment
 from bbsengine6.io.inputstring import Completer
 
 from ... import lib as libempyre
@@ -37,6 +37,7 @@ def _matches(text: str, items: list[dict]) -> list[str]:
 
 
 def resolve_item(text: str, items: list[dict]) -> str | None:
+    """Resolve an exact item moniker first, then a prefix only if it is unique."""
     if not text:
         return None
     text = text.lower()
@@ -45,6 +46,17 @@ def resolve_item(text: str, items: list[dict]) -> str | None:
             return item["moniker"]
     names = [item["moniker"] for item in items if item["moniker"].lower().startswith(text)]
     return names[0] if len(names) == 1 else None
+
+
+def _needs_exact_prefix_confirmation(text: str, item: str, items: list[dict]) -> bool:
+    """An exact name that prefixes another catalog item is selected, then confirmed explicitly."""
+    exact = text.strip().lower()
+    if exact != item.lower():
+        return False
+    return any(
+        other.lower().startswith(exact) and other.lower() != exact
+        for other in (candidate["moniker"] for candidate in items)
+    )
 
 
 def ambiguity_message(text: str, items: list[dict]) -> str:
@@ -80,12 +92,19 @@ class ItemPromptCompleter(Completer):
 
 
 def inputshopitemname(args, pool=None, prompt: str = "Which item? "):
+    """Prompt for an item; confirm exact monikers that also prefix another item."""
     items = open_items(args, pool=pool)
     text = io.inputstring(prompt, completer=ItemPromptCompleter(items)) or ""
-    name = resolve_item(text.strip(), items)
+    cleaned = text.strip()
+    name = resolve_item(cleaned, items)
     if name is None and text.strip():
-        io.echo(ambiguity_message(text.strip(), items) if get_matches(text.strip(), items)
-                else f"no such item: {text.strip()}", level="error")
+        io.echo(ambiguity_message(cleaned, items) if get_matches(cleaned, items)
+                else f"no such item: {cleaned}", level="error")
+        return None
+    if name is not None and _needs_exact_prefix_confirmation(cleaned, name, items):
+        if io.inputboolean(f"Did you mean '{name}'? [Y/N] ", "Y") is not True:
+            io.echo("Cancelled.", level="info")
+            return None
     return name
 
 

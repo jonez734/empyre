@@ -1,5 +1,9 @@
 # shortest unique item moniker
 
+Status: complete. Exact item names win over longer-prefix matches and are
+confirmed before continuing; a non-exact prefix must be unique or the prompt
+shows the matching choices.
+
 - items:
   * cannon
   * cannonballs

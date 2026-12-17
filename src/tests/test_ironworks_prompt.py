@@ -32,6 +32,39 @@ def test_an_exact_name_wins_over_a_longer_name_it_prefixes():
     assert prompt.resolve_item("cannon", items) == "cannon"
 
 
+def test_an_exact_prefix_match_is_confirmed_before_the_shop_uses_it():
+    from unittest.mock import MagicMock, patch
+
+    items = [{"moniker": "cannon"}, {"moniker": "cannonballs"}]
+    with patch.object(prompt, "open_items", return_value=items), \
+            patch.object(prompt.io, "inputstring", return_value="cannon"), \
+            patch.object(prompt.io, "inputboolean", return_value=True) as confirm:
+        assert prompt.inputshopitemname(MagicMock(), pool=None) == "cannon"
+    confirm.assert_called_once_with("Did you mean 'cannon'? [Y/N] ", "Y")
+
+
+def test_ship_exact_name_is_confirmed_before_the_shipyards_prefix_is_accepted():
+    from unittest.mock import MagicMock, patch
+
+    items = [{"moniker": "ship"}, {"moniker": "shipyards"}]
+    with patch.object(prompt, "open_items", return_value=items), \
+            patch.object(prompt.io, "inputstring", return_value="ship"), \
+            patch.object(prompt.io, "inputboolean", return_value=True) as confirm:
+        assert prompt.inputshopitemname(MagicMock(), pool=None) == "ship"
+    confirm.assert_called_once_with("Did you mean 'ship'? [Y/N] ", "Y")
+
+
+def test_rejecting_an_exact_prefix_match_cancels_item_selection():
+    from unittest.mock import MagicMock, patch
+
+    items = [{"moniker": "ship"}, {"moniker": "shipyards"}]
+    with patch.object(prompt, "open_items", return_value=items), \
+            patch.object(prompt.io, "inputstring", return_value="ship"), \
+            patch.object(prompt.io, "inputboolean", return_value=False), \
+            patch.object(prompt.io, "echo"):
+        assert prompt.inputshopitemname(MagicMock(), pool=None) is None
+
+
 def test_an_ambiguous_prefix_selects_nothing_and_reports_the_options():
     result = prompt.resolve_item("cann", ITEMS)
     assert result is None
