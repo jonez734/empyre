@@ -4,14 +4,14 @@ from datetime import datetime
 from typing import Any, Optional
 
 import dateutil.tz
-from psycopg import sql
-
 from bbsengine6 import bank, database, io, member, util
 from bbsengine6.database import _table_identifier
 from bbsengine6.io.completemoniker import completemoniker
-from bbsengine6.menu_next import MenuOption, read_menu
 from bbsengine6.listbox import ListboxItem, ListboxResult
 from bbsengine6.listboxcursor import ListboxCursor
+from bbsengine6.menu_next import MenuOption, read_menu
+from psycopg import sql
+
 from .. import lib as libempyre
 
 MAXSHIPYARDS: int = 10
@@ -97,7 +97,7 @@ class Ship:
                 ship["moniker"] = moniker
 
         def _do_save(c):
-            database.update(
+            return database.update(
                 self.args,
                 "empyre.__ship",
                 pk,
@@ -109,10 +109,15 @@ class Ship:
             )
 
         if conn is not None:
-            _do_save(conn)
+            saved = _do_save(conn)
         else:
             with database.connect(self.args, pool=self.pool) as c:
-                _do_save(c)
+                saved = _do_save(c)
+        if saved is False:
+            return False
+        if moniker is not None:
+            self.moniker = moniker
+            self.attributes["moniker"]["value"] = moniker
         return True
 
     def adjust(self) -> bool:
@@ -457,9 +462,16 @@ def _prompt_verify_ship_name_not_found(moniker: str, **kwargs: Any) -> bool:
 
 
 def inputshipname(
-    args: argparse.Namespace, prompt: str, currentmoniker: str = "", **kwargs: Any
+    args: argparse.Namespace, prompt: str, currentmoniker: Optional[str] = "", **kwargs: Any
 ) -> str:
-    verify = kwargs.pop("verify", verifyShipNameNotFound)
+    current_name = "" if currentmoniker is None else str(currentmoniker)
+
+    def verify_not_taken(value: str, **verify_kwargs: Any) -> bool:
+        if value.strip().casefold() == current_name.strip().casefold():
+            return True
+        return _prompt_verify_ship_name_not_found(value, **verify_kwargs)
+
+    verify = kwargs.pop("verify", verify_not_taken)
     moniker = io.inputstring(prompt, currentmoniker, verify=verify, args=args, **kwargs)
     if args.debug is True:
         io.echo(f"inputshipname.100: {moniker=}", level="debug")
@@ -552,7 +564,7 @@ def selectship(args: argparse.Namespace, **kwargs: Any) -> Any:
 
         def _decomm_ship(self) -> Optional[ListboxResult]:
             if self.currentitem is None:
-                io.echo(f"{{bell}}")
+                io.echo("{bell}")
                 return ListboxResult("cancelled")
             ship = self.currentitem.data["ship"]
             if ship.status == "decommissioned":

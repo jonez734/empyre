@@ -15,4 +15,7 @@ Source: `src/empyre/ship/lib.py`, `_edit()`, the `N` branch.
 
 ## Done
 
-- Fixed in `_edit` `N` branch: prompt is `ship's moniker:`, current name is `currentmoniker`. Test: `src/tests/test_ship_edit_rename_prompt.py`.
+- Fixed in `_edit` `N` branch: prompt is `ship's moniker:`, current name is `currentmoniker`. Test:
+  `src/tests/test_ship_edit_rename_prompt.py`.
+- `inputshipname` validates against the `inputstring` buffer-first verifier contract, and `Ship.save(moniker=...)` keeps the
+  loaded Ship object synchronized after the primary-key update. See `ship-name-completer.md` for the verifier adapter.

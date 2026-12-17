@@ -1,22 +1,22 @@
-import pytest
 from unittest.mock import patch
+
+import pytest
+from bbsengine6 import member as member_module
 
 from empyre.ship import load as ship_load
 from empyre.ship import sail as ship_sail
 from empyre.ship import unload as ship_unload
 from empyre.ship.lib import (
     Ship,
+    count,
     create,
     load,
-    count,
-    runmodule as ship_runmodule,
     verifyShipNameFound,
     verifyShipNameNotFound,
 )
-from bbsengine6 import member as member_module
+from empyre.ship.lib import runmodule as ship_runmodule
 
 from .helpers import create_test_ship, listbox_cancelled, listbox_selected
-
 
 TEST_LOGINID = "empyre_test_user"
 TEST_MEMBER_MONIKER = "test_member"
@@ -229,6 +229,28 @@ class TestShipSaveIntegration:
         assert loaded.navigator is True
         assert loaded.location == "distant_shore"
         assert loaded.manifest == {"grain": {"value": 1000}}
+
+    def test_save_renames_existing_ship_and_updates_the_loaded_object(
+        self, test_args, test_pool, db_conn, clean_tables, player_with_shipyard
+    ):
+        ship = create_test_ship(
+            test_args,
+            test_pool,
+            moniker="rename_before",
+            playermoniker="test_player",
+            createdbymoniker=TEST_MEMBER_MONIKER,
+            conn=db_conn,
+            kind="cargo",
+        )
+        db_conn.commit()
+
+        assert ship.save(moniker="rename_after") is True
+        assert ship.moniker == "rename_after"
+        assert ship.attributes["moniker"]["value"] == "rename_after"
+        assert load(test_args, "rename_before", pool=test_pool) is None
+        loaded = load(test_args, "rename_after", pool=test_pool)
+        assert loaded is not None
+        assert loaded.playermoniker == "test_player"
 
     def test_save_with_commit_false_rollback(
         self, test_args, test_pool, db_conn, clean_tables, player_with_shipyard

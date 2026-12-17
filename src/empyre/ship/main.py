@@ -57,8 +57,10 @@ def rename(args: argparse.Namespace, ship, **kwargs) -> bool:
     if moniker == ship.moniker:
         io.echo("no change")
         return False
+    if ship.save(moniker=moniker) is False:
+        io.echo("unable to save ship's moniker", level="error")
+        return False
     ship.adjust()
-    ship.save(moniker=moniker)
     return True
 
 

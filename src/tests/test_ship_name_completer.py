@@ -43,3 +43,31 @@ def test_the_edit_name_prompt_uses_the_ship_name_completer():
 
     assert isinstance(seen.get("completer"), completemoniker)
     assert seen["completer"].where == ("playermoniker", "alice")
+
+
+def test_inputshipname_adapts_inputstring_verify_arguments():
+    args = argparse.Namespace(debug=False)
+    pool = object()
+
+    def fake_inputstring(prompt, current, **kwargs):
+        return "Vega" if kwargs["verify"]("Vega", args=kwargs["args"], pool=pool) else current
+
+    with patch.object(lib.io, "inputstring", side_effect=fake_inputstring), \
+            patch.object(lib, "_verifyshipname", return_value=False):
+        result = lib.inputshipname(args, "ship's moniker:", "Argo", pool=pool)
+
+    assert result == "Vega"
+
+
+def test_inputshipname_allows_the_current_name_for_the_no_change_path():
+    args = argparse.Namespace(debug=False)
+    pool = object()
+
+    def fake_inputstring(prompt, current, **kwargs):
+        return current if kwargs["verify"](current, args=kwargs["args"], pool=pool) else "rejected"
+
+    with patch.object(lib.io, "inputstring", side_effect=fake_inputstring), \
+            patch.object(lib, "_verifyshipname", return_value=True):
+        result = lib.inputshipname(args, "ship's moniker:", "Argo", pool=pool)
+
+    assert result == "Argo"

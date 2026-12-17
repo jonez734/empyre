@@ -13,7 +13,6 @@ from empyre.ship.lib import (
 
 from .helpers import listbox_cancelled, listbox_selected
 
-
 pytestmark = pytest.mark.unit
 
 
@@ -260,6 +259,30 @@ class TestSaveMocked:
 
         assert result is True
         assert mock_update.call_args[1]["commit"] is False
+
+    def test_save_with_new_moniker_updates_the_loaded_ship_after_success(self, mock_args, mock_player, mock_pool):
+        mock_ship = Ship(mock_args, pool=mock_pool, player=mock_player)
+        mock_ship.moniker = "Argo"
+        mock_update = MagicMock(return_value=True)
+        with patch("empyre.ship.lib.database.update", mock_update):
+            result = mock_ship.save(moniker="Vega", conn=MagicMock())
+
+        assert result is True
+        assert mock_ship.moniker == "Vega"
+        assert mock_ship.attributes["moniker"]["value"] == "Vega"
+        assert mock_update.call_args.args[2] == "Argo"
+        assert mock_update.call_args.args[3]["moniker"] == "Vega"
+        assert mock_update.call_args.kwargs["updatepk"] is True
+
+    def test_failed_rename_does_not_change_the_loaded_ship(self, mock_args, mock_player, mock_pool):
+        mock_ship = Ship(mock_args, pool=mock_pool, player=mock_player)
+        mock_ship.moniker = "Argo"
+        with patch("empyre.ship.lib.database.update", return_value=False):
+            result = mock_ship.save(moniker="Vega", conn=MagicMock())
+
+        assert result is False
+        assert mock_ship.moniker == "Argo"
+        assert mock_ship.attributes["moniker"]["value"] is None
 
 
 class TestLoadMocked:
