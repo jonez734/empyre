@@ -28,9 +28,12 @@ def stored(monkeypatch):
     """
     import bed.tools.authenticate as bed_authenticate
 
-    fake = MagicMock()
-    fake.return_value = ("jam", "tok-old")
-    monkeypatch.setattr(bed_authenticate, "stored_session_token", MagicMock(return_value=("jam", "tok-old")))
+    monkeypatch.setattr(
+        bed_authenticate,
+        "stored_session_token",
+        MagicMock(return_value=("jam", "tok-old")),
+        raising=False,
+    )
     monkeypatch.setattr(bed_authenticate, "token_directory", MagicMock(return_value="/run/user/1000"))
     return bed_authenticate
 
