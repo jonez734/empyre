@@ -5,7 +5,8 @@ Status: implementation complete. The Ship action menu is a `menu_next` listbox c
 ## Contract
 
 - `L`, `U`, `M`, `S`, and `I` dispatch Load, Unload, Moniker, Sail, and Go ashore.
-- `X` exits to the dock; `Q` is its direct alias. Escape also selects the declared `X` default.
+- `X`/`x` cancel the Listbox and select the declared `X` default action; Escape does the same. `Q` remains a direct alias.
+- The visible X row can also be selected with navigation and Enter.
 - Options and labels come from `ship_menu_options()`. The listbox shows both the key and label; one-letter shortcuts
   remain available alongside arrow/Enter selection.
 - The action loop remains in `ship/main.py`; individual ship operations keep their existing modules.

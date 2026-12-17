@@ -79,6 +79,11 @@ through `bbsengine6.menu_next.read_menu(mode="listbox")`. It uses the shared
 and `X` as the Escape fallback. `Q` remains an alias for `X`. The listbox mode
 contract is documented in the [BBS Engine menu_next spec](../../../bbsengine6/handbook/specs/menu_next.md).
 
+The Ship load-resource selector starts filtered to resources with a non-null
+`ship` capability. `F` toggles between that view and all resources; non-shippable
+rows remain disabled. A temporary bottombar object fragment reports the active
+filter state and is removed when the selector returns.
+
 Startup verification checks the expected Shop/Building links, owner/account
 parity, routing rows, required accounts, and Shop SQL objects. Repairs belong to
 the explicit install/migration path, not startup.
