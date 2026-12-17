@@ -7,7 +7,7 @@ the prompt does not use one.
 
 import importlib
 
-prompt = importlib.import_module("empyre.town.ironworks.prompt")
+prompt = importlib.import_module("empyre.town.ironworks.main")
 
 ITEMS = [
     {"moniker": "cannonballs"},
@@ -16,24 +16,24 @@ ITEMS = [
 
 
 def test_an_exact_name_selects_the_item():
-    assert prompt.resolve("cannons", ITEMS) == "cannons"
+    assert prompt.resolve_item("cannons", ITEMS) == "cannons"
 
 
 def test_a_name_is_matched_without_regard_to_case():
-    assert prompt.resolve("CANNONS", ITEMS) == "cannons"
+    assert prompt.resolve_item("CANNONS", ITEMS) == "cannons"
 
 
 def test_a_unique_prefix_selects_the_item():
-    assert prompt.resolve("cannonb", ITEMS) == "cannonballs"
+    assert prompt.resolve_item("cannonb", ITEMS) == "cannonballs"
 
 
 def test_an_exact_name_wins_over_a_longer_name_it_prefixes():
     items = [{"moniker": "cannon"}, {"moniker": "cannonballs"}]
-    assert prompt.resolve("cannon", items) == "cannon"
+    assert prompt.resolve_item("cannon", items) == "cannon"
 
 
 def test_an_ambiguous_prefix_selects_nothing_and_reports_the_options():
-    result = prompt.resolve("cann", ITEMS)
+    result = prompt.resolve_item("cann", ITEMS)
     assert result is None
     assert "cannonballs" in prompt.ambiguity_message("cann", ITEMS)
     assert "cannons" in prompt.ambiguity_message("cann", ITEMS)
@@ -41,16 +41,16 @@ def test_an_ambiguous_prefix_selects_nothing_and_reports_the_options():
 
 def test_a_digit_is_not_a_shortcut_for_an_item():
     """No hotkey exists, so a single digit names nothing: it is an unknown name, not a key press."""
-    assert prompt.resolve("1", ITEMS) is None
-    assert prompt.resolve("0", ITEMS) is None
+    assert prompt.resolve_item("1", ITEMS) is None
+    assert prompt.resolve_item("0", ITEMS) is None
 
 
 def test_no_match_selects_nothing():
-    assert prompt.resolve("zzz", ITEMS) is None
+    assert prompt.resolve_item("zzz", ITEMS) is None
 
 
 def test_empty_input_selects_nothing():
-    assert prompt.resolve("", ITEMS) is None
+    assert prompt.resolve_item("", ITEMS) is None
 
 
 def test_completion_offers_items_whose_name_starts_with_the_text():

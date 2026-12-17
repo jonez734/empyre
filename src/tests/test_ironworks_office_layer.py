@@ -8,7 +8,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-sm = importlib.import_module("empyre.town.ironworks.string_menu")
+sm = importlib.import_module("empyre.town.ironworks.main")
 empyre_lib = importlib.import_module("empyre.lib")
 wrapper = importlib.import_module("empyre.town.lib")
 
@@ -69,9 +69,27 @@ def test_the_office_goes_through_the_generic_runmodule_with_its_package():
 
 @pytest.mark.unit
 def test_the_layer_does_not_resolve_to_the_town_wrapper():
-    """From empyre.town.ironworks, '..lib' is the town wrapper. The layer must reach the top-level empyre.lib."""
+    """The TUI resolves runmodule through top-level empyre.lib, not the town wrapper."""
     assert sm.run_office.__code__.co_consts is not None
     import inspect
     src = inspect.getsource(sm.run_office)
-    assert "from ...lib import" in src
+    assert "libempyre.runmodule" in src
     assert "from .. import lib" not in src
+
+
+@pytest.mark.unit
+def test_office_supplies_the_building_owner_sync_callback():
+    conn = MagicMock()
+    captured = {}
+
+    def runmodule(args, name, **kwargs):
+        captured.update(kwargs)
+        return True
+
+    with patch.object(empyre_lib, "runmodule", side_effect=runmodule), \
+            patch.object(sm.service.building_service, "sync_shop_owner",
+                         return_value={"success": True}) as sync:
+        assert sm.run_office(MagicMock(), player=_player(), pool=None) is True
+        assert captured["owner_sync"](conn, "ironworks", "zz_new_owner")["success"] is True
+    sync.assert_called_once()
+    assert sync.call_args.args[1:] == (conn, "ironworks", "zz_new_owner")

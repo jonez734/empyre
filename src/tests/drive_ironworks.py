@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, patch
 
 from bbsengine6 import io
 
-sm = importlib.import_module("empyre.town.ironworks.string_menu")
+sm = importlib.import_module("empyre.town.ironworks.main")
 
 player = SimpleNamespace(moniker="tester")
 

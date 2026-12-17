@@ -2,7 +2,7 @@
 
 import importlib
 
-info = importlib.import_module("empyre.town.ironworks.info")
+info = importlib.import_module("empyre.town.ironworks.main")
 
 
 def test_the_inventory_row_shows_the_sale_and_buyback_prices():
@@ -28,5 +28,4 @@ def test_an_item_with_no_price_shows_a_dash_not_zero():
 def test_the_inventory_query_joins_the_item_prices():
     import inspect
     src = inspect.getsource(info.read_inventory)
-    assert "__shop_item" in src
-    assert "price" in src and "buyprice" in src
+    assert "service.inventory" in src

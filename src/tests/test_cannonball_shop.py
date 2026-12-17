@@ -7,7 +7,7 @@ stock, and an install moves balls from the player to a fort. Cannons may come wi
 import importlib
 import json
 
-shop = importlib.import_module("empyre.town.ironworks.lib")
+shop = importlib.import_module("empyre.town.ironworks.service")
 fortlib = importlib.import_module("empyre.fort.lib")
 
 
@@ -33,13 +33,13 @@ def test_a_purchase_needs_enough_coins():
 
 
 def test_a_purchase_adds_balls_to_the_players_stock():
-    stock = shop.buy(balls=4, have=10)
+    stock = shop.add_player_stock(count=4, have=10)
     assert stock == 14
 
 
 def test_a_purchase_of_zero_or_less_is_refused():
     try:
-        shop.buy(balls=0, have=10)
+        shop.add_player_stock(count=0, have=10)
     except ValueError:
         return
     raise AssertionError("zero balls must be refused")

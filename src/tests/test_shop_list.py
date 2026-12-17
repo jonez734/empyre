@@ -4,8 +4,8 @@ buy-back price, the owner line, and the accounting log are not in it."""
 import importlib
 from unittest.mock import MagicMock, patch
 
-info = importlib.import_module("empyre.town.ironworks.info")
-sm = importlib.import_module("empyre.town.ironworks.string_menu")
+info = importlib.import_module("empyre.town.ironworks.main")
+sm = info
 
 
 def test_l_is_offered_to_a_player_and_v_is_gone():

@@ -7,7 +7,7 @@ item untouched.
 
 import importlib
 import json
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 seed = importlib.import_module("empyre.town.ironworks.seed")
 
@@ -59,23 +59,13 @@ def test_the_seed_does_not_limit_the_number_of_items(tmp_path):
     assert len(seed.seed_items(source=str(p))) == 20
 
 
-def test_an_existing_item_is_not_rewritten_by_the_seed():
+def test_item_persistence_uses_the_shared_shop_insert_helper():
+    args = MagicMock(debug=False)
     conn = MagicMock()
-    cur = MagicMock()
-    conn.cursor.return_value.__enter__.return_value = cur
-    seed.write_items(conn, {"cannons": {"price": 60, "buyprice": 30, "stock": 5}})
-    sqls = [c.args[0] for c in cur.execute.call_args_list]
-    assert any("on conflict (moniker) do nothing" in s for s in sqls)
-    assert not any("on conflict (moniker) do update" in s for s in sqls)
-
-
-def test_the_item_write_names_no_hotkey_column():
-    conn = MagicMock()
-    cur = MagicMock()
-    conn.cursor.return_value.__enter__.return_value = cur
-    seed.write_items(conn, {"cannons": {"price": 60, "buyprice": 30, "stock": 5}})
-    sqls = [c.args[0] for c in cur.execute.call_args_list]
-    assert not any("hotkey" in s for s in sqls)
+    items = {"cannons": {"price": 60, "buyprice": 30, "stock": 5}}
+    with patch("bbsengine6.shop.items.ensure_items") as ensure:
+        seed.write_items(conn, items, args=args)
+    ensure.assert_called_once_with(args, conn, "ironworks", items)
 
 
 def test_a_missing_zoid6_json_seeds_no_items(tmp_path):

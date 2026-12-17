@@ -57,20 +57,11 @@ def seed_items(source=None) -> dict:
     return out
 
 
-def write_items(conn, items: dict) -> None:
-    """Insert each item's row, and its stock, only where missing. An existing item is left exactly as it is."""
-    with conn.cursor() as cur:
-        for name, spec in items.items():
-            cur.execute(
-                "insert into shop.__shop_item (moniker, status, dateupdated, modulepath, price, buyprice) "
-                "values (%s, %s, now(), %s, %s, %s) on conflict (moniker) do nothing",
-                (name, "open", "ironworks.main", spec["price"], spec["buyprice"]),
-            )
-            cur.execute(
-                "insert into shop.__shop_storage (shopmoniker, itemmoniker, count, dateupdated) "
-                "values (%s, %s, %s, now()) on conflict do nothing",
-                ("ironworks", name, spec["stock"]),
-            )
+def write_items(conn, items: dict, *, args=None, shop: str = "ironworks") -> None:
+    """Seed each Shop item/stock row through the shared Shop writer. Existing rows remain unchanged."""
+    from bbsengine6.shop.items import ensure_items
+
+    ensure_items(args, conn, shop, items)
 
 
 def counterparty(source=None) -> str:

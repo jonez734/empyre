@@ -5,7 +5,7 @@ import importlib
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-sm = importlib.import_module("empyre.town.ironworks.string_menu")
+sm = importlib.import_module("empyre.town.ironworks.main")
 
 
 def choices(sysop, owner):
@@ -39,7 +39,7 @@ def test_buy_asks_for_an_item_then_buys_it_then_loops_until_leave():
          patch.object(sm, "ask_count", return_value=2), \
          patch.object(sm, "item_quote", return_value={"unit": 50, "total": 100}), \
          patch.object(sm, "confirm_sale", return_value=True), \
-         patch.object(sm.cannonball_db, "buy_item", return_value={"success": True, "message": "ok"}) as buy:
+          patch.object(sm.service, "buy", return_value={"success": True, "message": "ok"}) as buy:
         sm.run_loop(MagicMock(), player, sysop=False, owner=False, pool=None)
     ask.assert_called_once()
     buy.assert_called_once()
@@ -54,7 +54,7 @@ def test_sell_asks_for_an_item_and_sells_it():
          patch.object(sm, "ask_count", return_value=5), \
          patch.object(sm, "item_quote", return_value={"unit": 25, "total": 125}), \
          patch.object(sm, "confirm_sale", return_value=True), \
-         patch.object(sm.cannonball_db, "sell_item", return_value={"success": True, "message": "ok"}) as sell:
+          patch.object(sm.service, "sell", return_value={"success": True, "message": "ok"}) as sell:
         sm.run_loop(MagicMock(), player, sysop=False, owner=False, pool=None)
     assert sell.call_args.args[2] == "cannonballs"
 
@@ -64,7 +64,7 @@ def test_no_item_chosen_does_nothing_and_loops():
     answers = iter(["B", "X"])
     with patch.object(sm.io, "inputchoice", side_effect=lambda *a, **k: next(answers)), \
          patch.object(sm, "inputshopitemname", return_value=None), \
-         patch.object(sm.cannonball_db, "buy_item") as buy:
+          patch.object(sm.service, "buy") as buy:
         sm.run_loop(MagicMock(), player, sysop=False, owner=False, pool=None)
     buy.assert_not_called()
 
@@ -79,7 +79,7 @@ def test_l_runs_the_list_for_a_player():
     player = SimpleNamespace(moniker="zz_p")
     answers = iter(["L", "X"])
     with patch.object(sm.io, "inputchoice", side_effect=lambda *a, **k: next(answers)), \
-         patch.object(sm.info, "list_main", return_value=True) as list_main:
+          patch.object(sm, "list_main", return_value=True) as list_main:
         sm.run_loop(MagicMock(), player, sysop=False, owner=False, pool=None)
     list_main.assert_called_once()
 
@@ -87,7 +87,7 @@ def test_l_runs_the_list_for_a_player():
 def test_o_runs_the_generic_office_for_the_ironworks_shop():
     """The O key runs bbsengine6's shop office through the Iron Works layer (run_office), for the ironworks shop.
     Behaviour is pinned in test_ironworks_office_layer.py; this keeps the menu-level contract."""
-    from empyre.town.ironworks import string_menu as sm
+    sm = importlib.import_module("empyre.town.ironworks.main")
 
     seen = {}
     answers = iter(["O", "X"])

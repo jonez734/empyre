@@ -6,7 +6,7 @@ Pure stock and cost rules. Prices come from the database (shop.__shop_item); the
 import importlib
 import json
 
-works = importlib.import_module("empyre.town.ironworks.lib")
+works = importlib.import_module("empyre.town.ironworks.service")
 town = importlib.import_module("empyre.town.main")
 
 
@@ -63,12 +63,12 @@ def test_stock_cannot_go_below_zero():
 
 
 def test_a_sysop_can_restock():
-    assert works.restock(stock=2, count=5, sysop=True) == 7
+    assert works.restock_count(stock=2, count=5, sysop=True) == 7
 
 
 def test_a_non_sysop_cannot_restock():
     try:
-        works.restock(stock=2, count=5, sysop=False)
+        works.restock_count(stock=2, count=5, sysop=False)
     except PermissionError:
         return
     raise AssertionError("only a sysop may restock")
@@ -76,7 +76,7 @@ def test_a_non_sysop_cannot_restock():
 
 def test_a_restock_must_be_at_least_one():
     try:
-        works.restock(stock=2, count=0, sysop=True)
+        works.restock_count(stock=2, count=0, sysop=True)
     except ValueError:
         return
     raise AssertionError("restock must add at least one")

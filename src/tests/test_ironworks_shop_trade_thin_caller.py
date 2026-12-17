@@ -9,7 +9,8 @@ import inspect
 from unittest.mock import MagicMock
 
 from bbsengine6.shop import trade as shop_trade
-from empyre.town.ironworks import cannonball_db as shop
+from empyre import trade_core
+from empyre.town.ironworks import service as shop
 
 
 def test_the_shop_side_is_delegated_to_bbsengine6_trade():
@@ -17,24 +18,29 @@ def test_the_shop_side_is_delegated_to_bbsengine6_trade():
     sell are the ones the shop caller reaches, so a patched bbsengine6 trade is the one that runs."""
     seen = []
 
-    def fake(conn, shop_name, item, count, confirmed_unit, coin_leg):
+    def fake(conn, shop_name, item, count, confirmed_unit, coin_leg, **kwargs):
         seen.append(shop_name)
-        return {"success": True, "message": "ok"}
+        return {"success": True, "message": "ok", "unit": confirmed_unit, "total": count * confirmed_unit}
 
     from unittest.mock import patch
     conn = MagicMock()
     with patch.object(shop.database, "connect") as connect, \
-            patch.object(shop, "_PlayerItems"), \
+            patch.object(trade_core, "PlayerResourceStock") as player_items, \
+            patch.object(shop.building_service, "shop_consistency_error", return_value=None), \
+            patch.object(shop.building_service, "bank_account", return_value="ironworks_bank"), \
+            patch.object(shop.ironworks_seed, "fee_percent", return_value=0), \
             patch("bbsengine6.shop.trade.buy", side_effect=fake), \
-            patch("bbsengine6.shop.trade.sell", side_effect=fake):
+            patch("bbsengine6.shop.trade.sell", side_effect=fake), \
+            patch.object(trade_core, "sync_player_coins", return_value=100):
         connect.return_value.__enter__.return_value = conn
-        shop._shop_trade(MagicMock(), "p", "cannons", 1, "buy", 10, pool=None)
+        shop._trade(MagicMock(), "p", "cannons", 1, "buy", 10, pool=None)
     assert seen == [shop.SHOP]
+    player_items.return_value.lock.assert_called_once_with(conn)
 
 
 def test_empyre_does_not_select_the_shop_price_itself():
     """The price query lives in bbsengine6 now; the caller must not read shop.__shop_item."""
-    src = inspect.getsource(shop._shop_trade)
+    src = inspect.getsource(shop._trade)
     assert "shop.__shop_item" not in src
 
 
@@ -61,27 +67,35 @@ def _trade_with(direction, held_before):
     deltas = []
 
     class FakeItems:
-        def __init__(self, moniker, item):
-            pass
+        def __init__(self, moniker, item, **kwargs):
+            self.value = held_before
 
         def lock(self, conn):
             return None
 
+        def check(self, conn, delta):
+            return None
+
         def apply(self, conn, delta):
             deltas.append(delta)
+            self.value += delta
 
-    def fake_trade(conn, shop_name, item, count, confirmed_unit, coin_leg):
+    def fake_trade(conn, shop_name, item, count, confirmed_unit, coin_leg, **kwargs):
         coin_leg(count * confirmed_unit, direction)
-        return {"success": True, "message": "ok"}
+        return {"success": True, "message": "ok", "unit": confirmed_unit, "total": count * confirmed_unit}
 
     conn = MagicMock()
     with patch.object(shop.database, "connect") as connect, \
-            patch.object(shop, "_PlayerItems", FakeItems), \
+            patch.object(trade_core, "PlayerResourceStock", FakeItems), \
+            patch.object(shop.building_service, "shop_consistency_error", return_value=None), \
+            patch.object(shop.building_service, "bank_account", return_value="ironworks_bank"), \
+            patch.object(shop.ironworks_seed, "fee_percent", return_value=0), \
             patch("bbsengine6.shop.trade.buy", side_effect=fake_trade), \
             patch("bbsengine6.shop.trade.sell", side_effect=fake_trade), \
-            patch("empyre.trade_core.transact", return_value={"success": True, "message": "ok"}):
+            patch("empyre.trade_core.transact", return_value={"success": True, "message": "ok"}), \
+            patch.object(trade_core, "sync_player_coins", return_value=100):
         connect.return_value.__enter__.return_value = conn
-        shop._shop_trade(MagicMock(), "p", "cannons", 2, direction, 10, pool=None)
+        shop._trade(MagicMock(), "p", "cannons", 2, direction, 10, pool=None)
     return deltas
 
 
@@ -98,7 +112,7 @@ def test_a_sell_takes_the_items_from_the_player():
 
 def test_the_coin_leg_stock_adapter_moves_nothing():
     """trade_core also moves stock. Inside the coin leg the stock adapter must do nothing, so the stock moves once."""
-    adapter = shop._NoStock()
+    adapter = trade_core.NoStock()
     conn = MagicMock()
     adapter.lock(conn)
     assert adapter.check(conn, 5) is None

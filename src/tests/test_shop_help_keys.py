@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import pytest
 
-sm = importlib.import_module("empyre.town.ironworks.string_menu")
+sm = importlib.import_module("empyre.town.ironworks.main")
 help_keys = importlib.import_module("bbsengine6.help_keys")
 
 

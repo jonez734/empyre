@@ -8,7 +8,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-info = importlib.import_module("empyre.town.ironworks.info")
+info = importlib.import_module("empyre.town.ironworks.main")
 
 
 def test_a_sysop_may_view_the_info_screen():
@@ -37,7 +37,7 @@ def test_access_is_decided_before_any_figure_is_read():
          patch.object(info, "read_owner", return_value="zz_owner"), \
          patch.object(info, "read_inventory") as inv, patch.object(info, "read_ledger") as led, \
          patch.object(info.io, "echo"):
-        ok = info.main(MagicMock(), player=SimpleNamespace(moniker="zz_rando"), pool=None)
+        ok = info.info_main(MagicMock(), player=SimpleNamespace(moniker="zz_rando"), pool=None)
     assert ok is False
     inv.assert_not_called()
     led.assert_not_called()
