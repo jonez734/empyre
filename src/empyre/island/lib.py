@@ -1,6 +1,7 @@
-# from bbsengine6 import io
 import json
+
 from bbsengine6 import database
+
 from empyre.dice import between
 
 from .. import lib as libempyre
@@ -55,6 +56,7 @@ def add_resource(args, islandmoniker: str, name: str, amount: int, **kwargs) -> 
     if amount <= 0:
         raise ValueError(f"amount must be positive, got {amount}")
     pool = kwargs.get("pool")
+    conn = kwargs.get("conn")
 
     def _work(c):
         with c.cursor() as cur:
@@ -72,6 +74,8 @@ def add_resource(args, islandmoniker: str, name: str, amount: int, **kwargs) -> 
             )
             return total
 
+    if conn is not None:
+        return _work(conn)
     with database.connect(args, pool=pool) as c:
         return _work(c)
 

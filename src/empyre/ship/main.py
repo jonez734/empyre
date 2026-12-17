@@ -70,16 +70,21 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
     #    io.echo(f"empyre.ship.main.200: {kwargs.get('pool')=}", level="debug")
 
     def _work(conn):
-        ship = libship.selectship(args, conn=conn, **kwargs)
+        select_kwargs = dict(kwargs)
+        select_kwargs["conn"] = conn
+        ship = libship.selectship(args, **select_kwargs)
         if ship is None:
             return True
 
+        module_kwargs = dict(kwargs)
+        module_kwargs["conn"] = conn
+        module_kwargs["ship"] = ship
         done = False
         while not done:
             player.adjust()
-            player.save()
             ship.adjust()
-            ship.save()
+            if libship.save_player_and_ship(args, player, ship, conn=conn) is False:
+                return False
             io.echo("{optioncolor}[L]{labelcolor} Load")
             io.echo("{optioncolor}[U]{labelcolor} Unload")
             io.echo(f"{{optioncolor}}[M]{{labelcolor}} Moniker: {ship.moniker}")
@@ -92,14 +97,14 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
                 if key == "M":
                     rename(args, ship, **kwargs)
                 elif key == "L":
-                    libship.runmodule(args, "load", ship=ship, **kwargs)
+                    libship.runmodule(args, "load", **module_kwargs)
                 elif key == "U":
-                    libship.runmodule(args, "unload", ship=ship, **kwargs)
+                    libship.runmodule(args, "unload", **module_kwargs)
                 elif key == "S":
-                    libship.runmodule(args, "sail", ship=ship, **kwargs)
+                    libship.runmodule(args, "sail", **module_kwargs)
                 elif key == "I":
                     if can_go_ashore(ship):
-                        libempyre.runmodule(args, "island", ship=ship, **kwargs)
+                        libempyre.runmodule(args, "island", **module_kwargs)
                     else:
                         io.echo("Your ship is not docked at an island.", level="error")
 
@@ -108,7 +113,7 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
 
             options = ship_menu_options(run, quit_action=quit_ship)
             choice = read_menu(
-                "{{promptcolor}}Choose a ship action: {{inputcolor}}",
+                "{promptcolor}Choose a ship action: {inputcolor}",
                 options,
                 state=player,
                 mode="listbox",

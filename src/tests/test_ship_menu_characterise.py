@@ -42,13 +42,14 @@ def _run(keys, ship=None, player=None, inputs=()):
     player = player or _player()
     feed = list(keys)
     names = list(inputs)
-    seen = {"runmodule": [], "save": []}
+    seen = {"runmodule": [], "module_kwargs": [], "save": []}
 
     def reader(*a, **k):
         return feed.pop(0) if feed else "X"
 
     def fake_runmodule(args, name, **kw):
         seen["runmodule"].append(name)
+        seen["module_kwargs"].append(kw)
         return True
 
     def fake_inputshipname(args, prompt, current="", **kw):
@@ -58,6 +59,7 @@ def _run(keys, ship=None, player=None, inputs=()):
     ship.save.side_effect = lambda *a, **k: seen["save"].append(k["moniker"]) if k.get("moniker") else None
 
     conn = MagicMock()
+    seen["conn"] = conn
     # Live callers do not pass conn into the ship module; main opens its own connection, stubbed here.
     with patch.object(ship_main.database, "connect", lambda *a, **k: _Ctx(conn)), \
          patch.object(ship_main.libship, "selectship", return_value=ship), \
@@ -86,11 +88,15 @@ def test_q_also_exits():
 def test_l_runs_the_load_module_with_the_ship():
     _, seen = _run(["L", "X"])
     assert seen["runmodule"] == ["load"]
+    assert seen["module_kwargs"][0]["conn"] is seen["conn"]
+    assert seen["module_kwargs"][0]["ship"] is not None
 
 
 def test_u_runs_the_unload_module_with_the_ship():
     _, seen = _run(["U", "X"])
     assert seen["runmodule"] == ["unload"]
+    assert seen["module_kwargs"][0]["conn"] is seen["conn"]
+    assert seen["module_kwargs"][0]["ship"] is not None
 
 
 def test_s_runs_the_sail_module_with_the_ship():

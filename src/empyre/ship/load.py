@@ -1,8 +1,10 @@
 import argparse
 from typing import Any, Optional
 
-from bbsengine6 import database, io, util
+from bbsengine6 import io, util
+
 from .. import lib as libempyre
+from . import lib as shiplib
 
 STATUS_CANCELLED = "cancelled"
 STATUS_NOITEMS = "noitems"
@@ -16,7 +18,7 @@ def access(args: argparse.Namespace, op: Any, **kwargs: Any) -> bool:
     return True
 
 
-def buildargs(args: argparse.Namespace, **kwargs: Any) -> None:
+def buildargs(args: argparse.Namespace, **kwargs: dict) -> argparse.ArgumentParser | None:
     return None
 
 
@@ -24,14 +26,13 @@ def main(args: argparse.Namespace, **kwargs: Any) -> bool:
     player: Optional[Any] = kwargs["player"] if "player" in kwargs else None
     ship: Optional[Any] = kwargs["ship"] if "ship" in kwargs else None
 
-    player.save()
     # for name in player.resources.keys():
     #    r = player.resources[name]
     #    r["value"] = getattr(player, name)
     #    io.echo("{name=} {r['value']=}", level="debug")
 
     op = libempyre.selectresource(
-        args, "select load resource", player.resources, **kwargs
+        args, "select load resource", player.resources, kind="ship", **kwargs
     )
     io.echo(f"empyre.ship.load.100: {op=}", level="debug")
     if op.status in (STATUS_CANCELLED, STATUS_NOITEMS):
@@ -66,8 +67,5 @@ def main(args: argparse.Namespace, **kwargs: Any) -> bool:
             ship.manifest[resourcename] = {"value": amount}
 
     player.adjust()
-    player.save()
     ship.adjust()
-    ship.save()
-    database.commit(args)
-    return True
+    return shiplib.save_player_and_ship(args, player, ship, conn=kwargs.get("conn"))

@@ -1,7 +1,6 @@
 import argparse
-from typing import Any, Optional
 
-from bbsengine6 import database, io, util
+from bbsengine6 import io, util
 
 from . import lib as shiplib
 from . import manifest
@@ -18,7 +17,7 @@ def access(args: argparse.Namespace, op: str, **kwargs) -> bool | None:
     return True
 
 
-def buildargs(args: argparse.Namespace, **kwargs) -> argparse.ArgumentParser | None:
+def buildargs(args: argparse.Namespace, **kwargs: dict) -> argparse.ArgumentParser | None:
     return shiplib.buildargs(args, **kwargs)
 
 
@@ -94,7 +93,14 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
         # Island stock: the amount is added to the island's resources, not the player's.
         from ..island import lib as islandlib
 
-        islandlib.add_resource(args, islandname, resourcename, amount, pool=kwargs.get("pool"))
+        islandlib.add_resource(
+            args,
+            islandname,
+            resourcename,
+            amount,
+            pool=kwargs.get("pool"),
+            conn=kwargs.get("conn"),
+        )
     else:
         playerattr += amount
         setattr(player, resourcename, playerattr)
@@ -102,8 +108,5 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
     ship.manifest[resourcename] = manifestentry
 
     player.adjust()
-    player.save()
     ship.adjust()
-    ship.save()
-    database.commit(args)
-    return True
+    return shiplib.save_player_and_ship(args, player, ship, conn=kwargs.get("conn"))

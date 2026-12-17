@@ -5,6 +5,8 @@ sits on the grid between ports. A ship at a sea has status `sailing`; at a port 
 to sail.
 """
 
+import argparse
+
 from bbsengine6 import io, util
 
 # Named seas. A ship at sea sits at one of these; quests and the voyage roll fire here.
@@ -22,7 +24,7 @@ def access(args, op: str, **kwargs: dict) -> bool:
     return True
 
 
-def buildargs(args, **kwargs: dict):
+def buildargs(args: argparse.Namespace, **kwargs: dict) -> argparse.ArgumentParser | None:
     return None
 
 

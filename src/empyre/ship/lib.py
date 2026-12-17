@@ -478,6 +478,22 @@ def inputshipname(
     return moniker
 
 
+def save_player_and_ship(args, player, ship, conn=None) -> bool:
+    """Persist a player's resource changes and the ship manifest together when a caller connection is available."""
+    if conn is None:
+        player_saved = player.save()
+        ship_saved = ship.save()
+        return player_saved is not False and ship_saved is not False
+
+    if player.save(commit=False, conn=conn) is False:
+        database.rollback(args, conn=conn)
+        return False
+    if ship.save(commit=False, conn=conn) is False:
+        database.rollback(args, conn=conn)
+        return False
+    return database.commit(args, conn=conn)
+
+
 def selectship(args: argparse.Namespace, **kwargs: Any) -> Any:
     player = kwargs.get("player", None)
     if player is None:

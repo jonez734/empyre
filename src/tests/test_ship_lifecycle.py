@@ -1,7 +1,10 @@
+import argparse
+import importlib
 from unittest.mock import patch
 
 import pytest
 from bbsengine6 import member as member_module
+from bbsengine6 import module as bbs_module
 
 from empyre.ship import load as ship_load
 from empyre.ship import sail as ship_sail
@@ -20,6 +23,13 @@ from .helpers import create_test_ship, listbox_cancelled, listbox_selected
 
 TEST_LOGINID = "empyre_test_user"
 TEST_MEMBER_MONIKER = "test_member"
+
+
+def test_ship_submodule_buildargs_matches_runmodule_contract():
+    args = argparse.Namespace(debug=False, verbose=False)
+    for name in ("load", "unload", "sail", "manifest"):
+        importlib.import_module(f"empyre.ship.{name}")
+        assert bbs_module.check(args, f"empyre.ship.{name}") is True
 
 
 @pytest.fixture(autouse=True)

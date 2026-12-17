@@ -47,8 +47,7 @@ def _load(player, ship, op, amount):
     out, echo = _echoes()
     with patch.object(load_mod.libempyre, "selectresource", return_value=op), \
          patch.object(load_mod.io, "inputinteger", return_value=amount), \
-         patch.object(load_mod.io, "echo", echo), \
-         patch.object(load_mod.database, "commit"):
+         patch.object(load_mod.io, "echo", echo):
         result = load_mod.main(argparse.Namespace(debug=False), player=player, ship=ship)
     return result, out
 
@@ -107,14 +106,29 @@ def test_load_cancelled_selection_returns_without_prompting():
     amount.assert_not_called()
 
 
+def test_load_saves_both_models_and_commits_on_the_runmodule_connection():
+    args = argparse.Namespace(debug=False)
+    conn = MagicMock()
+    player = _player(grain=10)
+    ship = _ship({})
+    with patch.object(load_mod.libempyre, "selectresource", return_value=_op("ok", "grain")), \
+            patch.object(load_mod.io, "inputinteger", return_value=4), \
+            patch.object(load_mod.io, "echo"), \
+            patch.object(load_mod.shiplib.database, "commit", return_value=True) as commit:
+        assert load_mod.main(args, player=player, ship=ship, conn=conn) is True
+
+    player.save.assert_called_once_with(commit=False, conn=conn)
+    ship.save.assert_called_once_with(commit=False, conn=conn)
+    commit.assert_called_once_with(args, conn=conn)
+
+
 # ---- unload -------------------------------------------------------------
 
 def _unload(player, ship, op, amount):
     out, echo = _echoes()
     with patch.object(unload_mod.manifest, "select_item", return_value=op), \
          patch.object(unload_mod.io, "inputinteger", return_value=amount), \
-         patch.object(unload_mod.io, "echo", echo), \
-         patch.object(unload_mod.database, "commit"):
+         patch.object(unload_mod.io, "echo", echo):
         result = unload_mod.main(argparse.Namespace(debug=False), player=player, ship=ship)
     return result, out
 
@@ -150,3 +164,19 @@ def test_unload_a_resource_not_on_board_says_so():
     ship = _ship({})
     _, out = _unload(player, ship, _op("ok", "grain"), 1)
     assert any("do not have any grain on board" in e for e in out)
+
+
+def test_unload_saves_both_models_and_commits_on_the_runmodule_connection():
+    args = argparse.Namespace(debug=False)
+    conn = MagicMock()
+    player = _player(grain=1)
+    ship = _ship({"grain": {"value": 5}})
+    with patch.object(unload_mod.manifest, "select_item", return_value=_op("ok", "grain")), \
+            patch.object(unload_mod.io, "inputinteger", return_value=2), \
+            patch.object(unload_mod.io, "echo"), \
+            patch.object(unload_mod.shiplib.database, "commit", return_value=True) as commit:
+        assert unload_mod.main(args, player=player, ship=ship, conn=conn) is True
+
+    player.save.assert_called_once_with(commit=False, conn=conn)
+    ship.save.assert_called_once_with(commit=False, conn=conn)
+    commit.assert_called_once_with(args, conn=conn)

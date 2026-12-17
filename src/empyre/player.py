@@ -452,7 +452,7 @@ class Player(object):
                 self.args, f"edit player resources for {self.moniker}", player=self
             )
             op = libempyre.selectresource(
-                self.args, "select player resource", self.resources
+                self.args, "select player resource", self.resources, player=self
             )
             io.echo(f"empyre.Player.edit.100: {op=}", level="debug")
             if op.status == "cancelled" or op.status == "noitems":

@@ -13,7 +13,7 @@ def access(args, op, **kwargs):
     return True
 
 
-def buildargs(args, **kwargs):
+def buildargs(args: argparse.Namespace, **kwargs: dict) -> argparse.ArgumentParser | None:
     return None
 
 

@@ -556,37 +556,44 @@ def inputresourcename(
     )
 
 
+class EmpyreResourceFilterFragment:
+    """Temporary bottom-bar state for the Ship resource list filter."""
+
+    def __init__(self, filtered: bool = True) -> None:
+        self.filtered = filtered
+
+    def render(self, **kwargs) -> str:
+        return "F: shippable only" if self.filtered else "F: all resources"
+
+
 def selectresource(args, title, resources, kind=None, **kwargs):
     class EmpyreResourceListboxItem(listbox.ListboxItem):
         def __init__(
             self, name: str, resource: dict, width: int, height: int = 1, **kwargs: dict
         ):
-            super().__init__(self, resource, width)
-            self.pk: str = name
+            kind = kwargs.get("kind")
+            player = kwargs.get("player")
+            ship = kwargs.get("ship")
+            data = {"resource": resource}
+            super().__init__(content=name, pk=name, data=data)
             self.height: int = height
             self.width: int = width
             self.resource: dict = resource
-            player = kwargs.get("player")
-            ship = kwargs.get("ship")
             player_qty = getattr(player, name, 0) if player else 0
-            ship_qty = ship.manifest.get(name, {}).get("value", 0) if ship else 0
-            value = player_qty
+            entry = ship.manifest.get(name, {}) if ship else {}
+            ship_qty = entry if isinstance(entry, (int, float)) else entry.get("value", 0)
+            self.shippable = resource.get("ship") is not None
             left: str = f"{self.pk}"
-            if isinstance(value, (int, float)) is True:
+            if kind == "ship":
                 right: str = f"{player_qty:>4n}/{ship_qty:>4n}"
             else:
-                right: str = f"{value:>6s}"
+                value = resource.get("value", player_qty)
+                right = f"{value:>6n}" if isinstance(value, (int, float)) else f"{str(value):>6s}"
             rightlen: int = len(right)
-            self.label: str = f"{left.ljust(self.width - rightlen - 10)}{right}"
-            self.disabled = player_qty == 0
-
-        def display(self):
-            io.echo(
-                f"{{/all}}{{cha}} {{engine.menu.cursorcolor}}{{engine.menu.color}} {{engine.menu.boxcharcolor}}{{acs:vline}}{{cic}} {self.label.ljust(self.width - 9, ' ')} {{/all}}{{engine.menu.boxcharcolor}}{{acs:vline}}{{engine.menu.shadowcolor}} {{engine.menu.color}} {{/all}}{{cha}}",
-                end="",
-                flush=True,
-            )
-            return None
+            content_width = self.width - listbox.Listbox.BORDER_WIDTH_LEFT - listbox.Listbox.BORDER_WIDTH_RIGHT
+            self.label: str = f"{left.ljust(max(0, content_width - rightlen))}{right}"
+            self.content = self.label
+            self.disabled = kind == "ship" and (not self.shippable or player_qty == 0)
 
     class EmpyreResourceListbox(listbox.Listbox):
         def __init__(
@@ -599,12 +606,12 @@ def selectresource(args, title, resources, kind=None, **kwargs):
             self.terminalwidth: str = io.terminal.width()
             self.title: str = title
             self.resources: dict = resources
-            self.filter = None
+            self.kind = kwargs.get("kind")
+            self.filter = self.kind == "ship"
+            self.filter_fragment = None
 
             self.data = []
             for name, resource in self.resources.items():
-                if resource.get("ship") is None:
-                    continue
                 self.data.append(
                     EmpyreResourceListboxItem(
                         name,
@@ -612,34 +619,60 @@ def selectresource(args, title, resources, kind=None, **kwargs):
                         width=self.terminalwidth,
                         player=self.player,
                         ship=self.ship,
+                        kind=self.kind,
                     )
                 )
 
+            def visible_items():
+                if self.filter:
+                    return [item for item in self.data if item.shippable]
+                return self.data
+
+            def toggle_filter():
+                self.filter = not self.filter
+                self.title = (
+                    f"{title} [shippable only; F shows all]"
+                    if self.filter
+                    else f"{title} [all resources; F filters]"
+                )
+                self.set_items(visible_items())
+                if self.filter_fragment is not None:
+                    self.filter_fragment.filtered = self.filter
+                    bottombar.repaint()
+                return listbox.ListboxResult("redraw")
+
+            custom_keys = {"F": toggle_filter, "f": toggle_filter} if self.kind == "ship" else None
+            self.title = (
+                f"{title} [shippable only; F shows all]"
+                if self.kind == "ship"
+                else title
+            )
             super().__init__(
                 args,
                 title=self.title,
-                data=self.data,
-                pagesize=self.pagesize,
-                itemclass=EmpyreResourceListboxItem,
-                totalitems=len(self.data),
+                items=visible_items(),
+                itemsperpage=self.pagesize,
+                itemheight=1,
+                custom_keys=custom_keys,
             )
 
-        def fetchpage(self):
-            self.items: list = []
-            n: int = self.page * self.pagesize
-            upper: int = self.pagesize + n
-            if upper > self.totalitems:
-                upper: int = self.totalitems
-            for x in range(n, upper):
-                self.items.append(self.data[x])
-            self.numitems: int = len(
-                self.items
-            )  # number of items on the page in case it doesn't equal pagesize
-            return self.items
-
-    lb = EmpyreResourceListbox(args, "select player resource", resources)
-    res = lb.run("edit player resource: ")
-    return res
+    # Use the caller's title and context; load passes kind="ship" plus the
+    # player/ship so the list contains only loadable resources and enables
+    # entries the player can actually load.
+    lb = EmpyreResourceListbox(args, title, resources, kind=kind, **kwargs)
+    filter_fragment = EmpyreResourceFilterFragment(filtered=lb.filter) if kind == "ship" else None
+    registered = False
+    try:
+        if filter_fragment is not None:
+            lb.filter_fragment = filter_fragment
+            bottombar.register_bottombar_fragment(filter_fragment)
+            registered = True
+            bottombar.repaint()
+        return lb.run(f"{title}: ")
+    finally:
+        if registered:
+            bottombar.unregister_bottombar_fragment(filter_fragment)
+            bottombar.repaint()
 
 
 def init(args, **kwargs):
