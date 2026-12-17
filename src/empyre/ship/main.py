@@ -1,9 +1,10 @@
 import argparse
-from bbsengine6 import io, database
+
+from bbsengine6 import database, io
 from bbsengine6.menu_next import MenuOption, read_menu
 
-from . import lib as libship
 from .. import lib as libempyre
+from . import lib as libship
 
 
 def init(args: argparse.Namespace, **kwargs) -> bool | None:
@@ -104,15 +105,14 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
                 io.echo("Exit")
 
             options = ship_menu_options(run, quit_action=quit_ship)
-            # The prompt lists the keys the menu offers, built from the same options, so it cannot drift.
-            keys = "".join(o.letter for o in options if o.letter != "X")
             choice = read_menu(
-                f"ship [{{optioncolor}}{keys}(X){{promptcolor}}]: {{inputcolor}}",
+                "{{promptcolor}}Choose a ship action: {{inputcolor}}",
                 options,
                 state=player,
-                mode="key",
+                mode="listbox",
                 default="X",
-                reader=io.inputchoice,
+                listbox_args=args,
+                listbox_title=f"Ship: {ship.moniker}",
             )
             if choice.key == "X":
                 done = True

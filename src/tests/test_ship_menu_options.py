@@ -1,4 +1,4 @@
-"""The ship menu is built from menu_next MenuOptions in key mode.
+"""The ship menu is built from menu_next MenuOptions in listbox mode.
 
 X is the exit, with Q as its alias. L (load), U (unload), S (sail) and M (moniker) are the options. The prompt lists
 the keys from the same options, so it cannot drift from what is accepted.
@@ -29,9 +29,9 @@ def test_x_is_the_exit_and_q_its_alias():
     assert "dock" in opts["X"].label.lower()
 
 
-def test_the_menu_is_read_in_key_mode_without_an_override():
+def test_the_menu_is_read_in_listbox_mode():
     src = inspect.getsource(ship_main.main)
-    assert "read_menu(" in src and 'mode="key"' in src
+    assert "read_menu(" in src and 'mode="listbox"' in src
     assert "protected=" not in src
 
 
