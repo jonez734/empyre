@@ -1,7 +1,7 @@
 # colorizing ironworks output
 
 Prompts use `{promptcolor}` for the text and `{inputcolor}` for the typed answer, and `{optioncolor}` for the choices.
-Reference: `town/ironworks/string_menu.py` (the shop prompt) and bbsengine6 `shop/office.py` (the restock prompts).
+Reference: `town/ironworks/main.py` (the shop prompt) and bbsengine6 `shop/office.py` (the restock prompts).
 
 ## Done
 
@@ -12,6 +12,6 @@ Reference: `town/ironworks/string_menu.py` (the shop prompt) and bbsengine6 `sho
 
 ## Open
 
-- [ ] every other Iron Works prompt (buy, sell, list, the item prompt in `prompt.py`): audit for plain text and add
-      `{promptcolor}` / `{inputcolor}`. Start from `town/ironworks/main.py` as the reference named in the original note.
+- [ ] every other Iron Works prompt (buy, sell, list, and item completion in `main.py`): audit for plain text and add
+       `{promptcolor}` / `{inputcolor}`. `service.py` remains UI-neutral.
 - [ ] the help line and `show_help` output: confirm each letter uses `{optioncolor}` like the town help does.

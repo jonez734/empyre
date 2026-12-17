@@ -1,6 +1,14 @@
 # Consolidate cannonball code into fort/ and the Iron Works shop; remove items/
 
-Status: in progress. Decided with the user.
+Status: superseded/completed by `handbook/todo/shop-bank-consistency.md` and
+`handbook/specs/shops-and-buildings.md`. The Iron Works DB/domain behavior now
+lives in `town/ironworks/service.py`; its terminal prompts and presentation live
+in `town/ironworks/main.py`; the legacy `cannonball_db.py`, `info.py`, `lib.py`,
+`prompt.py`, and `string_menu.py` modules have been removed. The fort install
+remains in `empyre.fort.lib`.
+
+The decisions and steps below are retained as historical context; their old
+module paths and unchecked boxes are not current implementation instructions.
 
 ## Decisions (do not revisit)
 

@@ -18,7 +18,8 @@ row writes, and the helpers cannot run them.
 
 ### A. Convertible now (single-row, no conflict clause, single key)
 
-- [ ] `empyre/src/empyre/town/ironworks/cannonball_db.py:91` `update empyre.__player set resources` (single key)
+- [x] `empyre/src/empyre/town/ironworks/cannonball_db.py:91` resource writes moved to
+      `trade_core.PlayerResourceStock` and the shared Shop transaction path in `town/ironworks/service.py`.
 - [ ] `empyre/src/empyre/island/lib.py:70` `update empyre.__island set resources` (single key)
 - [ ] `empyre/src/empyre/census_store.py:65` `update empyre.__island set resources` (single key)
 - [ ] `empyre/src/empyre/fort/lib.py:176,281,285,353,355` `update ... set resources` / `manifest` (single key)

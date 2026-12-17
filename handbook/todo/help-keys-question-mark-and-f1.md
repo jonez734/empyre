@@ -40,7 +40,7 @@ Related todos (not duplicated here):
       (C L P R T E I Y ? X).
 - [x] mutation-checked: no "?" option fails; fragment never removed fails.
 
-### empyre: the Iron Works (`src/empyre/town/ironworks/string_menu.py`)
+### empyre: the Iron Works (`src/empyre/town/ironworks/main.py`)
 
 - [x] the F1=Help fragment comes from bbsengine6's `help_keys`; the local copy and its `_default_registry` / `_target`
       helpers are removed. The names `add_help_fragment`, `remove_help_fragment`, `HELP_FRAGMENT` are kept as re-exports,
