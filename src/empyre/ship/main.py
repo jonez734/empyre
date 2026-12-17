@@ -120,6 +120,7 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
                 default="X",
                 listbox_args=args,
                 listbox_title=f"Ship: {ship.moniker}",
+                drawshadow=True,
             )
             if choice.key == "X":
                 done = True

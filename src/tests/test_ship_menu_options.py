@@ -32,6 +32,7 @@ def test_x_is_the_exit_and_q_its_alias():
 def test_the_menu_is_read_in_listbox_mode():
     src = inspect.getsource(ship_main.main)
     assert "read_menu(" in src and 'mode="listbox"' in src
+    assert "drawshadow=True" in src
     assert "protected=" not in src
 
 

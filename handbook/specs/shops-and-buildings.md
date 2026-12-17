@@ -78,6 +78,8 @@ through `bbsengine6.menu_next.read_menu(mode="listbox")`. It uses the shared
 `bbsengine6.listbox` widget: arrow/Enter navigation, one-letter option shortcuts,
 and `X` as the Escape fallback. `Q` remains an alias for `X`. The listbox mode
 contract is documented in the [BBS Engine menu_next spec](../../../bbsengine6/handbook/specs/menu_next.md).
+Ship opts into `drawshadow=True`; the frame remains enabled and the default
+shadow offset is one cell left and one cell down.
 
 The Ship load-resource selector starts filtered to resources with a non-null
 `ship` capability. `F` toggles between that view and all resources; non-shippable
