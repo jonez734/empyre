@@ -34,7 +34,7 @@ applied, and the no-answer routing is not yet wired (see Open).
 - **Routing.** A battle the target does not answer must call `attack_offline` (today `pre_battle` still returns `fight`
   to the online path). Wire this in `attackarmy.main`.
 - **News entry content.** The current news row stores a one-line summary. The archive writes a richer message; match it.
-- **Applying losses.** Both records are now written through `Player.update(conn, commit=False)` on the locked
+- **Applying losses.** Both records are now written through `Player.update(conn=conn, commit=False)` on the locked
   connection, and verified live. The round's losses are not yet applied to soldiers or land: the combat core picks a
   winner only. The rule for losses on an offline attack is still to confirm against the archive.
 - **Build from the locked connection.** `_lock_and_load` builds the players with `conn=` so reads stay in the same

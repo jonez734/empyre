@@ -146,7 +146,7 @@ class TestPlayerSaveIntegration:
 
         p.turncount = 5000
         p.sync()
-        result = p.update(db_conn)
+        result = p.update(conn=db_conn)
 
         assert result is True
         db_conn.commit()
@@ -171,7 +171,7 @@ class TestPlayerSaveIntegration:
         # The uncommitted update must not survive the rollback: the committed value is still 3000.
         p.turncount = 6000
         p.sync()
-        p.update(db_conn, commit=False)
+        p.update(conn=db_conn, commit=False)
         db_conn.rollback()
 
         loaded = load(test_args, "update_nocommit", pool=test_pool)
@@ -220,7 +220,7 @@ class TestPlayerSaveIntegration:
             conn=db_conn,
         )
         p.pool = test_pool
-        result = p.update(None)
+        result = p.update(conn=None)
         assert result is False
 
 

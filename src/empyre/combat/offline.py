@@ -103,7 +103,7 @@ def attack_offline(args, attacker: str, target: str, **kwargs) -> dict:
             result = _resolve(a_player, t_player)
             # Both records are written on the locked connection; the single commit below ends the transaction.
             for player in (a_player, t_player):
-                player.update(conn, commit=False)
+                player.update(conn=conn, commit=False)
             _write_outcome(args, attacker, target, result, conn=conn)
             conn.commit()
     except LockBusy:

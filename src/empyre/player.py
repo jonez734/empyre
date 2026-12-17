@@ -511,7 +511,11 @@ class Player(object):
         rec["resources"] = database.Jsonb(resources)
         return rec
 
-    def update(self, conn, commit=True):
+    def update(self, commit=True, **kwargs):
+        """Update through a caller `conn=` or a supplied `pool=` in kwargs."""
+        conn = kwargs.get("conn")
+        pool = kwargs.get("pool")
+
         def _work(conn):
             database.update(
                 self.args,
@@ -526,8 +530,11 @@ class Player(object):
             return True
 
         if conn is None:
-            io.echo(f"empyre.Player.update.160: {conn=}", level="error")
-            return False
+            if pool is None:
+                io.echo("empyre.Player.update.160: no conn or pool", level="error")
+                return False
+            with database.connect(self.args, pool=pool) as conn:
+                return _work(conn)
 
         return _work(conn)
 
@@ -586,7 +593,10 @@ class Player(object):
         ###        io.echo(f"Player.isdirty.140: {dirty=}", level="debug")
         return dirty
 
-    def save(self, force=False, commit=True):
+    def save(self, force=False, commit=True, **kwargs):
+        """Save using optional `conn=`/`pool=` kwargs; reuse a caller connection when supplied."""
+        conn = kwargs.get("conn")
+        pool = kwargs.get("pool", self.pool)
         if self.args.debug is True:
             io.echo(f"player.save.100: {self.moniker=}", level="debug")
         if self.moniker is None:
@@ -601,19 +611,28 @@ class Player(object):
                 f"{{var:labelcolor}}saving {{var:valuecolor}}{self.moniker}{{var:labelcolor}}: ",
                 end="",
             )
-            with database.connect(self.args, pool=self.pool) as conn:
+            if conn is not None:
                 self.sync()
-                self.update(conn, commit=commit)
+                saved = self.update(commit=commit, conn=conn)
+            else:
+                with database.connect(self.args, pool=pool) as conn:
+                    self.sync()
+                    saved = self.update(commit=commit, conn=conn)
+            if saved is False:
+                return False
             io.echo(" ok ", level="ok")
             self._repaintbottombar()
             return True
 
-    def save_merge(self) -> Optional[bool]:
+    def save_merge(self, **kwargs) -> Optional[bool]:
         """Persist only locally dirty fields, merging changed resource keys into the current row.
 
         Shop trades commit their item and bank legs first. A later adjustment/save must not replace unrelated resource keys
         another session changed in the meantime, so this path locks and merges the current JSONB resource object.
         """
+        conn = kwargs.get("conn")
+        pool = kwargs.get("pool", self.pool)
+        commit = kwargs.get("commit", True)
         if self.moniker is None or self.membermoniker is None:
             return None
 
@@ -634,7 +653,7 @@ class Player(object):
         if not dirty_attributes and not dirty_resources:
             return None
 
-        with database.connect(self.args, pool=self.pool) as conn:
+        def _merge(conn):
             with database.cursor(conn) as cur:
                 cur.execute("select resources from empyre.__player where moniker = %s for update", (self.moniker,))
                 row = cur.fetchone()
@@ -668,7 +687,17 @@ class Player(object):
                 )
                 if cur.rowcount != 1:
                     return False
-            conn.commit()
+            if commit and database.commit(self.args, conn=conn) is False:
+                return False
+            return True
+
+        if conn is not None:
+            saved = _merge(conn)
+        else:
+            with database.connect(self.args, pool=pool) as conn:
+                saved = _merge(conn)
+        if saved is not True:
+            return saved
 
         for name, value in dirty_attributes.items():
             self.attributes[name]["value"] = value
@@ -1044,11 +1073,13 @@ def haswon(player, forts: int = 0) -> bool:
 
 def verifyPlayerNameFound(moniker: str, **kwargs) -> bool:
     args = kwargs.get("args", None)
+    conn = kwargs.get("conn")
     pool = kwargs.get("pool", None)
-    if args is None or pool is None:
-        io.echo("verifyPlayerNameFound.100: no args or pool", level="error")
+    if args is None or (conn is None and pool is None):
+        io.echo("verifyPlayerNameFound.100: no args, conn, or pool", level="error")
         return False
-    with database.connect(args, pool=pool) as conn:
+
+    def _work(conn):
         with database.cursor(conn) as cur:
             sql = "select 1 from empyre.player where moniker=%s"
             dat = (moniker,)
@@ -1056,6 +1087,11 @@ def verifyPlayerNameFound(moniker: str, **kwargs) -> bool:
             if cur.rowcount == 0:
                 return False
             return True
+
+    if conn is not None:
+        return _work(conn)
+    with database.connect(args, pool=pool) as conn:
+        return _work(conn)
 
 
 def _is_sysop(args, **kwargs) -> bool:
@@ -1087,11 +1123,13 @@ def show_status(args, me, **kwargs) -> bool:
 
 def verifyPlayerNameNotFound(moniker: str, **kwargs) -> bool:
     args = kwargs.get("args", None)
+    conn = kwargs.get("conn")
     pool = kwargs.get("pool", None)
-    if args is None or pool is None:
-        io.echo("verifyPlayerNameNotFound.100: no args or pool", level="error")
+    if args is None or (conn is None and pool is None):
+        io.echo("verifyPlayerNameNotFound.100: no args, conn, or pool", level="error")
         return False
-    with database.connect(args, pool=pool) as conn:
+
+    def _work(conn):
         with database.cursor(conn) as cur:
             sql = "select 1 from empyre.player where moniker=%s"
             dat = (moniker,)
@@ -1099,6 +1137,11 @@ def verifyPlayerNameNotFound(moniker: str, **kwargs) -> bool:
             if cur.rowcount == 0:
                 return True
             return False
+
+    if conn is not None:
+        return _work(conn)
+    with database.connect(args, pool=pool) as conn:
+        return _work(conn)
 
 
 def build(args, rec: dict, **kwargs) -> Player:
@@ -1140,9 +1183,12 @@ def build(args, rec: dict, **kwargs) -> Player:
     return p
 
 
-def _member_tz(conn, membermoniker):
+def _member_tz(membermoniker, **kwargs):
     """The member's timezone (engine.__member.tz) for a player's member, or None when there is none."""
     if not membermoniker:
+        return None
+    conn = kwargs.get("conn")
+    if conn is None:
         return None
     with database.cursor(conn) as cur:
         cur.execute("select tz from engine.__member where moniker = %s", (membermoniker,))
@@ -1164,12 +1210,15 @@ def load(args, moniker: str, **kwargs) -> Player:
             rec = cur.fetchone()
             # io.echo(f"empyre.player.load.320: {rec['resources']['foundries']['value']=}", level="debug")
             p = build(args, rec, **kwargs)
-            p.tz = _member_tz(conn, rec.get("membermoniker"))
+            p.tz = _member_tz(rec.get("membermoniker"), conn=conn)
             p.sync()
             libempyre.sync_player_coins(args, p)
             return p
 
+    conn = kwargs.get("conn")
     pool = kwargs.get("pool", None)
+    if conn is not None:
+        return _work(conn)
     if pool is None:
         io.echo(f"empyre.player.load.500: {pool=}", level="error")
         return False
@@ -1178,7 +1227,7 @@ def load(args, moniker: str, **kwargs) -> Player:
         return _work(conn)
 
 
-def exists(moniker, *, args):
+def exists(moniker, *, args, **kwargs):
     def _work(conn):
         with database.cursor(conn) as cur:
             sql: str = "select 1 from empyre.player where moniker=%s"
@@ -1192,16 +1241,18 @@ def exists(moniker, *, args):
                 return False
             return True
 
-    if hasattr(args, "conn") is True:
-        return _work(args.conn)
+    conn = kwargs.get("conn", getattr(args, "conn", None))
+    if conn is not None:
+        return _work(conn)
 
-    if hasattr(args, "pool") is False:
+    pool = kwargs.get("pool", getattr(args, "pool", None))
+    if pool is None:
         io.echo("player.exists.120: pool not passed", level="debug")
         with database.context_pool(args) as pool:
             with database.connect(args, pool=pool) as conn:
                 return _work(conn)
     else:
-        with database.connect(args, pool=args.pool) as conn:
+        with database.connect(args, pool=pool) as conn:
             return _work(conn)
 
 

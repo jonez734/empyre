@@ -158,7 +158,7 @@ def main(args, **kwargs):
     # The player's record (mainland serfs) is written on the same connection, before the one commit, so the island
     # history, the island serfs, and the mainland serfs succeed or fail together.
     def _save_player(conn):
-        player.update(conn, commit=False)
+        player.update(conn=conn, commit=False)
 
     islands = census_store.run_island_census(
         args,

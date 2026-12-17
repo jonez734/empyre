@@ -1,9 +1,10 @@
 import argparse
+import inspect
 import unittest
 from unittest.mock import MagicMock, patch
 
-from empyre.player import Player
 import empyre.player
+from empyre.player import Player
 
 
 def get_test_args():
@@ -52,7 +53,7 @@ class TestPlayerUpdate(unittest.TestCase):
                 True,
             )[-1]
             player = make_player(self.args, self.mock_pool, self.mock_conn)
-            result = player.update(self.mock_conn)
+            result = player.update(conn=self.mock_conn)
             mock_db.update.assert_called_once()
             _, kwargs = mock_db.update.call_args
             self.assertEqual(kwargs.get("commit"), True)
@@ -65,7 +66,7 @@ class TestPlayerUpdate(unittest.TestCase):
                 True,
             )[-1]
             player = make_player(self.args, self.mock_pool, self.mock_conn)
-            result = player.update(self.mock_conn, commit=False)
+            result = player.update(conn=self.mock_conn, commit=False)
             _, kwargs = mock_db.update.call_args
             self.assertEqual(kwargs.get("commit"), False)
             self.assertTrue(result)
@@ -73,7 +74,7 @@ class TestPlayerUpdate(unittest.TestCase):
     def test_update_returns_false_when_conn_is_none(self):
         with patch("empyre.player.database") as mock_db:
             player = make_player(self.args, self.mock_pool, self.mock_conn)
-            result = player.update(None)
+            result = player.update(conn=None)
             mock_db.update.assert_not_called()
             self.assertFalse(result)
 
@@ -85,6 +86,18 @@ class TestPlayerSave(unittest.TestCase):
         self.mock_conn = MagicMock()
         self.mock_pool.getconn.return_value = self.mock_conn
         self.mock_conn.autocommit = False
+
+    def test_player_persistence_methods_follow_conn_pool_kwargs(self):
+        for method in (Player.update, Player.save, Player.save_merge):
+            signature = inspect.signature(method)
+            self.assertNotIn("conn", signature.parameters)
+            self.assertNotIn("pool", signature.parameters)
+            self.assertTrue(
+                any(
+                    parameter.kind is inspect.Parameter.VAR_KEYWORD
+                    for parameter in signature.parameters.values()
+                )
+            )
 
     def test_save_commits_transaction(self):
         with (
@@ -141,6 +154,22 @@ class TestPlayerSave(unittest.TestCase):
             _, kwargs = mock_db.update.call_args
             self.assertEqual(kwargs.get("commit"), False)
             self.mock_conn.commit.assert_not_called()
+            self.assertTrue(result)
+
+    def test_save_uses_the_caller_connection_when_provided(self):
+        with patch("empyre.player.database") as mock_db:
+            mock_db.update.return_value = True
+            player = make_player(self.args, self.mock_pool, self.mock_conn)
+            player.isdirty = MagicMock(return_value=True)
+            player.sync = MagicMock()
+
+            result = player.save(commit=False, conn=self.mock_conn)
+
+            mock_db.connect.assert_not_called()
+            mock_db.update.assert_called_once()
+            self.assertIs(mock_db.update.call_args.kwargs["conn"], self.mock_conn)
+            self.assertIs(mock_db.update.call_args.kwargs["commit"], False)
+            player.sync.assert_called_once()
             self.assertTrue(result)
 
     def test_save_skips_update_when_not_dirty(self):
