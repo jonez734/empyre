@@ -43,6 +43,10 @@ Install steps use the caller's connection and do not commit independently.
 - Use `bbsengine6.shop` for Shop price validation and Shop stock changes.
 - Use `bbsengine6.bank.BankService` through Empyre's transaction core for coin
   movements. Keep the Bank legs and inventory updates in one DB transaction.
+- `trade_core.transact_shop_trade()` joins `bbsengine6.shop.trade` to Empyre's
+  locked player-resource stock and BankService coin leg. The caller locks the
+  player resource first, resolves the canonical Building counterparty, then
+  owns commit/rollback for the whole transaction.
 - Resolve each Building's counterparty from `empyre.building.bank_account()`;
   the shared Shop reference must agree.
 - Sawmill production locks all relevant Market stock before any Bank account
@@ -50,6 +54,8 @@ Install steps use the caller's connection and do not commit independently.
 - Preserve the Market's holding-scaled menu quote. Its Shop item prices remain
   fixed values for shared stock and production flows. Land is a bank-backed
   exchange and is not a stocked Shop item.
+- Realtor Advice's foundry, mill, and market offers use the Market Shop stock
+  and transaction path while retaining their holding-scaled quotes.
 
 ## Iron Works module boundary
 
@@ -58,9 +64,20 @@ Install steps use the caller's connection and do not commit independently.
   it does not import terminal I/O.
 - `empyre.town.ironworks.main` is the terminal adapter: prompts, confirmation,
   completion, stock/help presentation, and Shop Office dispatch.
+- The Iron Works item prompt resolves case-insensitively: exact monikers first,
+  then unique prefixes. If an exact moniker is also a prefix of a longer item,
+  it asks for confirmation; ambiguous shorter prefixes show the matching names.
 - `empyre.town.ironworks.seed` contains install/catalog configuration only.
 - `ironworks.main` remains the stable Shop modulepath/runmodule target. Future
   Tk/GTK clients should call `service` directly rather than importing `main`.
+
+## Ship menu
+
+The Ship action menu (`empyre.ship.main`) declares `MenuOption`s and reads them
+through `bbsengine6.menu_next.read_menu(mode="listbox")`. It uses the shared
+`bbsengine6.listbox` widget: arrow/Enter navigation, one-letter option shortcuts,
+and `X` as the Escape fallback. `Q` remains an alias for `X`. The listbox mode
+contract is documented in the [BBS Engine menu_next spec](../../../bbsengine6/handbook/specs/menu_next.md).
 
 Startup verification checks the expected Shop/Building links, owner/account
 parity, routing rows, required accounts, and Shop SQL objects. Repairs belong to

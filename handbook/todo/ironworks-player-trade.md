@@ -1,6 +1,7 @@
 # Iron Works: players buy and sell Iron Works items to each other
 
-Status: saved for later (user request). Not built.
+Status: saved for later (user request). Direct player-to-player listings are not built. This does not refer to players buying
+from or selling to the Iron Works Shop; those Shop transactions are implemented.
 
 Depends on: `ironworks-inventory.md` (stock, sysop restock, sold-out refusal), built.
 
@@ -26,6 +27,8 @@ price rules decided first.
 
 ## Notes
 
-- Player-held cannons and cannonballs are the player's stock (`resources`). Shop stock is `empyre.__shop_storage` (shop `ironworks`).
+- Player-held cannons and cannonballs are the player's stock (`resources`). Iron Works Shop stock is
+  `shop.__shop_storage` (shop `ironworks`). A future player-to-player market must define its own listing/offer model and must
+  not bypass the existing Shop's stock or Bank transaction rules.
 - Ownership of the trade depends on the security-definer decision: a trade that moves another player's stock may need
   a definer function. Not decided.

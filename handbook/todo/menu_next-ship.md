@@ -1,35 +1,24 @@
-# Ship menu -> menu_next (done)
+# Ship action menu -> menu_next listbox
 
-> Rule: `X` is the exit and `Q` is its alias. No other option uses either key. `read_menu(mode="key")` enforces this: X and Q are always protected.
+Status: implementation complete. The Ship action menu is a `menu_next` listbox consumer.
 
-## Done
+## Contract
 
-- The inline `M` body is `rename()`, and `L`/`U`/`S` dispatch through the menu's `run`. Both are locked by `test_ship_menu_characterise.py`.
-- Options built by `ship_menu_options`: `L`, `U`, `M`, `S`, and `X` (exit, alias `Q`). The prompt lists the keys from the same options.
+- `L`, `U`, `M`, `S`, and `I` dispatch Load, Unload, Moniker, Sail, and Go ashore.
+- `X` exits to the dock; `Q` is its direct alias. Escape also selects the declared `X` default.
+- Options and labels come from `ship_menu_options()`. The listbox shows both the key and label; one-letter shortcuts
+  remain available alongside arrow/Enter selection.
+- The action loop remains in `ship/main.py`; individual ship operations keep their existing modules.
 
-## Open
+## Verification
 
-- [ ] Characterisation covers the key paths through the menu, not a real ship's manifest. The transcript step (seeded data) is not done.
-- [ ] Seed a ship for the pty test, or stub it as the main-menu test does.
+- `test_ship_menu_options.py` pins the option set and listbox mode.
+- `test_ship_menu_characterise.py` pins X/Q exit, Load, Unload, Sail, rename, and unknown-key behavior.
+- `bbsengine6/py/tests/test_menu_next_listbox.py` pins shared listbox selection, aliases, visibility, and cancellation.
+
+## Remaining live check
+
+- [ ] In a connected terminal session, verify the listbox rendering/navigation and the go-ashore option while docked and
+      undocked.
 
 Source: `src/empyre/ship/main.py`.
-
-## Today
-
-- Keys `U L M S X Q`, default `X`. `X` is "Exit to dock" and `Q` also exits. Both already follow the rule.
-- `M` opens a name prompt and saves the ship; `L`, `U`, and `S` have inline bodies in the same loop.
-
-## Plan
-
-- No conflict: the default `X` exit works with no override, and `Q` is an alias.
-- Lift the inline bodies into named functions (own commit, own tests) before converting the dispatch.
-
-## Steps
-
-1. Transcripts for each key on a ship with a known manifest (needs seeded data).
-2. Lift the inline bodies into functions; tests; commit.
-3. Convert the dispatch to `read_menu(mode="key")`; compare transcripts; full suite; commit; pointer bump.
-
-## Open
-
-- [ ] Seed a ship for the pty test, or stub it as the main-menu test does.

@@ -1,44 +1,38 @@
 # Iron Works: data-driven items, string menu
 
-Status: in progress (build started).
+Status: implementation complete; connected-session checks remain open in `ironworks-menu.md`.
 
 Decisions (from the user):
 - Prices are always read from the database. Keys in `empyre.json` and `zoid6.json` only seed the database.
-- Items are dynamic: a new `empyre.__shop_item` row is a new item.
-- Hotkeys are one hex digit (0-9, A-F), assigned in name order on insert and stored.
+- Items are dynamic: a new open `shop.__shop_item` row with an Iron Works stock row is a new item.
+- Shop item rows have no hotkey; key assignments belong to the menu UI.
 - The buy price is a ratio of the sale price (`ironworks.buy_ratio`), rounded down. The ratio seeds the buy price
   only; changing it later does not re-price the shop.
 - The database value wins once set.
 - `modulepath` decides an item's behaviour. `ironworks_screen` items use the generic path. No module means stock-and-sell only.
 - Cannons are a player resource (`resources.cannons`), already loadable onto a ship and installable into a fort.
-- The menu is a string menu: `inputchoice` over `B`, `S`, `X`, `R` (sysop), `V` (owner or sysop). `B` and `S` then
-  ask for an item with `inputshopitemname`: tab completion, exact name first, then a unique prefix. Items carry no hotkey.
+- The Iron Works menu uses `inputchoice` over `B`, `S`, `L`, `?`, `O` (owner/sysop), and `X`. `O` runs the generic Shop
+  Office, whose `R` action is sysop-only. `B` and `S` use `inputshopitemname`: tab completion, exact name first, then a
+  unique prefix; an exact name that prefixes another catalog item is confirmed before use, while an ambiguous non-exact
+  prefix lists its matches.
 - Fort tuning (`fort.cannon_cap`, `fort.cannonballs_per_cannon`) stays in `empyre.json`, not treated as seeds.
 
 ## Build order
 
 - [x] 1. Schema: `price` and `buyprice` on `shop.__shop_item` (bbsengine6); no hotkey (dropped, see bbsengine6 migrate_shop_item_drop_hotkey.sql). Backfill and the storage price drop were done earlier.
          Backup and dry run before `zoid6`.
-- [ ] 2. Completer and resolver (`town/ironworks_prompt.py`), tested like casino's `test_action_completion.py`.
-- [ ] 3. Generic `buy_item`, `sell_item`, `restock_item`, reading the item's row.
-- [ ] 4. The `inputchoice` loop replaces key mode.
-- [ ] 5. Info screen and `--startup` checks for every item.
+- [x] 2. Completer and resolver in `town/ironworks/main.py`, including exact-prefix confirmation and unique-prefix matching.
+- [x] 3. Item-agnostic catalog, quote, buy, sell, and restock operations in `town/ironworks/service.py`.
+- [x] 4. String `inputchoice` menu; item actions use the shared Shop transaction path.
+- [x] 5. Inventory/owner/ledger views and `--startup` checks for Shop rows and Building consistency.
 
-## Notes
+## Item-agnostic code (complete)
 
-- `town/ironworks_screen.py` has an uncommitted edit to the help text that is not part of this plan. Leave it alone.
-
-## Item-agnostic code (in progress)
-
-- `empyre.lib.trade` is the barbarian trading post's interactive loop. It mutates the player in memory and debits
-  the bank, but it does not write shop stock or credit a shop account, and it is not transactional. The shop does
-  not reuse it as its engine. The shop borrows its pattern: the price as a value, `player.getresource` for the
-  resource, and a debit with a refund if it fails.
-- [ ] Remove the per-item purchase and sale functions (`buy_balls`, `buy_cannons`, `sell_to_ironworks`) and the old
-      key-mode callers (`ironworks.py` buy path, `ironworks_menu.py`). The string menu and `buy_item` /
-      `sell_item` / `restock_item` replace them.
-- [ ] Item-specific rules (fort install, the fire rule) stay only where they apply, keyed by `modulepath`, not
-      scattered through the sale code.
+- `empyre.lib.trade` remains the legacy interactive path for non-Shop trades. Iron Works calls the Shop flow instead:
+  `bbsengine6.shop.trade` moves Shop stock, and `trade_core.transact_shop_trade` coordinates player stock and BankService
+  coin legs in the caller's transaction.
+- Per-item purchase/sale functions were removed. Item-specific behavior stays in its owning operation; catalog, quote, and
+  stock rules remain item-agnostic.
 
 ## Bank currency (step 1 of the currency and ledger plan)
 
