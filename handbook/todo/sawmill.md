@@ -1,7 +1,6 @@
 # Sawmill: building, seed, cap, and production
 
-Status: open. Decided with the user. Depends on `market.md` (the `market` shop and its lumber item). Do the market
-todo's prices and the config first, then this one.
+Status: implementation complete; deferred work remains below. The Market Shop and lumber catalog are in `market.md`.
 
 ## Decisions (do not revisit)
 
@@ -69,9 +68,10 @@ The `zoid6.json` override for `empyre` keys is in `player-location.md`. It appli
 
 ### 5. Seed (install)
 
-- [x] `src/empyre/bank_install.py`: add `create_sawmill(args, conn, config)` that, in one transaction: creates the
-  `sawmill:mainland:1` account (currency `coins`, unowned), debits 3,333 credits from `zoid6_bank`, credits 9,999 coins to the
-  sawmill account, and inserts the `empyre.__building` row (kind `sawmill`, location `mainland`, owner null).
+- [x] `src/empyre/bank_install.py::create_sawmill(args, pool=None, conn=None)` delegates to `building.seed_from_pool`;
+  `src/empyre/install/sawmill.py` passes the install's caller-owned `conn`. The seed ensures
+  `sawmill_mainland_1` (currency `coins`, unowned), debits the configured credits from `zoid6_bank`, and writes the
+  `empyre.__building` row (kind `sawmill`, location `mainland`, owner null) in the same transaction.
 - [x] Call it from `install.py` after the counterparty accounts and before `--startup` verify.
 - [x] Test: the sawmill exists at mainland with no owner; its account holds 9,999 coins; `zoid6_bank` is debited 3,333 credits.
 - [x] Test: a rerun changes nothing (idempotent): no second sawmill, no second debit.
@@ -109,6 +109,10 @@ The `zoid6.json` override for `empyre` keys is in `player-location.md`. It appli
 - [x] Add the `empyre` override reader in `buildings.py` (shared with `player-location.md`). Test: an override in `zoid6.json` wins over `empyre.json`,
   and a missing override falls back. NOTE: zoid6.json (zoid6 repo) has no `empyre` section yet; add one there when the values need
   overriding. Not changed in this repo.
+- [x] Resolve the packaged `zoid6.json` through `zoid6.api.handler.get_bundled_config_path()` instead of `zoid6.__file__`.
+  Namespace-package installs may have `__file__ is None`; this caused `empyre --install` to fail in the Sawmill seed while
+  reading `building_seed_credits`. Regression coverage: `test_packaged_zoid6_config_does_not_depend_on_package_file`.
+- [x] After deploying the packaged-config fix, `empyre --install` completes successfully.
 
 ### 10. Checks
 
@@ -168,4 +172,3 @@ The `zoid6.json` override for `empyre` keys is in `player-location.md`. It appli
 - Fix: the guard now refuses when the building row, the sawmill's account, or a `building_seed` ledger row exists. Test:
   `test_a_seed_is_refused_when_the_sawmill_was_already_seeded_even_without_its_building_row`.
 - Live check: a rerun reports "already exists" and changes nothing.
-

@@ -20,12 +20,13 @@ def _load(path=None) -> dict:
 
 
 def _zoid6_path():
-    """The bundled zoid6.json, found by package path (the same file the bank allocation and trade config are read from)."""
-    from pathlib import Path
+    """The packaged zoid6.json, resolved without assuming a regular Python package file."""
+    from zoid6.api.handler import get_bundled_config_path
 
-    import zoid6
-
-    return Path(zoid6.__file__).parent / "data" / "zoid6.json"
+    path = get_bundled_config_path()
+    if path is None:
+        raise FileNotFoundError("the packaged zoid6.json path is unavailable")
+    return Path(path)
 
 
 def _overlay(section: str, key: str, path=None, zoid6_path=None):
@@ -37,7 +38,7 @@ def _overlay(section: str, key: str, path=None, zoid6_path=None):
 
     try:
         z = get_section(get_section(load_json_file(Path(zoid6_path or _zoid6_path())), "empyre"), section)
-    except (OSError, ValueError):
+    except (OSError, ValueError, TypeError, ImportError):
         z = {}
     if key in z and z[key] is not None:
         return z[key]

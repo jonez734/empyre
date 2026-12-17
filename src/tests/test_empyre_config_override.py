@@ -34,3 +34,15 @@ def test_a_key_in_neither_file_uses_the_code_default(tmp_path):
     empyre = _write(tmp_path / "empyre.json", {})
     zoid6 = _write(tmp_path / "zoid6.json", {})
     assert buildings.building_seed_credits(empyre, zoid6_path=zoid6) == 3333
+
+
+def test_packaged_zoid6_config_does_not_depend_on_package_file(monkeypatch, tmp_path):
+    import zoid6
+    from zoid6.api import handler
+
+    empyre = _write(tmp_path / "empyre.json", {"bank": {"credit_to_coin_rate": 3}})
+    zoid6_config = _write(tmp_path / "zoid6.json", {"empyre": {"bank": {"credit_to_coin_rate": 8}}})
+    monkeypatch.setattr(zoid6, "__file__", None, raising=False)
+    monkeypatch.setattr(handler, "get_bundled_config_path", lambda: str(zoid6_config))
+
+    assert buildings.credit_to_coin_rate(empyre) == 8
