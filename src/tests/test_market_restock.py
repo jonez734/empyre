@@ -1,7 +1,6 @@
 """The market is restocked by a sysop only, through the shared restock. Nothing else writes its stock."""
 
 import pytest
-
 from bbsengine6 import database
 from bbsengine6.shop import restock
 
@@ -10,8 +9,19 @@ from empyre.market import seed as market_seed
 
 @pytest.fixture
 def market(test_args, test_pool):
+    with database.connect(test_args, pool=test_pool) as c:
+        with database.cursor(c) as cur:
+            cur.execute("select balance from bank.__account where moniker = 'barbarians_bank'")
+            original_balance = int(cur.fetchone()["balance"])
+            cur.execute("update bank.__account set balance = greatest(balance, 10000) where moniker = 'barbarians_bank'")
+        c.commit()
     market_seed.create_market(test_args, config=None)
     yield
+    with database.connect(test_args, pool=test_pool) as c:
+        with database.cursor(c) as cur:
+            cur.execute("update bank.__account set balance = %s where moniker = 'barbarians_bank'",
+                        (original_balance,))
+        c.commit()
 
 
 def test_a_sysop_restocks_the_market(market, approved_market_stock, test_args, test_pool):

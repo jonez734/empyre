@@ -17,9 +17,8 @@ other operations.
   `bbsengine6.shop.record.bank_account`, not duplicate account names.
 - The Market keeps both price models: its player menu remains holding-scaled;
   its fixed shop item prices remain available for production and shop stock.
-- Stocked Market items use `bbsengine6.shop.trade` and shared shop storage.
-  `land` is intentionally not a stocked shop item, so it remains a bank-backed
-  Market exchange without a `shop.__shop_storage` row.
+- Stocked Market commodities and Realtor Advice offers use `bbsengine6.shop.trade` and shared shop storage; Realtor prices stay
+  holding-scaled. `land` is intentionally not stocked and remains a bank-backed Market exchange without a stock row.
 - Sawmill production consumes and produces shared shop stock and moves coins
   through the Empyre transaction core/BankService in the same transaction.
 - Iron Works uses shared Shop price/stock rules and BankService in one

@@ -4,12 +4,12 @@ Items carry no hotkey: a key is menu UI, not shared item data. Runs against zoid
 """
 
 import pytest
-
-from empyre.market import seed as market_seed
 from bbsengine6 import database
 
+from empyre.market import seed as market_seed
+
 MARKET = "market"
-ITEMS = ("grain", "horses", "timber", "spices", "lumber")
+ITEMS = market_seed.ITEMS
 
 
 @pytest.fixture
@@ -35,7 +35,11 @@ def test_each_market_item_has_its_shop_price_and_buy_back_from_resources(seeded,
             rows = {r["moniker"]: r for r in cur.fetchall()}
     for name in ITEMS:
         assert rows[name]["price"] == player.RESOURCES[name]["price"], name
-        assert rows[name]["buyprice"] == player.RESOURCES[name]["buyprice"], name
+        expected_buyprice = player.RESOURCES[name].get("buyprice")
+        if expected_buyprice is None:
+            base, _divisor = market_seed.REALTOR_TRADES[name]
+            expected_buyprice = max(base // 2, 1)
+        assert rows[name]["buyprice"] == expected_buyprice, name
 
 
 def test_the_market_writes_no_hotkey():
@@ -45,8 +49,22 @@ def test_the_market_writes_no_hotkey():
     assert "hotkey" not in src.lower()
 
 
+def test_realtor_offers_are_seeded_as_market_shop_items():
+    from empyre import player
+    from empyre.install.market import items_for_shop
+
+    items = items_for_shop()
+    assert items["foundries"] == {
+        "price": player.RESOURCES["foundries"]["price"],
+        "buyprice": 1000,
+        "stock": market_seed.DEFAULT_SEED["foundries"],
+    }
+    assert items["mills"]["stock"] == market_seed.DEFAULT_SEED["mills"]
+    assert items["markets"]["stock"] == market_seed.DEFAULT_SEED["markets"]
+
+
 def test_the_stock_matches_the_seed(seeded, approved_market_stock, test_args, test_pool):
-    expected = {"grain": 20000, "horses": 100, "timber": 1000, "spices": 0, "lumber": 0}
+    expected = market_seed.seed_stock()
     with database.connect(test_args, pool=test_pool) as c:
         with database.cursor(c) as cur:
             cur.execute("select itemmoniker, count from shop.__shop_storage where shopmoniker = %s", (MARKET,))
@@ -73,6 +91,7 @@ def test_land_is_not_a_shop_item(seeded, test_args, test_pool):
 
 def test_the_market_account_comes_from_trade_config(tmp_path, monkeypatch):
     import json
+
     from empyre import trade_config
 
     cfg = tmp_path / "zoid6.json"

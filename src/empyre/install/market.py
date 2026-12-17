@@ -8,9 +8,8 @@ import argparse
 
 from bbsengine6 import io
 
-from empyre import player
-from empyre.market import seed as market_seed
 from empyre.install.helpers import ensure_items, ensure_town_shop
+from empyre.market import seed as market_seed
 
 SHOP = "market"
 ACCOUNT = "barbarians_bank"
@@ -19,16 +18,8 @@ MODULEPATH = "market.main"
 
 
 def items_for_shop(config=None) -> dict:
-    """The market's items: price and buy-back price from RESOURCES, starting stock from the market seed."""
-    stock = market_seed.seed_stock(config)
-    return {
-        name: {
-            "price": player.RESOURCES[name]["price"],
-            "buyprice": player.RESOURCES[name]["buyprice"],
-            "stock": stock[name],
-        }
-        for name in market_seed.ITEMS
-    }
+    """The market's catalog and starting stock, including contextual-price Realtor offers."""
+    return market_seed.items_for_shop(config)
 
 
 def init(args: argparse.Namespace, **kwargs) -> bool | None:

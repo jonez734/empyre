@@ -1,4 +1,4 @@
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
 
 from empyre.town import realtorsadvice
 
@@ -67,6 +67,9 @@ class TestRealtorsAdvice:
         assert mock_trade.call_count == 3
         traded_names = [call.args[2] for call in mock_trade.call_args_list]
         assert traded_names == ["foundries", "mills", "markets"]
+        assert all(call.kwargs["shopmoniker"] == "market" for call in mock_trade.call_args_list)
+        assert [call.kwargs["market_base"] for call in mock_trade.call_args_list] == [2000, 500, 250]
+        assert [call.kwargs["market_divisor"] for call in mock_trade.call_args_list] == [2, 2, 2]
 
     def test_foundries_price_is_2000_plus_half_count(self, test_args):
         player = DummyPlayer(foundries=10, mills=0, markets=0, coins=100000)

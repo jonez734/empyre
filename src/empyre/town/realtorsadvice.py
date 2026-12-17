@@ -1,8 +1,10 @@
 import argparse
 
+from bbsengine6 import database, io, util
+
 from .. import lib as libempyre
+from ..market import seed as market_seed
 from . import lib as townlib
-from bbsengine6 import io, util, database
 
 
 def init(args: argparse.Namespace, **kwargs) -> bool | None:
@@ -31,26 +33,23 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
         #    lib.trade(args, player, "shipyards", "shipyards", 2500+player.shipyards//2, "shipyard", "shipyards", "a")
         #    lib.trade(args, player, "ships", "ships", 5000, "ship", "ships", "a", ":anchor:")
 
-        res = player.getresource("foundries")
-        res["price"] = 2000 + player.foundries // 2
-        libempyre.trade(
-            args, player, "foundries", conn=conn, **res
-        )  # "foundries", "foundries", 2000+player.foundries//2, "foundry", "foundries", "a")
-
-        res = player.getresource("mills")
-        res["price"] = 500 + player.mills // 2
-        libempyre.trade(
-            args, player, "mills", conn=conn, **res
-        )  # "mills", 500+player.mills//2, "mill", "mills", "a")
-
-        res = player.getresource("markets")
-        res["price"] = 250 + player.markets // 2
-        libempyre.trade(
-            args, player, "markets", conn=conn, **res
-        )  # "markets", 250+player.markets//2, "market", "markets", "a")
+        for name, (base, divisor) in market_seed.REALTOR_TRADES.items():
+            res = player.getresource(name)
+            res["price"] = base + int(res.get("value", 0)) // divisor
+            libempyre.trade(
+                args,
+                player,
+                name,
+                shopmoniker=market_seed.MARKET,
+                market_base=base,
+                market_divisor=divisor,
+                conn=conn,
+                pool=kwargs.get("pool"),
+                **res,
+            )
 
         player.adjust()
-        player.save()
+        libempyre._save_trade_player(player, shopmoniker=market_seed.MARKET)
 
         return True
 

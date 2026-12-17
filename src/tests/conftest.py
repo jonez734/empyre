@@ -220,7 +220,16 @@ def approved_market_stock(test_args, test_pool):
     """Put the barbarian market's stock back to the approved seed before a test that checks it. The market rows stay in place
     (the rehearsal and live rows are the real market); only the stock counts are reset, since earlier tests move them."""
     from bbsengine6 import database
-    approved = {"grain": 20000, "horses": 100, "timber": 1000, "spices": 0, "lumber": 0}
+    approved = {
+        "grain": 20000,
+        "horses": 100,
+        "timber": 1000,
+        "spices": 0,
+        "lumber": 0,
+        "foundries": 400,
+        "mills": 500,
+        "markets": 500,
+    }
     with database.connect(test_args, pool=test_pool) as c:
         with database.cursor(c) as cur:
             for item, count in approved.items():

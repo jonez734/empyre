@@ -17,7 +17,10 @@
       "horses": 100,
       "timber": 1000,
       "spices": 0,
-      "lumber": 0
+      "lumber": 0,
+      "foundries": 400,
+      "mills": 500,
+      "markets": 500
     }
   },
   "bank": {

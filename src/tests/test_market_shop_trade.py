@@ -2,11 +2,12 @@
 
 import json
 from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
 
 import pytest
-
 from bbsengine6 import bank, database
 from bbsengine6.shop.items import ensure_items
+
 from empyre.market import transaction as market_transaction
 from tests.helpers import ensure_test_shop_building
 
@@ -108,6 +109,65 @@ def _trade(test_args, market_world, *, item="timber", count=2, direction="buy", 
         base_price=base_price,
         divisor=divisor,
     )
+
+
+@pytest.mark.parametrize("direction,action_name", [("buy", "buy"), ("sell", "sell")])
+def test_market_passes_the_shared_shop_trade_action(direction, action_name):
+    args = SimpleNamespace(trade_fee=0)
+    player = SimpleNamespace(moniker="market_trade_test")
+    conn = MagicMock()
+    with patch.object(market_transaction.database, "connect") as connect, \
+            patch.object(market_transaction.trade_core, "PlayerResourceStock") as player_stock, \
+            patch.object(market_transaction.building_service, "shop_consistency_error", return_value=None), \
+            patch.object(market_transaction.building_service, "bank_account", return_value="market_bank"), \
+            patch.object(market_transaction.trade_config, "fee_percent", return_value=None), \
+            patch.object(market_transaction.trade_core, "transact_shop_trade", return_value={"success": True}) as core_trade:
+        connect.return_value.__enter__.return_value = conn
+        player_stock.return_value.value = 50
+        result = market_transaction.transact(
+            args,
+            player,
+            "timber",
+            1,
+            direction,
+            25,
+            base_price=25,
+            divisor=50,
+        )
+
+    expected_action = getattr(market_transaction.shop_trade, action_name)
+    assert core_trade.call_args.kwargs["shop_action"] is expected_action
+    player_stock.return_value.lock.assert_called_once_with(conn)
+    assert result == {"success": True, "message": f"{direction} 1 timber", "holding": 50}
+
+
+@pytest.mark.parametrize("direction,action_name", [("buy", "buy"), ("sell", "sell")])
+def test_realtor_offer_uses_shop_trade_with_its_scaled_quote(direction, action_name):
+    args = SimpleNamespace(trade_fee=0)
+    player = SimpleNamespace(moniker=PLAYER)
+    conn = MagicMock()
+    with patch.object(market_transaction.database, "connect") as connect, \
+            patch.object(market_transaction.trade_core, "PlayerResourceStock") as player_stock, \
+            patch.object(market_transaction.building_service, "shop_consistency_error", return_value=None), \
+            patch.object(market_transaction.building_service, "bank_account", return_value=MARKET_ACCOUNT), \
+            patch.object(market_transaction.trade_config, "fee_percent", return_value=None), \
+            patch.object(market_transaction.trade_core, "transact_shop_trade", return_value={"success": True}) as core_trade:
+        connect.return_value.__enter__.return_value = conn
+        player_stock.return_value.value = 10
+        market_transaction.transact(
+            args,
+            player,
+            "foundries",
+            1,
+            direction,
+            2005,
+            base_price=2000,
+            divisor=2,
+        )
+
+    call = core_trade.call_args.kwargs
+    assert call["shop_action"] is getattr(market_transaction.shop_trade, action_name)
+    assert call["price_resolver"](conn, MARKET, "foundries", direction) == 2005
 
 
 def test_a_market_buy_moves_shared_stock_player_items_and_both_bank_legs(market_world, test_args, test_pool):

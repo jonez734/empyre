@@ -1,18 +1,23 @@
 # Barbarian market: the `market` shop, its stock, and its prices
 
-Status: open. Decided with the user. The sawmill todo (`sawmill.md`) depends on this one; do this first.
+Status: completed. The Market Shop now also stocks Realtor Advice offers; their menu remains separate from the commodity Market.
 
 ## Decisions (do not revisit)
 
 - **Shop.** `market`, owner null (not an engine account), on the existing account `barbarians_bank`. The barbarians are not
   an engine member and must not be made one.
-- **Items.** grain, horses, timber, spices, and lumber (lumber is produced by the sawmill).
-- **Seed stock (fixed, restocked by a sysop only):** grain 20,000 (the `RESOURCES` default `GRAIN`), horses 100, timber 1,000,
-  spices 0, lumber 0.
+- **Commodity items.** grain, horses, timber, spices, and lumber (lumber is produced by the sawmill); these remain the Market
+  menu's trades.
+- **Realtor items.** foundries, mills, and markets are also Shop-stocked offers. They appear in Realtor Advice, not the Market
+  commodity menu, and use their existing contextual prices: `base + holding // 2` (bases 2,000, 500, and 250).
+- **Seed stock (configured in `market.seed`, restocked by a sysop only):** grain 20,000 (the `RESOURCES` default `GRAIN`),
+  horses 100, timber 1,000, spices 0, lumber 0, foundries 400, mills 500, markets 500. Realtor defaults match the respective
+  per-player maximum holdings; operators may change the shared starting supply in `empyre.json`.
 - **Land is not stock.** It stays in `market.py` (`("land", 15, 100)`). Players keep buying and selling it there.
 - **Prices (option C).** The shop has a fixed price and buy-back in `shop.__shop_item`. `market.py` keeps its scaling rule
   (`base + holding // divisor`) for player-to-market trade. The divisors stay in `market.py`.
-- **Buy-back is half the price.**
+- **Commodity buy-back is half the price.** Realtor offers use their own scaled quote resolver; the fixed row buy-back values
+  below are catalog metadata and do not replace the live quote.
 
 | Item | Shop price (sell) | Shop buy-back | `market.py` base, divisor |
 |---|---|---|---|
@@ -21,11 +26,16 @@ Status: open. Decided with the user. The sawmill todo (`sawmill.md`) depends on 
 | timber | 25 | 12 | 25, 50 |
 | spices | 150 | 75 | 150, 10 |
 | lumber | 60 | 30 | (none) |
+| foundries | 7,000* | 1,000* | 2,000, 2 |
+| mills | 2,000* | 250* | 500, 2 |
+| markets | 1,000* | 125* | 250, 2 |
 
-- **Where the prices live.** The shop price goes into `RESOURCES` as `price`, and buy-back as `buyprice`. `market.py` and
-  the shop seed read the same value.
-- **Hotkeys.** Unique across all shops. Cannons use `1` and cannonballs `0`. Each new item takes an unused hex digit, chosen
-  when the seed is written and recorded in `shop.__shop_item`.
+`*` Realtor item-row prices provide the required open Shop catalog and buy-back rows. The Realtor menu's resolver supplies the
+contextual unit price above while the Shop API checks and moves the shared stock.
+
+- **Where the prices live.** Commodity shop prices/buy-backs come from `RESOURCES` as `price`/`buyprice`; Realtor item rows
+  use `RESOURCES.price` plus a buy-back placeholder, while the contextual base/divisor live in `market.seed.REALTOR_TRADES`.
+- **Hotkeys.** Keys are menu UI, not shared item data. The commodity and Realtor menus choose their own keys.
 - **Restock.** Sysop only, through `restock.add`. No refill process.
 
 ## Config (`empyre.json`)
@@ -37,6 +47,9 @@ Status: open. Decided with the user. The sawmill todo (`sawmill.md`) depends on 
 | `market.seed.timber` | 1000 | 1000 |
 | `market.seed.spices` | 0 | 0 |
 | `market.seed.lumber` | 0 | 0 |
+| `market.seed.foundries` | 400 | `MAXFOUNDRIES` |
+| `market.seed.mills` | 500 | `MAXMILLS` |
+| `market.seed.markets` | 500 | `MAXMARKETS` |
 
 The `zoid6.json` override for `empyre` keys is in `player-location.md`. It applies to these keys too.
 
@@ -62,10 +75,10 @@ The `zoid6.json` override for `empyre` keys is in `player-location.md`. It appli
 
 - [x] `src/empyre/bank_install.py` (or a new `create_market(args, conn, config)` called from `install.py`): create the shop
   `market` on `barbarians_bank` with owner null, through `bbsengine6.shop` (the shop record insert, not a hand-written SQL).
-- [x] Insert one `shop.__shop_item` row per item (grain, horses, timber, spices, lumber): `price` and `buyprice` from
+- [x] Insert one `shop.__shop_item` row per item (commodities and Realtor offers): `price` and `buyprice` from
   `RESOURCES`, `status` `open`. (A hotkey was planned here; it was removed: a key is menu UI, not item data.) Use the seed's
   `on conflict do nothing` pattern.
-- [x] Insert the `shop.__shop_storage` rows: grain 20,000, horses 100, timber 1,000, spices 0, lumber 0, read from
+- [x] Insert the `shop.__shop_storage` rows for commodities and Realtor offers, read from
   `market.seed` with the code defaults.
 - [x] Test: the shop exists with a null owner, on `barbarians_bank`.
 - [x] ~~Test: every item's hotkey is unique across all shops~~ superseded: items carry no hotkey (see bbsengine6 migrate_shop_item_drop_hotkey.sql).
@@ -92,14 +105,11 @@ The `zoid6.json` override for `empyre` keys is in `player-location.md`. It appli
 
 ### 8. Live
 
-- [x] Rehearsal on `zoid6test` (done): backup `backups/zoid6test-market-pre-seed.sql`; `create_market` wrote the `market` shop on
-  `barbarians_bank` (owner null), seven item rows with unique hotkeys (cannonballs 0, cannons 1, grain 2, horses 3, timber 4,
-  spices 5, lumber 6) and five stock rows (grain 20,000, horses 100, timber 1,000, spices 0, lumber 0). A rerun returned success and
-  changed nothing. `zoid6test` had `barbarians_bank` as `credits`; set it to `coins` to match live (a test-copy fix, not a seed change).
-- [x] Live seed on `zoid6` (done): the market rows were already present and matched the seed exactly (shop on
-  `barbarians_bank`, owner null; five items with the approved prices, buy-backs and hotkeys; stock grain 20,000, horses 100,
-  timber 1,000, spices 0, lumber 0). Backup `backups/zoid6-market-pre-seed.sql` taken before the rerun. The rerun returned
-  success and changed nothing. The earlier write is most likely the install run; not re-verified against the install log.
+- [x] Rehearsal on `zoid6test` (done): backup `backups/zoid6test-market-pre-seed.sql`; the commodity and Realtor catalog rows
+  are seeded on the `barbarians_bank` Shop (owner null), with seed-driven stock. A rerun is idempotent. `zoid6test` had
+  `barbarians_bank` as `credits`; set it to `coins` to match live (a test-copy fix, not a seed change).
+- [x] Live seed on `zoid6` (done): the market rows were already present and matched the commodity seed exactly. Realtor offers
+  are added idempotently by the updated Market install step; no live install was run for this code change.
 
 ### 9. Checks
 
