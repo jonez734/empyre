@@ -334,9 +334,38 @@ def _refusal_text(result) -> str:
     return f"{{var:labelcolor}}{message}"
 
 
-def _transact_on_player(args, player, name, quantity, direction, price, trade_fee, bank_service, kwargs):
+def _save_trade_player(player, shopmoniker=None):
+    """Shop trades persist their item and bank legs atomically; merge later local adjustments instead of replacing all JSON."""
+    if shopmoniker == "market":
+        save_merge = getattr(player, "save_merge", None)
+        if callable(save_merge):
+            return save_merge()
+    return player.save()
+
+
+def _transact_on_player(args, player, name, quantity, direction, price, trade_fee, bank_service, kwargs,
+                        *, shopmoniker=None, market_base=None, market_divisor=None, pool=None):
     """Run one buy or sell through trade_core. The player's stock is changed in memory; the bank is the counterparty
     account trade.counterparty (default: the barbarians). Returns the core's result."""
+    if shopmoniker == "market":
+        from .market.transaction import transact as market_transact
+
+        result = market_transact(
+            args,
+            player,
+            name,
+            quantity,
+            direction,
+            price,
+            base_price=market_base,
+            divisor=market_divisor,
+            pool=pool,
+        )
+        if "holding" in result:
+            player.setresourcevalue(name, result["holding"], allow_new=True)
+        player.setresourcevalue("coins", bank_service.get_balance(player.moniker))
+        return result
+
     from . import trade_core
     # trade() moves only the player's side today (no counterparty leg), so the characterised behaviour is preserved.
     # trade.counterparty is read by the shops (trade-05); it is wired here once the characterisation allows it.
@@ -382,7 +411,8 @@ def _trade_fee_percent(args):
     return getattr(args, "trade_fee", 0) or 0
 
 
-def trade(args, player: object, name: str, **kwargs: dict):
+def trade(args, player: object, name: str, *, shopmoniker=None, market_base=None, market_divisor=None,
+          pool=None, **kwargs: dict):
     price = kwargs.get("price", None)
     plural = kwargs.get("plural", name)
     io.echo(f"empyre.lib.trade.100: {price=} {player.coins=}", level="debug")
@@ -397,6 +427,7 @@ def trade(args, player: object, name: str, **kwargs: dict):
         "coins", singular="more coin", plural="more coins"
     )
     coinres = player.getresource("coins")
+    counterparty_label = "The market" if shopmoniker == "market" else "The barbarians"
 
     if price > player.coins:
         io.echo(
@@ -407,7 +438,7 @@ def trade(args, player: object, name: str, **kwargs: dict):
     done = False
     while not done:
         player.adjust()
-        player.save()
+        _save_trade_player(player, shopmoniker=shopmoniker)
         setbottombar(args, f"trade: {plural}", player=player)
 
         # currentvalue = getattr(player, attr)
@@ -459,7 +490,7 @@ def trade(args, player: object, name: str, **kwargs: dict):
         elif ch == "B":
             # The purchase is one transaction in trade_core: the stock and the coins move together or not at all.
             io.echo(
-                f"Buy{{F6}}The barbarians will sell their {name} to you for {{var:valuecolor}}{util.pluralize(price, **coinres)}{{/all}}{{var:labelcolor}} each."
+                f"Buy{{F6}}{counterparty_label} will sell their {name} to you for {{var:valuecolor}}{util.pluralize(price, **coinres)}{{/all}}{{var:labelcolor}} each."
             )
             quantity = io.inputinteger(
                 f"{{var:promptcolor}}buy how many?: {{var:inputcolor}}", **kwargs
@@ -469,15 +500,21 @@ def trade(args, player: object, name: str, **kwargs: dict):
             if name not in player.resources:
                 io.echo(f"invalid resource: {name}", level="error")
                 continue
-            result = _transact_on_player(args, player, name, quantity, "buy", price, trade_fee, bank_service, kwargs)
+            result = _transact_on_player(
+                args, player, name, quantity, "buy", price, trade_fee, bank_service, kwargs,
+                shopmoniker=shopmoniker, market_base=market_base, market_divisor=market_divisor, pool=pool,
+            )
             if not result["success"]:
                 io.echo(_refusal_text(result), level="error")
+                if result.get("price_changed") and result.get("unit") is not None:
+                    price = int(result["unit"])
+                    continue
                 continue
             io.echo("Bought!")
             break
         elif ch == "S":
             io.echo(
-                f"sell{{F6}}{{var:labelcolor}}The barbarians will buy your {plural} for {{var:valuecolor}}{util.pluralize(price, **coinres)}{{var:labelcolor}} each."
+                f"sell{{F6}}{{var:labelcolor}}{counterparty_label} will buy your {plural} for {{var:valuecolor}}{util.pluralize(price, **coinres)}{{var:labelcolor}} each."
             )
             quantity = io.inputinteger(
                 f"{{promptcolor}}sell how many?: {{inputcolor}}", **kwargs
@@ -487,16 +524,22 @@ def trade(args, player: object, name: str, **kwargs: dict):
             if name not in player.resources:
                 io.echo(f"invalid resource: {name}", level="error")
                 continue
-            result = _transact_on_player(args, player, name, quantity, "sell", price, trade_fee, bank_service, kwargs)
+            result = _transact_on_player(
+                args, player, name, quantity, "sell", price, trade_fee, bank_service, kwargs,
+                shopmoniker=shopmoniker, market_base=market_base, market_divisor=market_divisor, pool=pool,
+            )
             if not result["success"]:
                 io.echo(_refusal_text(result), level="error")
+                if result.get("price_changed") and result.get("unit") is not None:
+                    price = int(result["unit"])
+                    continue
                 continue
             io.echo("Sold!", level="success")
-            player.save()
+            _save_trade_player(player, shopmoniker=shopmoniker)
             break
 
     player.adjust()
-    player.save()
+    _save_trade_player(player, shopmoniker=shopmoniker)
     return
 
 

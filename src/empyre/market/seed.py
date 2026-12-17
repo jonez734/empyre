@@ -1,7 +1,8 @@
-"""Seed the barbarian `market` shop (handbook/todo/market.md).
+"""Seed the Market shop (handbook/todo/market.md).
 
 Prices come from player.RESOURCES (one source with market.py). Stock comes from empyre.json under ``market.seed``, with code
-defaults. The shop is unowned and trades through the barbarians' account. A rerun finds each row and changes nothing.
+defaults. The shop is unowned and trades through ``trade.counterparty`` (default barbarians_bank). A rerun finds each row and
+changes nothing.
 Items carry no key: a key is menu UI, not shared item data.
 """
 
@@ -11,10 +12,16 @@ from pathlib import Path
 from bbsengine6 import database
 
 from .. import player
+from .. import trade_config
 
 MARKET = "market"
 MARKET_ACCOUNT = "barbarians_bank"
 CONFIG_FILE = "empyre.json"
+
+
+def bank_account() -> str:
+    """The Market shop's configured counterparty account, defaulting to barbarians_bank."""
+    return trade_config.counterparty()
 
 # The market's items, in the order they are listed. Land is not an item (it stays in market.py).
 ITEMS = ("grain", "horses", "timber", "spices", "lumber")
@@ -59,6 +66,6 @@ def create_market(args, config=None, conn=None) -> dict:
         }
         for name in ITEMS
     }
-    ensure_town_shop(args, MARKET, "town", MARKET_ACCOUNT, "market.main", conn=conn)
+    ensure_town_shop(args, MARKET, "town", bank_account(), "market.main", conn=conn)
     ensure_items(args, conn, MARKET, items)
     return {"success": True, "message": f"{MARKET} ready", "stock": stock}

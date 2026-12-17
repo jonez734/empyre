@@ -189,6 +189,9 @@ class TestMainTradeFlow:
         assert trade_args.args[0] is test_args
         assert trade_args.args[1] is player
         assert trade_args.args[2] == "grain"
+        assert trade_args.kwargs["shopmoniker"] == "market"
+        assert trade_args.kwargs["market_base"] == 12
+        assert trade_args.kwargs["market_divisor"] == 50
         # Trade path adjusts and saves the player.
         assert player.adjust_count == 1
         assert player.saved_count == 1
@@ -216,6 +219,49 @@ class TestMainTradeFlow:
             assert mock_trade.call_args.args[2] == resource, (
                 f"wrong resource for letter {letter}"
             )
+            assert mock_trade.call_args.kwargs["shopmoniker"] == "market"
+
+
+def test_market_trade_refreshes_player_state_after_a_stale_quote(test_args):
+    from empyre import lib as libempyre
+
+    class ActivePlayer:
+        moniker = "zz_market_refresh"
+
+        def __init__(self):
+            self.timber = 50
+            self.coins = 100
+            self.resources = {"timber": {"value": 50}, "coins": {"value": 100}}
+
+        def setresourcevalue(self, name, value, allow_new=False):
+            self.resources.setdefault(name, {"value": 0})["value"] = value
+            setattr(self, name, value)
+            return True
+
+    player = ActivePlayer()
+    bank_service = type("Bank", (), {"get_balance": lambda self, moniker: 900})()
+    result = {"success": False, "price_changed": True, "unit": 27, "holding": 100,
+              "message": "the price changed to 27 each; confirm again"}
+    with patch("empyre.market.transaction.transact", return_value=result):
+        got = libempyre._transact_on_player(
+            test_args,
+            player,
+            "timber",
+            1,
+            "buy",
+            26,
+            0,
+            bank_service,
+            {},
+            shopmoniker="market",
+            market_base=25,
+            market_divisor=50,
+        )
+    assert got["price_changed"] is True
+    assert player.timber == 100
+    assert player.resources["timber"]["value"] == 100
+    assert player.coins == 900
+    assert player.resources["coins"]["value"] == 900
 
 
 class TestMainUnknownInput:

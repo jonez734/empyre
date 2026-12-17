@@ -1,7 +1,7 @@
-"""Install step: create the trading counterparty accounts at zero, once, in coins.
+"""Install step: create the configured Market and Iron Works counterparty accounts at zero, once, in coins.
 
-The barbarians (trade()) and the Iron Works trade against these accounts. They are not funded: they hold what they take
-in. Each is written by bbsengine6 (Account.ensure) on the install's conn. A rerun finds each account and changes nothing.
+The shops trade against the accounts in their shared Shop records. The accounts are not funded here; their one-time floats
+are seeded later from empyre_bank. Each is written by bbsengine6 (Account.ensure) on the install's conn.
 """
 
 import argparse
@@ -10,13 +10,15 @@ from bbsengine6 import io
 from bbsengine6.bank.account import Account
 
 from empyre.town.ironworks import seed as ironworks_seed
+from empyre import trade_config
 
 BARBARIANS_ACCOUNT = "barbarians_bank"
 
 
 def counterparty_names(config=None) -> tuple[str, ...]:
-    """The counterparty accounts, in a fixed order: the barbarians, then the Iron Works' counterparty."""
-    return (BARBARIANS_ACCOUNT, ironworks_seed.counterparty(config))
+    """The Market and Iron Works accounts, including configured replacements, once each."""
+    names = (BARBARIANS_ACCOUNT, trade_config.counterparty(config), ironworks_seed.counterparty(config))
+    return tuple(dict.fromkeys(names))
 
 
 def init(args: argparse.Namespace, **kwargs) -> bool | None:

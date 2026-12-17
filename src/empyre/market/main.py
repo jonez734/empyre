@@ -4,6 +4,7 @@ from bbsengine6.menu_next import MenuOption, read_menu
 from .. import lib as libempyre
 
 from .. import player as _player
+from .seed import MARKET
 
 # (name, base price, divisor). The base comes from player.RESOURCES (one source with the shop seed). Land has no
 # RESOURCES price, so its base stays a literal. The divisor only drives the scaling in this module.
@@ -101,9 +102,18 @@ def main(args, **kwargs):
         io.echo(
             f"{{optioncolor}}{name[0].upper()}{{labelcolor}} -- {name.capitalize()} {util.pluralize(res['price'], 'coin', 'coins', emoji=':moneybag:')} each"
         )
-        libempyre.trade(args, player, name, **res)
+        libempyre.trade(
+            args,
+            player,
+            name,
+            shopmoniker=MARKET,
+            market_base=base_price,
+            market_divisor=divisor,
+            pool=kwargs.get("pool"),
+            **res,
+        )
         player.adjust()
-        player.save()
+        libempyre._save_trade_player(player, shopmoniker=MARKET)
 
     def quit_market(_state=None):
         nonlocal done

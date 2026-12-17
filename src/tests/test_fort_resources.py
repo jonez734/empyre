@@ -6,6 +6,8 @@ cannonball is a fort resource that is spent in a fight.
 
 import importlib
 
+from empyre.player import RESOURCES
+
 forts = importlib.import_module("empyre.fort.lib")
 island_attack = importlib.import_module("empyre.combat.island_attack")
 
@@ -43,6 +45,12 @@ def test_a_win_takes_the_destroyed_fort_its_own_stock():
 def test_cannonballs_are_a_fort_resource_and_default_to_zero():
     f = {"moniker": "isle #1", "resources": {"cannons": {"value": 3}}}
     assert forts.fort_resource(f, "cannonballs") == 0
+
+
+def test_cannonballs_are_a_canonical_player_counter():
+    assert RESOURCES["cannonballs"]["default"] == 0
+    assert RESOURCES["cannonballs"]["singular"] == "cannonball"
+    assert RESOURCES["cannonballs"]["plural"] == "cannonballs"
 
 
 def test_a_new_fort_starts_with_its_cannons_and_no_stock():

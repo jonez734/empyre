@@ -63,6 +63,32 @@ def create_test_player(
     return p
 
 
+def ensure_test_shop_building(
+    args: argparse.Namespace,
+    conn: Any,
+    moniker: str,
+    bankaccount: str,
+    *,
+    kind: Optional[str] = None,
+    building_location: str = "town",
+    route_location: str = "town",
+    modulepath: str = "test.main",
+) -> dict:
+    """Create a linked Empyre Building/Shop fixture through the production API."""
+    from empyre.building import ensure_shop
+
+    return ensure_shop(
+        args,
+        conn,
+        moniker,
+        kind or moniker,
+        building_location,
+        route_location,
+        bankaccount,
+        modulepath,
+    )
+
+
 def create_test_ship(
     args: argparse.Namespace,
     pool: Any,

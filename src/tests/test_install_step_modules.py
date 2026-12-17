@@ -253,6 +253,19 @@ def test_counterparties_reads_the_iron_works_counterparty_from_the_config_file(t
 
 
 @pytest.mark.unit
+def test_counterparties_create_both_configured_shop_accounts(tmp_path):
+    import json
+
+    m = _mod("counterparties")
+    cfg = tmp_path / "zoid6.json"
+    cfg.write_text(json.dumps({
+        "trade": {"counterparty": "market_bank_x"},
+        "ironworks": {"counterparty": "ironworks_bank_x"},
+    }), encoding="utf-8")
+    assert m.counterparty_names(str(cfg)) == ("barbarians_bank", "market_bank_x", "ironworks_bank_x")
+
+
+@pytest.mark.unit
 def test_create_sawmill_does_not_commit_or_roll_back_a_passed_conn():
     """On the install's conn the sawmill is one step of one transaction: it must leave commit and rollback to the
     install, so a later failure undoes the earlier steps together."""
@@ -260,9 +273,11 @@ def test_create_sawmill_does_not_commit_or_roll_back_a_passed_conn():
 
     conn = MagicMock()
     cur = MagicMock()
-    cur.fetchone.return_value = {"seeded": False}
+    cur.fetchone.return_value = {"building_exists": False, "account_exists": False, "seed_record_exists": False}
     conn.cursor.return_value.__enter__.return_value = cur
     with patch("empyre.bank_install.bank.BankService") as svc, \
+         patch("empyre.building.Account.ensure"), \
+         patch("empyre.building.ensure", return_value={"moniker": "sawmill_mainland_1"}), \
          patch("empyre.buildings.building_seed_credits", return_value=5000), \
          patch("empyre.buildings.credit_to_coin_rate", return_value=2):
         svc.return_value.remove_funds.return_value = {"success": False, "message": "pool too short"}
@@ -278,9 +293,11 @@ def test_create_sawmill_success_on_a_passed_conn_leaves_the_commit_to_the_caller
 
     conn = MagicMock()
     cur = MagicMock()
-    cur.fetchone.return_value = {"seeded": False}
+    cur.fetchone.return_value = {"building_exists": False, "account_exists": False, "seed_record_exists": False}
     conn.cursor.return_value.__enter__.return_value = cur
     with patch("empyre.bank_install.bank.BankService") as svc, \
+         patch("empyre.building.Account.ensure"), \
+         patch("empyre.building.ensure", return_value={"moniker": "sawmill_mainland_1"}), \
          patch("empyre.buildings.building_seed_credits", return_value=5000), \
          patch("empyre.buildings.credit_to_coin_rate", return_value=2):
         svc.return_value.remove_funds.return_value = {"success": True}
@@ -297,9 +314,18 @@ def test_shop_float_does_not_commit_or_roll_back_a_passed_conn():
 
     conn = MagicMock()
     cur = MagicMock()
-    cur.fetchone.side_effect = [{"bankaccount": "ironworks_bank"}, None]
+    cur.fetchone.side_effect = [
+        {"moniker": "ironworks"},
+        {"moniker": "ironworks", "kind": "ironworks", "location": "town",
+         "bankaccount": "ironworks_bank", "ownermoniker": None},
+        {"moniker": "ironworks", "bankaccount": "ironworks_bank", "ownermoniker": None},
+        {"moniker": "ironworks"},
+        None,
+    ]
     conn.cursor.return_value.__enter__.return_value = cur
-    with patch("empyre.shop_float.bank.BankService") as svc:
+    with patch("empyre.shop_float.bank.BankService") as svc, \
+         patch("empyre.shop_float.building.shop_consistency_error", return_value=None), \
+         patch("empyre.shop_float.building.bank_account", return_value="ironworks_bank"):
         svc.return_value.remove_funds.return_value = {"success": True}
         svc.return_value.add_funds.return_value = {"success": True}
         result = shop_float.create_shop_float(_args(), "ironworks", conn=conn)

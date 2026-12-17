@@ -24,6 +24,7 @@ CLASSES = (
     ("empyre.__newsentry", "__newsentry.sql"),
     ("empyre.__mercs", "__mercs.sql"),
     ("empyre.__history", "__history.sql"),
+    ("empyre.__building", "__building.sql"),
     ("empyre.__shop", "__shop.sql"),
     ("empyre.player", "player.sql"),
     ("empyre.island", "island.sql"),
@@ -35,7 +36,6 @@ CLASSES = (
     ("empyre.history", "history.sql"),
     ("empyre.history_turn", "history.sql"),
     ("empyre.shop", "shop.sql"),
-    ("empyre.__building", "__building.sql"),
     ("empyre.building", "building.sql"),
 )
 
@@ -51,6 +51,7 @@ GRANTS = (
 # "create or replace view", which only appends columns and so is safe to re-run.
 REAPPLY_VIEWS = [
     ("empyre.building", "building.sql"),
+    ("empyre.shop", "shop.sql"),
 ]
 
 

@@ -11,6 +11,7 @@ import pytest
 
 from bbsengine6 import bank, database
 from empyre import shop_float
+from tests.helpers import ensure_test_shop_building
 
 SHOP = "zz_float_shop"
 ACCOUNT = "zz_float_acct"
@@ -44,15 +45,18 @@ def shop(test_args, test_pool):
         with database.cursor(c) as cur:
             cur.execute("update bank.__account set balance = 100000, currency = 'coins' where moniker = 'empyre_bank'")
             cur.execute("update bank.__account set balance = 0, currency = 'coins' where moniker = %s", (ACCOUNT,))
-            cur.execute("insert into shop.__shop (moniker, bankaccount, status) values (%s, %s, 'open') "
-                        "on conflict (moniker) do update set bankaccount = excluded.bankaccount", (SHOP, ACCOUNT))
             cur.execute("delete from bank.__transaction where shopmoniker = %s", (SHOP,))
+        c.commit()
+    with database.connect(test_args, pool=test_pool) as c:
+        ensure_test_shop_building(test_args, c, SHOP, ACCOUNT, kind="test-shop",
+                                  building_location="town", route_location="town", modulepath="test.main")
         c.commit()
     yield
     with database.connect(test_args, pool=test_pool) as c:
         with database.cursor(c) as cur:
             cur.execute("delete from bank.__transaction where shopmoniker = %s", (SHOP,))
             cur.execute("delete from shop.__shop where moniker = %s", (SHOP,))
+            cur.execute("delete from empyre.__building where moniker = %s", (SHOP,))
             cur.execute("delete from bank.__account where moniker = %s", (ACCOUNT,))
         c.commit()
 

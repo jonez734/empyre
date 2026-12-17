@@ -217,6 +217,31 @@ def test_the_stock_is_locked_before_it_is_read(world, test_args, test_pool):
     assert stock.events[:2] == ["lock", "check"]
 
 
+def test_player_resource_stock_preserves_other_jsonb_resource_data(world, test_args, test_pool):
+    with database.connect(test_args, pool=test_pool) as c:
+        with database.cursor(c) as cur:
+            cur.execute(
+                "update empyre.__player set resources = %s where moniker = %s",
+                (json.dumps({ITEM: {"value": 5}, "cannonballs": {"value": 6, "singular": "cannonball"}}), PLAYER),
+            )
+        c.commit()
+
+    stock = _core().PlayerResourceStock(PLAYER, "cannonballs")
+    with database.connect(test_args, pool=test_pool) as c:
+        stock.lock(c)
+        assert stock.value == 6
+        assert stock.check(c, -7) == "you only have 6 cannonballs"
+        stock.apply(c, -2)
+        c.commit()
+
+    with database.connect(test_args, pool=test_pool) as c:
+        with database.cursor(c) as cur:
+            cur.execute("select resources from empyre.__player where moniker = %s", (PLAYER,))
+            resources = cur.fetchone()["resources"]
+    assert resources["cannonballs"] == {"value": 4, "singular": "cannonball"}
+    assert resources[ITEM] == {"value": 5}
+
+
 # ---- the core does not print, and does not commit ----
 
 def test_the_core_does_not_commit_on_the_callers_connection(world, test_args, test_pool):

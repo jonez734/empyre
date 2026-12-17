@@ -46,51 +46,28 @@ def _args():
 # ---- ensure_town_shop ---------------------------------------------------
 
 @pytest.mark.unit
-def test_ensure_town_shop_creates_the_account_with_the_coins_currency():
+def test_ensure_town_shop_delegates_building_shop_and_route_creation():
     conn, cur = _conn()
-    with patch.object(helpers, "Account") as acct, patch.object(helpers, "shop_lib"):
-        helpers.ensure_town_shop(_args(), "ironworks", "town", "ironworks_bank", "ironworks.main", conn=conn)
-    call = acct.return_value.ensure.call_args
-    assert call.args[0] == "ironworks_bank"
-    assert call.kwargs.get("currency") == "coins"
+    args = _args()
+    with patch.object(helpers.building, "ensure_shop") as ensure:
+        helpers.ensure_town_shop(args, "ironworks", "town", "ironworks_bank", "ironworks.main",
+                                 kind="ironworks", building_location="town", conn=conn)
+    ensure.assert_called_once_with(args, conn, "ironworks", "ironworks", "town", "town",
+                                   "ironworks_bank", "ironworks.main")
 
 
 @pytest.mark.unit
-def test_ensure_town_shop_uses_the_passed_conn_for_the_account_and_the_shop():
+def test_ensure_town_shop_defaults_kind_and_building_location_from_the_shop():
     conn, cur = _conn()
-    with patch.object(helpers, "Account") as acct, patch.object(helpers, "shop_lib") as shop:
+    with patch.object(helpers.building, "ensure_shop") as ensure:
         helpers.ensure_town_shop(_args(), "market", "town", "barbarians_bank", "market.main", conn=conn)
-    assert acct.return_value.ensure.call_args.kwargs.get("conn") is conn
-    assert shop.ensure_shop.call_args.args[0] is conn
-
-
-@pytest.mark.unit
-def test_ensure_town_shop_writes_the_shared_record_before_the_town_row():
-    conn, cur = _conn()
-    order = []
-    with patch.object(helpers, "Account") as acct, patch.object(helpers, "shop_lib") as shop:
-        shop.ensure_shop.side_effect = lambda *a, **k: order.append("shop")
-        helpers.ensure_town_shop(_args(), "ironworks", "town", "ironworks_bank", "ironworks.main", conn=conn)
-    town = [sql for sql, _ in cur.executed if "insert into empyre.__shop" in sql]
-    assert town, "the town row is written"
-    assert order == ["shop"]
-
-
-@pytest.mark.unit
-def test_ensure_town_shop_writes_the_town_row_with_moniker_and_location_only():
-    conn, cur = _conn()
-    with patch.object(helpers, "Account"), patch.object(helpers, "shop_lib"):
-        helpers.ensure_town_shop(_args(), "ironworks", "town", "ironworks_bank", "ironworks.main", conn=conn)
-    town = [(sql, p) for sql, p in cur.executed if "insert into empyre.__shop" in sql]
-    sql, params = town[0]
-    assert params[:2] == ("ironworks", "town")
-    assert "status" not in sql and "modulepath" not in sql and "dateupdated" not in sql
+    assert ensure.call_args.args[2:] == ("market", "market", "town", "town", "barbarians_bank", "market.main")
 
 
 @pytest.mark.unit
 def test_ensure_town_shop_does_not_commit_the_callers_conn():
     conn, cur = _conn()
-    with patch.object(helpers, "Account"), patch.object(helpers, "shop_lib"):
+    with patch.object(helpers.building, "ensure_shop"):
         helpers.ensure_town_shop(_args(), "ironworks", "town", "ironworks_bank", "ironworks.main", conn=conn)
     conn.commit.assert_not_called()
 
@@ -104,24 +81,22 @@ def test_ensure_town_shop_refuses_a_missing_conn_before_any_write():
 @pytest.mark.unit
 def test_ensure_town_shop_refuses_an_empty_moniker_before_any_write():
     conn, cur = _conn()
-    with patch.object(helpers, "Account") as acct:
+    with patch.object(helpers.building, "ensure_shop") as ensure:
         with pytest.raises(ValueError):
             helpers.ensure_town_shop(_args(), "", "town", "ironworks_bank", "ironworks.main", conn=conn)
-    acct.return_value.ensure.assert_not_called()
+    ensure.assert_not_called()
     assert cur.executed == []
 
 
 @pytest.mark.unit
 def test_ensure_town_shop_creates_both_shops_with_their_own_accounts():
-    """ironworks and market each get their own account; neither writes the other's row."""
+    """ironworks and market each get their own Building/Shop identity."""
     conn, cur = _conn()
-    with patch.object(helpers, "Account") as acct, patch.object(helpers, "shop_lib") as shop:
+    with patch.object(helpers.building, "ensure_shop") as ensure:
         helpers.ensure_town_shop(_args(), "ironworks", "town", "ironworks_bank", "ironworks.main", conn=conn)
         helpers.ensure_town_shop(_args(), "market", "town", "barbarians_bank", "market.main", conn=conn)
-    accounts = [c.args[0] for c in acct.return_value.ensure.call_args_list]
-    assert accounts == ["ironworks_bank", "barbarians_bank"]
-    shops = [c.args[1] for c in shop.ensure_shop.call_args_list]
-    assert shops == ["ironworks", "market"]
+    identities = [call.args[2] for call in ensure.call_args_list]
+    assert identities == ["ironworks", "market"]
 
 
 # ensure_items is bbsengine6's now (bbsengine6/tests/test_shop_items_ensure.py).

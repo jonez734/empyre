@@ -66,23 +66,15 @@ IRONWORKS_SHOP = "ironworks"
 
 
 def seed_iron_works_stock(test_args, test_pool, cannons, cannonballs):
-    """Make the Iron Works hold ``cannons`` and ``cannonballs`` in its shop storage, as the install does. Creates the shared
-    record, the town row, the items and the stock rows if missing, so the tests run on any database the install has run
-    against. The shared record needs its bank account first (shop.__shop references bank.__account)."""
+    """Make the Iron Works Building/Shop hold the requested inventory, as the install does."""
     from bbsengine6 import bank
+    from empyre import building
+
     bank.BankService(test_args).account.get_or_create("ironworks_bank", 0)
     with database.connect(test_args, pool=test_pool) as c:
+        building.ensure_shop(test_args, c, IRONWORKS_SHOP, "ironworks", "town", "town",
+                             "ironworks_bank", "ironworks.main")
         with database.cursor(c) as cur:
-            cur.execute(
-                "insert into empyre.__shop (moniker, location, status, dateupdated, modulepath) "
-                "values (%s, 'town', 'open', now(), 'ironworks.main') on conflict (moniker) do nothing",
-                (IRONWORKS_SHOP,),
-            )
-            cur.execute(
-                "insert into shop.__shop (moniker, bankaccount, status, modulepath, dateupdated) "
-                "values (%s, 'ironworks_bank', 'open', 'ironworks.main', now()) on conflict (moniker) do nothing",
-                (IRONWORKS_SHOP,),
-            )
             for item in ("cannons", "cannonballs"):
                 cur.execute(
                     "insert into shop.__shop_item (moniker, status, dateupdated, modulepath) "

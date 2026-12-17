@@ -1,8 +1,10 @@
 """set_empyre_currency runs before casino is installed on a from-scratch build, when casino.__player does not exist yet.
 A missing casino schema means no casino players, so no account is shared and empyre's accounts still become coins."""
 
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
+from bbsengine6 import database
+from bbsengine6.bank import account as bank_account
 from empyre import bank_install
 
 
@@ -52,10 +54,20 @@ def _conn(casino_exists):
 
 def test_it_succeeds_when_the_casino_schema_does_not_exist_yet():
     conn, cur = _conn(casino_exists=False)
-    assert bank_install.set_empyre_currency(conn)["success"] is True
+    with patch.object(database, "query", side_effect=lambda sql, **kwargs: sql), \
+            patch.object(bank_account, "set_currency_guarded",
+                         return_value={"success": True, "changed": 0}) as update:
+        assert bank_install.set_empyre_currency(conn)["success"] is True
+    assert "empyre_bank" in update.call_args.args[2]
+    assert "zz_p1" in update.call_args.args[2]
 
 
 def test_with_no_casino_schema_every_empyre_account_is_set_to_coins():
     conn, cur = _conn(casino_exists=False)
-    bank_install.set_empyre_currency(conn)
-    assert any("set currency = 'coins'" in q for q in cur.executed)
+    with patch.object(database, "query", side_effect=lambda sql, **kwargs: sql), \
+            patch.object(bank_account, "set_currency_guarded",
+                         return_value={"success": True, "changed": 0}) as update:
+        bank_install.set_empyre_currency(conn)
+    assert "empyre_bank" in update.call_args.args[2]
+    assert "zz_p1" in update.call_args.args[2]
+    assert not any("casino.__player" in q and "membermoniker" in q for q in cur.executed)

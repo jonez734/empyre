@@ -69,3 +69,13 @@ def test_land_is_not_a_shop_item(seeded, test_args, test_pool):
         with database.cursor(c) as cur:
             cur.execute("select count(*) as n from shop.__shop_item where moniker = 'land'")
             assert cur.fetchone()["n"] == 0
+
+
+def test_the_market_account_comes_from_trade_config(tmp_path, monkeypatch):
+    import json
+    from empyre import trade_config
+
+    cfg = tmp_path / "zoid6.json"
+    cfg.write_text(json.dumps({"trade": {"counterparty": "market_bank_alt"}}), encoding="utf-8")
+    monkeypatch.setattr(trade_config, "_zoid6_path", lambda: str(cfg))
+    assert market_seed.bank_account() == "market_bank_alt"

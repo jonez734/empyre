@@ -30,7 +30,44 @@ def test_a_shop_record_with_no_bank_account_is_reported():
 
 def test_a_complete_shared_shop_record_reports_nothing():
     conn = _conn([("ironworks", "ironworks_bank")])
-    assert startup._shared_shop_missing(conn) == []
+    with patch.object(startup.building, "shop_consistency_error", return_value=None):
+        assert startup._shared_shop_missing(conn) == []
+
+
+def test_a_shop_without_a_building_link_is_reported():
+    conn = _conn([("market", "barbarians_bank")])
+    with patch.object(startup.building, "shop_consistency_error", return_value="Shop market has no Building"):
+        missing = startup._shared_shop_missing(conn, "market")
+    assert any("market" in message and "Building" in message for message in missing)
+
+
+def test_a_missing_building_is_reported():
+    with patch.object(startup.building, "get", return_value=None):
+        missing = startup._building_missing(MagicMock(), "sawmill_mainland_1", "sawmill", "mainland")
+    assert any("sawmill_mainland_1" in message and "missing" in message for message in missing)
+
+
+def test_an_invalid_building_location_is_reported():
+    record = {"kind": "market", "location": "ocean", "bankaccount": "market_bank"}
+    with patch.object(startup.building, "get", return_value=record):
+        missing = startup._building_missing(MagicMock(), "market", "market", "town")
+    assert any("invalid location" in message and "ocean" in message for message in missing)
+
+
+def test_an_unexpected_building_kind_or_location_is_reported():
+    record = {"kind": "foundry", "location": "mainland", "bankaccount": "market_bank"}
+    with patch.object(startup.building, "get", return_value=record):
+        missing = startup._building_missing(MagicMock(), "market", "market", "town")
+    assert any("kind" in message for message in missing)
+    assert any("location" in message and "expected" in message for message in missing)
+
+
+def test_a_building_whose_bank_account_is_missing_is_reported():
+    record = {"kind": "sawmill", "location": "mainland", "bankaccount": "sawmill_mainland_1"}
+    conn = _conn([None])
+    with patch.object(startup.building, "get", return_value=record):
+        missing = startup._building_missing(conn, "sawmill_mainland_1", "sawmill", "mainland")
+    assert any("bank account" in message and "missing" in message for message in missing)
 
 
 def test_a_missing_ledger_shop_column_is_reported():
@@ -68,3 +105,15 @@ def test_the_shop_tables_and_views_are_checked():
     cur.fetchall.return_value = [("shop", "__shop")]
     missing = startup._shop_objects_missing(conn)
     assert any("shop_item" in m or "shop_storage" in m for m in missing)
+
+
+def test_missing_base_classes_are_reported_without_dependent_selects():
+    args = MagicMock()
+    conn = MagicMock()
+    with patch.object(startup.database, "schemaexists", return_value=True), \
+            patch.object(startup.database, "classexists", side_effect=lambda _args, cls, **kw: cls != "empyre.__building"), \
+            patch.object(startup, "schema_owner", return_value=startup.OWNER), \
+            patch.object(startup, "_relation_owners") as relation_owners:
+        missing = startup._missing_items(args, conn)
+    assert any("empyre.__building is missing" in message for message in missing)
+    relation_owners.assert_not_called()

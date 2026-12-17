@@ -16,7 +16,105 @@ Semantics:
 
 from __future__ import annotations
 
+import json
+
 from bbsengine6 import bank
+
+
+class PlayerResourceStock:
+    """One player's JSONB resource as a trade stock adapter.
+
+    The row is locked before checking or changing it. Updates preserve every
+    other resource key and metadata on the player row.
+    """
+
+    def __init__(self, moniker: str, item: str, args=None):
+        self.moniker = moniker
+        self.item = item
+        self.args = args
+        self.resources = None
+        self.value = 0
+
+    def lock(self, conn):
+        from bbsengine6 import database
+
+        with database.cursor(conn) as cur:
+            database.execute(cur, database.query(
+                "select resources from empyre.__player where moniker = :moniker for update",
+                moniker=self.moniker,
+            ))
+            row = cur.fetchone()
+        if row is None:
+            raise LookupError("no such player")
+        raw = row["resources"] if isinstance(row, dict) else row[0]
+        if isinstance(raw, str):
+            raw = json.loads(raw)
+        self.resources = dict(raw or {})
+        entry = self.resources.get(self.item) or {}
+        self.value = int(entry.get("value") or 0) if isinstance(entry, dict) else int(entry or 0)
+
+    def check(self, conn, delta):
+        if self.resources is None:
+            raise RuntimeError("player resource must be locked before checking")
+        if self.value + int(delta) < 0:
+            return f"you only have {self.value} {self.item}"
+        return None
+
+    def apply(self, conn, delta):
+        if self.resources is None:
+            raise RuntimeError("player resource must be locked before changing")
+        self.value += int(delta)
+        raw_entry = self.resources.get(self.item)
+        entry = dict(raw_entry) if isinstance(raw_entry, dict) else {}
+        entry["value"] = self.value
+        self.resources[self.item] = entry
+        from bbsengine6 import database
+
+        changed = database.update(
+            self.args,
+            "empyre.__player",
+            self.moniker,
+            {"resources": database.Jsonb(self.resources)},
+            primarykey="moniker",
+            conn=conn,
+            commit=False,
+            return_count=True,
+            raise_on_error=True,
+        )
+        if changed != 1:
+            raise LookupError("no such player")
+
+
+class NoStock:
+    """No-op stock adapter for a coin-only leg when a shared shop moves the item stock."""
+
+    def lock(self, conn):
+        return None
+
+    def check(self, conn, delta):
+        return None
+
+    def apply(self, conn, delta):
+        return None
+
+
+def sync_player_coins(conn, args, moniker: str) -> int:
+    """Mirror the BankService balance into the legacy Player JSON resource, in the same transaction."""
+    from bbsengine6 import database
+
+    with database.cursor(conn) as cur:
+        database.execute(cur, database.query(
+            "select balance from bank.__account where moniker = :moniker for update",
+            moniker=moniker,
+        ))
+        row = cur.fetchone()
+    if row is None:
+        raise LookupError(f"bank account {moniker} is missing")
+    balance = int(row["balance"] if isinstance(row, dict) else row[0])
+    coins = PlayerResourceStock(moniker, "coins", args=args)
+    coins.lock(conn)
+    coins.apply(conn, balance - coins.value)
+    return balance
 
 
 def fee_on(total: int, fee_percent) -> int:

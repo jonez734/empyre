@@ -1,5 +1,6 @@
--- empyre.__building: a building (a sawmill, for now). Each has its own bank account and may run with no owner. The owner, when
--- set, is an engine member (like shop.__shop); a building does not need an empyre player. location is mainland or island:<name>.
+-- empyre.__building: a facility entity. Each has one bank account and may run
+-- with no owner. The owner is an engine member; location is mainland, town, or
+-- island:<moniker>. Shop capability and menu route are stored separately.
 create table if not exists empyre.__building (
     "moniker" citext not null primary key,
     "kind" text not null,

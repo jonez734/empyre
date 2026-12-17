@@ -1,7 +1,7 @@
 """Install step: the market town shop and its items and stock, on the install's conn. A rerun changes nothing.
 
-The market is an unowned shop on barbarians_bank (the counterparty account, not a market account). Prices come from
-player.RESOURCES, the same source the market menu reads, and starting stock from empyre.json (market.seed).
+The market is an unowned shop on ``trade.counterparty`` (default barbarians_bank). Fixed shop prices come from
+player.RESOURCES and starting stock from empyre.json (market.seed).
 """
 
 import argparse
@@ -47,7 +47,8 @@ def main(args: argparse.Namespace, **kwargs) -> bool:
     conn = kwargs.get("conn")
     if conn is None:
         raise ValueError("market needs conn= (the install's session)")
-    ensure_town_shop(args, SHOP, LOCATION, ACCOUNT, MODULEPATH, conn=conn)
+    ensure_town_shop(args, SHOP, LOCATION, market_seed.bank_account(), MODULEPATH,
+                     kind="market", building_location="town", conn=conn)
     ensure_items(args, conn, SHOP, items_for_shop(kwargs.get("config")))
     io.echo("empyre --install: market ready", level="ok")
     return True

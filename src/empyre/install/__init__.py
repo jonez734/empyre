@@ -15,6 +15,7 @@ from bbsengine6 import module as bbs_module
 STEPS = (
     "schema",
     "objects",
+    "buildings",
     "precheck",
     "identity",
     "fund_app",

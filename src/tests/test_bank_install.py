@@ -43,13 +43,18 @@ def test_the_account_call_path_exists_on_the_real_service():
 
 
 def test_the_iron_works_account_is_created_at_install_with_no_pool_funding():
-    """The Iron Works earns its coins from sales; the install creates its account at zero and does not fund it."""
-    svc = MagicMock()
-    with patch.object(bank_install.bank, "BankService", return_value=svc):
-        bank_install.create_iron_works(MagicMock())
-    svc.account.get_or_create.assert_called_once_with("ironworks_bank", 0)
-    svc.install_app_account.assert_not_called()
-    svc.issue.assert_not_called()
+    """The Building/Shop install helper creates the coins account; no pool seed or issue funds Iron Works."""
+    conn = MagicMock()
+    with patch("bbsengine6.database.connect") as connect, \
+            patch("empyre.install.helpers.ensure_town_shop") as ensure_shop, \
+            patch("empyre.install.helpers.ensure_items") as ensure_items:
+        connect.return_value.__enter__.return_value = conn
+        result = bank_install.create_iron_works(MagicMock())
+    assert result["success"] is True
+    ensure_shop.assert_called_once()
+    assert ensure_shop.call_args.kwargs["kind"] == "ironworks"
+    assert ensure_shop.call_args.kwargs["building_location"] == "town"
+    ensure_items.assert_called_once()
 
 
 def test_the_install_creates_the_iron_works_stock_from_config(tmp_path, monkeypatch):
@@ -63,11 +68,14 @@ def test_the_install_creates_the_iron_works_stock_from_config(tmp_path, monkeypa
         "cannonballs": {"price": 2, "stock": 300},
     }}}), encoding="utf-8")
     conn = _MM()
-    cur = _MM()
-    conn.cursor.return_value.__enter__.return_value = cur
-    cur.fetchone.return_value = None
-    with _patch.object(bank_install.bank, "BankService", return_value=_MM()):
-        bank_install.create_iron_works(_MM(), conn=conn, config=str(cfgfile))
-    # Stock lives in the shop storage: (shop, item, count) per row.
-    inserted = {c.args[1][1]: c.args[1][2] for c in cur.execute.call_args_list if "insert into shop.__shop_storage" in c.args[0]}
-    assert inserted == {"cannons": 12, "cannonballs": 300}
+    args = _MM()
+    with _patch("empyre.install.helpers.ensure_town_shop") as ensure_shop, \
+            _patch("empyre.install.helpers.ensure_items") as ensure_items:
+        bank_install.create_iron_works(args, conn=conn, config=str(cfgfile))
+    ensure_shop.assert_called_once_with(args, "ironworks", "town", "ironworks_bank", "ironworks.main",
+                                        kind="ironworks", building_location="town", conn=conn)
+    items = ensure_items.call_args.args
+    assert items[1:] == (conn, "ironworks", {
+        "cannons": {"price": 50, "buyprice": 25, "stock": 12},
+        "cannonballs": {"price": 2, "buyprice": 1, "stock": 300},
+    })

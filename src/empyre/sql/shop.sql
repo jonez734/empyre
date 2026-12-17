@@ -1,9 +1,9 @@
--- empyre.shop: an empyre town shop with its shared record. The record (status, modulepath, owner, bank account, last
--- update) comes from shop.__shop (bbsengine6); the town's location comes from empyre.__shop. Local times are in the
--- viewer's timezone (engine.__member.tz).
--- Dropped and recreated, so the column list follows the two tables. create-or-replace cannot drop a column.
-drop view if exists empyre.shop;
-create view empyre.shop as
+-- empyre.shop: an Empyre Shop capability with its shared commerce record and Building base record. Empyre's Building
+-- owns kind, game-world location, owner, and bank account; the menu route remains in empyre.__shop.location. Shop fields
+-- for owner/account mirror the Building and are checked by startup. Local times are in the viewer's timezone.
+-- Existing output columns are kept in order; Building fields are appended so
+-- CREATE OR REPLACE can safely refresh the view during every install.
+create or replace view empyre.shop as
     select
         s.moniker,
         t.location,
@@ -13,9 +13,13 @@ create view empyre.shop as
         s.modulepath,
         s.dateupdated,
         timezone(currentmember.tz, s.dateupdated) as dateupdatedlocal,
-        timezone(currentmember.tz, t.datecreated) as datecreatedlocal
+        timezone(currentmember.tz, t.datecreated) as datecreatedlocal,
+        b.kind as building_kind,
+        b.location as building_location,
+        b.bankaccount as building_bankaccount
     from shop.__shop as s
     join empyre.__shop as t on (t.moniker = s.moniker)
+    join empyre.__building as b on (b.moniker = t.moniker)
     left outer join engine.__member as currentmember on (currentmember.loginid = CURRENT_USER)
 ;
 

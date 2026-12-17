@@ -3,7 +3,7 @@ is not reported as success.
 """
 
 import importlib
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -25,7 +25,9 @@ def _conn(rowcounts):
 def test_the_result_counts_the_accounts_changed_to_coins():
     conn, cur = _conn([1, 0, 1])
     cur.fetchall.return_value = []
-    result = bank_install.set_empyre_currency(conn)
+    with patch("bbsengine6.bank.account.set_currency_guarded",
+               return_value={"success": True, "changed": 2}):
+        result = bank_install.set_empyre_currency(conn)
     assert result["success"] is True
     assert result["changed"] == 2
 
@@ -33,5 +35,7 @@ def test_the_result_counts_the_accounts_changed_to_coins():
 @pytest.mark.unit
 def test_an_account_already_in_coins_is_not_counted():
     conn, cur = _conn([0, 0, 0])
-    result = bank_install.set_empyre_currency(conn)
+    with patch("bbsengine6.bank.account.set_currency_guarded",
+               return_value={"success": True, "changed": 0}):
+        result = bank_install.set_empyre_currency(conn)
     assert result["changed"] == 0

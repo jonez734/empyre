@@ -1,6 +1,7 @@
 # @since 20250226
 import argparse
 import copy
+import json
 from datetime import date, datetime
 from typing import Any, Optional
 
@@ -157,6 +158,11 @@ RESOURCES = {
         "plural": "cannons",
         "ship": "any",
     },  # x(14)
+    "cannonballs": {
+        "default": 0,
+        "singular": "cannonball",
+        "plural": "cannonballs",
+    },
     # Forts are rows in empyre.__fort, built on an island from timber. They are not a player counter.
     "dragons": {
         "default": 0,
@@ -386,9 +392,17 @@ class Player(object):
                 pass
         return value
 
-    def setresourcevalue(self, name: str, value) -> bool:
+    def setresourcevalue(self, name: str, value, *, allow_new: bool = False) -> bool:
         if name not in self.resources:
-            return False
+            if not allow_new:
+                return False
+            self.resources[name] = {
+                "default": 0,
+                "singular": name,
+                "plural": name,
+                "value": 0,
+            }
+            setattr(self, name, 0)
         res = self.resources[name]
         if "value" in res:
             expected_type = type(res["value"])
@@ -593,6 +607,75 @@ class Player(object):
             io.echo(" ok ", level="ok")
             self._repaintbottombar()
             return True
+
+    def save_merge(self) -> Optional[bool]:
+        """Persist only locally dirty fields, merging changed resource keys into the current row.
+
+        Shop trades commit their item and bank legs first. A later adjustment/save must not replace unrelated resource keys
+        another session changed in the meantime, so this path locks and merges the current JSONB resource object.
+        """
+        if self.moniker is None or self.membermoniker is None:
+            return None
+
+        dirty_attributes = {}
+        for name, data in self.attributes.items():
+            if name == "datelastplayedlocal":
+                continue
+            value = getattr(self, name)
+            if value != data.get("value", data.get("default")):
+                dirty_attributes[name] = value
+
+        dirty_resources = {}
+        for name, data in self.resources.items():
+            value = getattr(self, name)
+            if value != data.get("value", data.get("default")):
+                dirty_resources[name] = value
+
+        if not dirty_attributes and not dirty_resources:
+            return None
+
+        with database.connect(self.args, pool=self.pool) as conn:
+            with database.cursor(conn) as cur:
+                cur.execute("select resources from empyre.__player where moniker = %s for update", (self.moniker,))
+                row = cur.fetchone()
+                if row is None:
+                    return False
+                raw_resources = row["resources"] if isinstance(row, dict) else row[0]
+                if isinstance(raw_resources, str):
+                    raw_resources = json.loads(raw_resources)
+                resources = dict(raw_resources or {})
+                for name, value in dirty_resources.items():
+                    raw_entry = resources.get(name)
+                    if isinstance(raw_entry, dict):
+                        entry = dict(raw_entry)
+                    else:
+                        entry = {k: v for k, v in self.resources[name].items() if k != "value"}
+                    entry["value"] = database.convert_for_jsonb(value, label=name)
+                    resources[name] = entry
+
+                assignments = []
+                values = []
+                for name, value in dirty_attributes.items():
+                    assignments.append(f'"{name}" = %s')
+                    values.append(database.convert_for_jsonb(value, label=name))
+                if dirty_resources:
+                    assignments.append('"resources" = %s')
+                    values.append(database.Jsonb(resources))
+                values.append(self.moniker)
+                cur.execute(
+                    f"update empyre.__player set {', '.join(assignments)} where moniker = %s",
+                    tuple(values),
+                )
+                if cur.rowcount != 1:
+                    return False
+            conn.commit()
+
+        for name, value in dirty_attributes.items():
+            self.attributes[name]["value"] = value
+        for name, value in dirty_resources.items():
+            self.resources[name]["value"] = value
+        self._repaintbottombar()
+        return True
 
     def _repaintbottombar(self):
         """Redraw the bottom bar so the player fragment drops its unsaved-changes star after a save."""
@@ -1029,13 +1112,30 @@ def build(args, rec: dict, **kwargs) -> Player:
 
     # io.echo(f"empyre.player.build.200: {rec=}", level="debug")
 
+    stored_resources = rec.get("resources") or {}
     for name, data in p.resources.items():
-        v = rec["resources"].get(name, data["default"])["value"]
+        v = stored_resources.get(name, {"value": data["default"]})["value"]
         if v is None:
             v = data["default"]
 
         setattr(p, name, v)
         # io.echo(f"empyre.player.build.220: {p.foundries=}", level="debug")
+
+    # Data-driven shop items may be persisted even when they are not built-in player counters. Hydrate them so later
+    # saves retain those JSONB keys instead of rebuilding the resource object from RESOURCES alone.
+    for name, raw in stored_resources.items():
+        if name in p.resources:
+            continue
+        data = dict(raw) if isinstance(raw, dict) else {"value": raw}
+        value = data.get("value", data.get("default", 0))
+        if value is None:
+            value = data.get("default", 0)
+        data.setdefault("default", 0)
+        data.setdefault("singular", name)
+        data.setdefault("plural", name)
+        data["value"] = value
+        p.resources[name] = data
+        setattr(p, name, value)
 
     return p
 

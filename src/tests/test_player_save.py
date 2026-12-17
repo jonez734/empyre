@@ -1,6 +1,7 @@
 import pytest
 from unittest.mock import patch
 
+from bbsengine6 import database
 from empyre.player import load, exists, count
 
 from .helpers import create_test_player
@@ -175,6 +176,38 @@ class TestPlayerSaveIntegration:
 
         loaded = load(test_args, "update_nocommit", pool=test_pool)
         assert loaded.turncount == 3000
+
+    def test_save_merge_preserves_concurrent_unmodified_resource_updates(
+        self, test_args, test_pool, db_conn, clean_tables, test_engine_member
+    ):
+        p = create_test_player(
+            test_args,
+            test_pool,
+            moniker="merge_save_player",
+            membermoniker=test_engine_member,
+            conn=db_conn,
+        )
+        p.pool = test_pool
+        p.save(force=True, commit=True)
+        loaded = load(test_args, "merge_save_player", pool=test_pool)
+
+        with database.connect(test_args, pool=test_pool) as conn:
+            with database.cursor(conn) as cur:
+                cur.execute("select resources from empyre.__player where moniker = %s", (loaded.moniker,))
+                resources = dict(cur.fetchone()["resources"])
+                resources["spices"]["value"] = 777
+                cur.execute("update empyre.__player set resources = %s where moniker = %s",
+                            (database.Jsonb(resources), loaded.moniker))
+            conn.commit()
+
+        loaded.land = 12345
+        loaded.rank = 4
+        assert loaded.save_merge() is True
+
+        merged = load(test_args, "merge_save_player", pool=test_pool)
+        assert merged.land == 12345
+        assert merged.rank == 4
+        assert merged.spices == 777
 
     def test_update_returns_false_when_conn_is_none(
         self, test_args, test_pool, db_conn, clean_tables

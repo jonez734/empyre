@@ -19,6 +19,7 @@ def _strip_comments(sql: str) -> str:
 def test_the_town_row_references_the_shared_shop_record():
     sql = _strip_comments(_text("__shop.sql"))
     assert re.search(r"references\s+shop\.__shop\(moniker\)", sql), "empyre.__shop must reference shop.__shop"
+    assert re.search(r"references\s+empyre\.__building\(moniker\)", sql), "every Empyre Shop must be a Building"
     assert "on delete cascade" in sql
 
 
@@ -47,6 +48,8 @@ def test_the_view_reads_the_shared_fields_from_shop_and_the_location_from_empyre
     assert "from shop.__shop" in sql
     assert "join empyre.__shop" in sql
     assert "t.location" in sql
+    assert "join empyre.__building" in sql
+    assert "b.location as building_location" in sql
 
 
 def test_the_migration_refuses_orphans_before_it_changes_anything():
@@ -63,3 +66,11 @@ def test_the_migration_is_idempotent_for_the_fk_and_the_columns():
     assert "drop column if exists status" in sql
     assert "drop column if exists modulepath" in sql
     assert "drop column if exists dateupdated" in sql
+
+
+def test_shop_building_migration_backfills_before_adding_the_fk():
+    sql = _text("migrate_shop_buildings.sql")
+    assert sql.index("insert into empyre.__building") < sql.index("add constraint fk_empyre_shop_building")
+    assert "on conflict (moniker) do nothing" in sql
+    assert "bankaccount is distinct from" in sql
+    assert "ownermoniker is distinct from" in sql

@@ -7,6 +7,7 @@ are one transaction; a refusal writes nothing. A rerun changes nothing.
 import pytest
 
 from bbsengine6 import bank, database
+from bbsengine6.bank.account import Account
 from empyre import bank_install, buildings
 
 SAWMILL = "sawmill_mainland_1"
@@ -78,8 +79,8 @@ def test_the_sawmill_account_is_coins_not_credits(clean, test_args, test_pool):
             assert cur.fetchone()["currency"] == "coins"
 
 
-def test_a_seed_is_refused_when_the_sawmill_was_already_seeded_even_without_its_building_row(clean, test_args, test_pool):
-    """The guard is the seed's own ledger row, not only the building row. Deleting the building row must not allow a second seed."""
+def test_a_seeded_sawmill_restores_a_deleted_building_without_refunding(clean, test_args, test_pool):
+    """A seed ledger row prevents a second transfer but allows the canonical Building row to be restored."""
     bank_install.create_sawmill(test_args, pool=test_pool)
     before_pool = _balance(test_args, test_pool, POOL)
     before_sawmill = _balance(test_args, test_pool, SAWMILL)
@@ -91,6 +92,29 @@ def test_a_seed_is_refused_when_the_sawmill_was_already_seeded_even_without_its_
     assert result["success"] is True
     assert _balance(test_args, test_pool, POOL) == before_pool
     assert _balance(test_args, test_pool, SAWMILL) == before_sawmill
+    with database.connect(test_args, pool=test_pool) as c:
+        with database.cursor(c) as cur:
+            cur.execute("select kind, location, bankaccount from empyre.__building where moniker = %s", (SAWMILL,))
+            row = cur.fetchone()
+    assert row == {"kind": "sawmill", "location": "mainland", "bankaccount": SAWMILL}
+
+
+def test_a_legacy_account_without_a_building_is_adopted_without_refunding(clean, test_args, test_pool):
+    """Older installs may have a coins account already; adopting it must not debit the pool again."""
+    before_pool = _balance(test_args, test_pool, POOL)
+    Account(test_args).ensure(SAWMILL, currency="coins", pool=test_pool)
+    bank.BankService(test_args).add_funds(SAWMILL, 12_345, transaction_type="issue",
+                                          description="legacy sawmill balance")
+    before_sawmill = _balance(test_args, test_pool, SAWMILL)
+    result = bank_install.create_sawmill(test_args, pool=test_pool)
+    assert result["success"] is True
+    assert _balance(test_args, test_pool, POOL) == before_pool
+    assert _balance(test_args, test_pool, SAWMILL) == before_sawmill
+    with database.connect(test_args, pool=test_pool) as c:
+        with database.cursor(c) as cur:
+            cur.execute("select kind, location, bankaccount from empyre.__building where moniker = %s", (SAWMILL,))
+            row = cur.fetchone()
+    assert row == {"kind": "sawmill", "location": "mainland", "bankaccount": SAWMILL}
 
 
 def test_a_rerun_changes_nothing(clean, test_args, test_pool):

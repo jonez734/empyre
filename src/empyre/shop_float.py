@@ -10,6 +10,8 @@ from pathlib import Path
 
 from bbsengine6 import bank, database
 
+from . import building
+
 CONFIG_FILE = "empyre.json"
 DEFAULT_FLOAT: int = 1000
 POOL = "empyre_bank"
@@ -37,13 +39,23 @@ def create_shop_float(args, shop: str, pool=None, config=None, conn=None) -> dic
     try:
         with database.connect(args, pool=pool, conn=conn) as conn:
             with database.cursor(conn) as cur:
-                cur.execute("select bankaccount from shop.__shop where moniker = %s", (shop,))
+                database.execute(cur, database.query(
+                    "select moniker from shop.__shop where moniker = :shop",
+                    shop=shop,
+                ))
                 row = cur.fetchone()
                 if row is None:
                     return {"success": False, "message": f"no shop named {shop}"}
-                account = row["bankaccount"] if isinstance(row, dict) else row[0]
-                cur.execute("select 1 from bank.__transaction where shopmoniker = %s and transactiontype = 'shop_float'",
-                            (shop,))
+            consistency = building.shop_consistency_error(conn, shop)
+            if consistency is not None:
+                return {"success": False, "message": consistency}
+            account = building.bank_account(conn, shop)
+            with database.cursor(conn) as cur:
+                database.execute(cur, database.query(
+                    "select 1 from bank.__transaction where shopmoniker = :shop "
+                    "and transactiontype = 'shop_float'",
+                    shop=shop,
+                ))
                 if cur.fetchone() is not None:
                     return {"success": True, "message": f"{shop} already has its float"}
             debit = svc.remove_funds(POOL, amount, transaction_type="shop_float", description=f"float for {shop}", conn=conn)

@@ -69,111 +69,82 @@ def create_counterparty_accounts(args, config=None) -> dict:
 
 
 def create_iron_works(args, conn=None, config=None) -> dict:
-    """Create the Iron Works' bank account at zero, and its stock rows at the configured starting counts
-    (ironworks.start_* in zoid6.json). The shop earns its coins from sales, so the account is not funded from the pool. A rerun
-    finds the account and the stock rows and changes nothing."""
-    svc = bank.BankService(args)
-    svc.account.get_or_create(IRON_WORKS_ACCOUNT, 0)
+    """Compatibility helper: create the Iron Works Building/Shop and seed its configured items, without a float."""
+    from bbsengine6 import database
+
+    from .install.helpers import ensure_items, ensure_town_shop
+
+    account = ironworks_seed.counterparty(config)
     items = ironworks_seed.seed_items(config)
-    if conn is not None:
-        ironworks_seed.write_items(conn, items)
-    return {"success": True, "message": f"{IRON_WORKS_ACCOUNT} ready"}
+    owned = conn is None
+    with database.connect(args, conn=conn) as session:
+        ensure_town_shop(args, IRON_WORKS_SHOP, "town", account, "ironworks.main",
+                         kind="ironworks", building_location="town", conn=session)
+        ensure_items(args, session, IRON_WORKS_SHOP, items)
+        if owned:
+            session.commit()
+    return {"success": True, "message": f"{account} ready"}
 
 
 def _first(row):
     """The first column of a row, whether the cursor returns dicts or tuples."""
-    return row["membermoniker"] if isinstance(row, dict) else row[0]
+    return next(iter(row.values())) if isinstance(row, dict) else row[0]
 
 
-def set_empyre_currency(conn) -> dict:
+def set_empyre_currency(conn, args=None) -> dict:
     """Set empyre's accounts to coins: the shop and barbarian accounts, and each empyre player's account unless the same
     account is also a casino player's (a shared account keeps its currency until its owner splits it). Idempotent."""
+    from bbsengine6 import database
+    from bbsengine6.bank.account import set_currency_guarded
+    from . import trade_config
+
     with conn.cursor() as cur:
-        cur.execute("select membermoniker from empyre.__player where membermoniker is not null")
+        database.execute(cur, database.query(
+            "select membermoniker from empyre.__player where membermoniker is not null"
+        ))
         empyre_members = [_first(r) for r in cur.fetchall()]
         # casino is installed after empyre on a from-scratch build, so its player table may not exist yet. Then no
         # casino player shares an account, and the set is empty.
-        cur.execute("select to_regclass('casino.__player') is not null")
+        database.execute(cur, database.query("select to_regclass('casino.__player') is not null as exists"))
         casino_exists = _first(cur.fetchone())
         casino_members = set()
         if casino_exists:
-            cur.execute("select membermoniker from casino.__player where membermoniker is not null")
+            database.execute(cur, database.query(
+                "select membermoniker from casino.__player where membermoniker is not null"
+            ))
             casino_members = {_first(r) for r in cur.fetchall()}
-        named = ["empyre_bank", IRON_WORKS_ACCOUNT, "barbarians_bank"]
+        database.execute(cur, database.query("select bankaccount from empyre.__building"))
+        building_accounts = [_first(r) for r in cur.fetchall()]
+        named = dict.fromkeys([
+            "empyre_bank",
+            trade_config.counterparty(),
+            ironworks_seed.counterparty(),
+            IRON_WORKS_ACCOUNT,
+            "barbarians_bank",
+            *building_accounts,
+        ])
         players = [m for m in empyre_members if m not in casino_members]
-        changed = 0
-        for account in named + players:
-            cur.execute("update bank.__account set currency = 'coins' where moniker = %s and currency <> 'coins'",
-                        (account,))
-            changed += cur.rowcount
-    return {"success": True, "changed": changed, "message": f"empyre accounts are coins ({changed} changed)"}
+    result = set_currency_guarded(args, conn, list(named) + players, "coins")
+    changed = int(result.get("changed", 0))
+    return {"success": result.get("success") is True, "changed": changed,
+            "message": f"empyre accounts are coins ({changed} changed)"}
 
 
 SAWMILL_MONIKER = "sawmill_mainland_1"
 
 
 def create_sawmill(args, pool=None, conn=None) -> dict:
-    """Seed the one default sawmill: unowned, at mainland, with its own account funded from zoid6_bank.
+    """Compatibility wrapper: seed the default Sawmill through the Building API."""
+    from . import building, buildings
 
-    One transaction. Debits ``bank.building_seed_credits`` from zoid6_bank and credits credits x
-    ``bank.credit_to_coin_rate`` coins to the sawmill's account, and inserts the building row. A sawmill that already exists
-    is left alone, so a rerun changes nothing. A pool too short for the seed is refused with nothing written.
-    """
-    from bbsengine6 import database
-
-    from . import buildings
-
-    seed_credits = buildings.building_seed_credits()
-    coins = seed_credits * buildings.credit_to_coin_rate()
-    svc = bank.BankService(args)
-    svc.account.get_or_create(POOL_ACCOUNT, 0)
-    owned = conn is None
-    try:
-        with database.connect(args, pool=pool, conn=conn) as conn:
-            with database.cursor(conn) as cur:
-                # Seeded once: the building row, the sawmill's account, or its seed ledger row means it was seeded already.
-                # Checking only the building row let a deleted row seed the sawmill a second time.
-                cur.execute(
-                    "select exists (select 1 from empyre.__building where moniker = %s) "
-                    "or exists (select 1 from bank.__account where moniker = %s) "
-                    "or exists (select 1 from bank.__transaction t join bank.__account a on a.id = t.accountid "
-                    "where a.moniker = %s and t.transactiontype = 'building_seed') as seeded",
-                    (SAWMILL_MONIKER, SAWMILL_MONIKER, SAWMILL_MONIKER),
-                )
-                if cur.fetchone()["seeded"]:
-                    return {"success": True, "message": f"{SAWMILL_MONIKER} already exists"}
-            debit = svc.remove_funds(POOL_ACCOUNT, seed_credits, transaction_type="building_seed",
-                                     description=f"seed {SAWMILL_MONIKER}", conn=conn)
-            if not debit.get("success"):
-                _finish(conn, owned, commit=False)
-                return {"success": False, "message": debit.get("message", "pool debit refused")}
-            # The building's coins live in a coins account. get_or_create would make it credits (the bank default), so set it.
-            with database.cursor(conn) as cur:
-                cur.execute(
-                    "insert into bank.__account (moniker, balance, currency) values (%s, 0, 'coins') "
-                    "on conflict (moniker) do nothing",
-                    (SAWMILL_MONIKER,),
-                )
-            svc.add_funds(SAWMILL_MONIKER, coins, transaction_type="building_seed",
-                          description=f"seeded from {seed_credits} credits", conn=conn)
-            with database.cursor(conn) as cur:
-                cur.execute(
-                    "insert into empyre.__building (moniker, kind, location, bankaccount) "
-                    "values (%s, 'sawmill', 'mainland', %s)",
-                    (SAWMILL_MONIKER, SAWMILL_MONIKER),
-                )
-            _finish(conn, owned, commit=True)
-    except Exception as e:
-        return {"success": False, "message": str(e).splitlines()[0]}
-    return {"success": True, "message": f"{SAWMILL_MONIKER} seeded with {coins} coins", "coins": coins}
-
-
-def _finish(conn, owned: bool, *, commit: bool) -> None:
-    """Commit or roll back only a session this step opened. A caller's session is the caller's to finish, so a later
-    failure in the install undoes this step's writes with the rest."""
-    if not owned:
-        return
-    if commit:
-        conn.commit()
-    else:
-        conn.rollback()
+    return building.seed_from_pool(
+        args,
+        SAWMILL_MONIKER,
+        kind="sawmill",
+        location="mainland",
+        pool_account=POOL_ACCOUNT,
+        seed_credits=buildings.building_seed_credits(),
+        coin_rate=buildings.credit_to_coin_rate(),
+        pool=pool,
+        conn=conn,
+    )

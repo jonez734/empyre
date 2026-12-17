@@ -113,8 +113,10 @@ def can_build(existing: list, kind: str, owner, location: str, path=None):
 
 def owned_buildings(conn) -> list:
     """Every building row, as dicts the cap rule reads: kind, location, and owner. Works with a dict or tuple cursor."""
+    from bbsengine6 import database
+
     with conn.cursor() as cur:
-        cur.execute("select kind, location, ownermoniker from empyre.__building")
+        database.execute(cur, database.query("select kind, location, ownermoniker from empyre.__building"))
         rows = cur.fetchall()
     out = []
     for r in rows:

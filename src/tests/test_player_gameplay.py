@@ -1,7 +1,7 @@
 import pytest
 from unittest.mock import patch
 
-from empyre.player import calculaterank, getranktitle
+from empyre.player import calculaterank, getranktitle, load
 
 from .helpers import create_test_player
 
@@ -224,6 +224,29 @@ class TestPlayerResourceManagement:
         p.pool = test_pool
         result = p.setresourcevalue("nonexistent_resource", 100)
         assert result is False
+
+    def test_a_shop_only_resource_round_trips_through_player_load_and_save(
+        self, test_args, test_pool, db_conn, clean_tables, test_engine_member
+    ):
+        p = create_test_player(
+            test_args,
+            test_pool,
+            moniker="shop_only_resource",
+            membermoniker=test_engine_member,
+            conn=db_conn,
+        )
+        p.pool = test_pool
+        assert p.setresourcevalue("lanterns", 7, allow_new=True) is True
+        assert p.save(force=True, commit=True) is True
+
+        loaded = load(test_args, "shop_only_resource", pool=test_pool)
+        assert loaded.lanterns == 7
+        assert loaded.getresource("lanterns")["singular"] == "lanterns"
+        assert loaded.setresourcevalue("lanterns", 9) is True
+        assert loaded.save(force=True, commit=True) is True
+
+        loaded_again = load(test_args, "shop_only_resource", pool=test_pool)
+        assert loaded_again.resources["lanterns"]["value"] == 9
 
     def test_setresourcevalue_negative_normalizes_to_zero(
         self, test_args, test_pool, db_conn, clean_tables
