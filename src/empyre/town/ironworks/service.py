@@ -184,10 +184,9 @@ def _trade(args, player_moniker: str, item: str, count: int, direction: str, con
            pool=None, player=None) -> dict:
     if not isinstance(count, int) or isinstance(count, bool) or count < 1:
         return {"success": False, "code": "invalid_count", "message": "at least one"}
-    action = shop_trade.buy if direction == "buy" else shop_trade.sell
+    shop_action = shop_trade.buy if direction == "buy" else shop_trade.sell
     with database.connect(args, pool=pool) as conn:
         items = trade_core.PlayerResourceStock(player_moniker, item, args=args)
-        coin_failure = {}
         try:
             items.lock(conn)
             consistency = building_service.shop_consistency_error(conn, SHOP)
@@ -195,45 +194,30 @@ def _trade(args, player_moniker: str, item: str, count: int, direction: str, con
                 raise LookupError(consistency)
             counterparty = building_service.bank_account(conn, SHOP)
             fee_percent = ironworks_seed.fee_percent()
-
-            def coin_leg(total, leg_direction):
-                delta = int(count) if leg_direction == "buy" else -int(count)
-                refusal = items.check(conn, delta)
-                if refusal is not None:
-                    return {"success": False, "message": refusal}
-                result = trade_core.transact(
-                    conn,
-                    args,
-                    moniker=player_moniker,
-                    item=item,
-                    count=1,
-                    direction=leg_direction,
-                    price=total,
-                    fee_percent=fee_percent,
-                    counterparty=counterparty,
-                    stock=trade_core.NoStock(),
-                    shopmoniker=SHOP,
-                )
-                if not result["success"]:
-                    coin_failure.update(result)
-                return result
-
-            result = action(conn, SHOP, item, count, confirmed_unit, coin_leg, args=args)
-            items.apply(conn, int(count) if direction == "buy" else -int(count))
-            balance_after = trade_core.sync_player_coins(conn, args, player_moniker)
+            result = trade_core.transact_shop_trade(
+                conn,
+                args,
+                shopmoniker=SHOP,
+                moniker=player_moniker,
+                item=item,
+                count=count,
+                direction=direction,
+                confirmed_unit=confirmed_unit,
+                counterparty=counterparty,
+                fee_percent=fee_percent,
+                stock=items,
+                shop_action=shop_action,
+            )
             conn.commit()
             if player is not None:
                 player.setresourcevalue(item, items.value, allow_new=True)
-                player.setresourcevalue("coins", balance_after)
-            return {"success": True, "message": result.get("message", f"{direction} complete"),
-                    "item": item, "direction": direction, "count": int(count),
-                    "holding": items.value, "coins": balance_after, "unit": result["unit"],
-                    "total": result["total"]}
+                player.setresourcevalue("coins", result["coins"])
+            return result
         except shop_trade.TradeRefused as exc:
             conn.rollback()
             refusal = _refusal(exc)
             refusal["holding"] = items.value
-            if coin_failure.get("bank"):
+            if getattr(exc, "bank", False):
                 refusal["code"] = "bank_refused"
             return refusal
         except LookupError as exc:

@@ -47,7 +47,6 @@ def transact(args, player, item: str, count: int, direction: str, confirmed_unit
 
     with database.connect(args, pool=pool) as conn:
         stock = trade_core.PlayerResourceStock(player.moniker, item, args=args)
-        coin_failure = {}
         try:
             # Keep lock order consistent with Iron Works: player item, then shop item stock.
             stock.lock(conn)
@@ -56,7 +55,6 @@ def transact(args, player, item: str, count: int, direction: str, confirmed_unit
                 raise LookupError(consistency)
             counterparty = building_service.bank_account(conn, MARKET)
             fee_percent = _fee_percent(args)
-            delta = int(count) if direction == "buy" else -int(count)
 
             if item == "land":
                 unit = _price(base_price, divisor, stock.value)
@@ -91,40 +89,22 @@ def transact(args, player, item: str, count: int, direction: str, confirmed_unit
                 def price_resolver(_conn, _shop, _item, _direction):
                     return _price(base_price, divisor, stock.value)
 
-                def coin_leg(total, leg_direction):
-                    refusal = stock.check(conn, delta)
-                    if refusal is not None:
-                        return {"success": False, "message": refusal}
-                    result = trade_core.transact(
-                        conn,
-                        args,
-                        moniker=player.moniker,
-                        item=item,
-                        count=1,
-                        direction=leg_direction,
-                        price=total,
-                        fee_percent=fee_percent,
-                        counterparty=counterparty,
-                        stock=trade_core.NoStock(),
-                        shopmoniker=MARKET,
-                    )
-                    if not result["success"]:
-                        coin_failure.update(result)
-                    return result
-
-                trade = shop_trade.buy if direction == "buy" else shop_trade.sell
-                trade(
+                shop_action = shop_trade.buy if direction == "buy" else shop_trade.sell
+                trade_core.transact_shop_trade(
                     conn,
-                    MARKET,
-                    item,
-                    count,
-                    confirmed_unit,
-                    coin_leg,
+                    args,
+                    shopmoniker=MARKET,
+                    moniker=player.moniker,
+                    item=item,
+                    count=count,
+                    direction=direction,
+                    confirmed_unit=confirmed_unit,
+                    counterparty=counterparty,
+                    fee_percent=fee_percent,
+                    stock=stock,
                     price_resolver=price_resolver,
-                    args=args,
+                    shop_action=shop_action,
                 )
-                stock.apply(conn, delta)
-                trade_core.sync_player_coins(conn, args, player.moniker)
 
             conn.commit()
             return {"success": True, "message": f"{direction} {count} {item}", "holding": stock.value}
@@ -132,7 +112,7 @@ def transact(args, player, item: str, count: int, direction: str, confirmed_unit
             conn.rollback()
             result = _failure(exc)
             result["holding"] = stock.value
-            if coin_failure.get("bank"):
+            if getattr(exc, "bank", False):
                 result["bank"] = True
             return result
         except LookupError as exc:

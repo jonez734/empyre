@@ -303,29 +303,6 @@ def setbottombar(args, buf, **kwargs) -> None:
     return bottombar.setbottombar(args, buf, player=player, pool=pool)
 
 
-class _PlayerStock:
-    """The player's own resource as the stock side of trade_core.transact. The player row is saved by trade().
-
-    The delta is the change in the player's holding, so this adapter applies it as given.
-    """
-
-    def __init__(self, player, name):
-        self.player = player
-        self.name = name
-
-    def lock(self, conn):
-        return None
-
-    def check(self, conn, delta):
-        have = int(getattr(self.player, self.name))
-        if have + delta < 0:
-            return f"you only have {have} to sell"
-        return None
-
-    def apply(self, conn, delta):
-        setattr(self.player, self.name, int(getattr(self.player, self.name)) + int(delta))
-
-
 def _refusal_text(result) -> str:
     """The message trade() has always shown for a refusal. A bank refusal keeps its "Bank transaction failed" wording."""
     message = result.get("message", "unknown error")
@@ -382,7 +359,7 @@ def _transact_on_player(args, player, name, quantity, direction, price, trade_fe
         price=price,
         fee_percent=fee_percent,
         counterparty=counterparty,
-        stock=_PlayerStock(player, name),
+        stock=trade_core.ObjectResourceStock(player, name),
         coins=int(player.coins),
     )
     if not result["success"]:

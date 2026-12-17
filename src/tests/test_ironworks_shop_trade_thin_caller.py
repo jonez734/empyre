@@ -6,9 +6,11 @@ the refusals) is covered by the DB-backed tests that run against zoid6test.
 """
 
 import inspect
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
+import pytest
 from bbsengine6.shop import trade as shop_trade
+
 from empyre import trade_core
 from empyre.town.ironworks import service as shop
 
@@ -22,7 +24,6 @@ def test_the_shop_side_is_delegated_to_bbsengine6_trade():
         seen.append(shop_name)
         return {"success": True, "message": "ok", "unit": confirmed_unit, "total": count * confirmed_unit}
 
-    from unittest.mock import patch
     conn = MagicMock()
     with patch.object(shop.database, "connect") as connect, \
             patch.object(trade_core, "PlayerResourceStock") as player_items, \
@@ -118,3 +119,110 @@ def test_the_coin_leg_stock_adapter_moves_nothing():
     assert adapter.check(conn, 5) is None
     adapter.apply(conn, 5)
     conn.cursor.assert_not_called()
+
+
+def test_shared_shop_trade_moves_player_stock_and_runs_one_core_coin_leg():
+    class FakeStock:
+        value = 4
+
+        def check(self, conn, delta):
+            assert delta == 2
+            return None
+
+        def apply(self, conn, delta):
+            self.value += delta
+
+    conn = MagicMock()
+    args = MagicMock()
+    stock = FakeStock()
+    core_transact = MagicMock(return_value={"success": True})
+    sync_coins = MagicMock(return_value=90)
+
+    def fake_shop_trade(conn, shop_name, item, count, confirmed_unit, coin_leg, **kwargs):
+        assert shop_name == "ironworks"
+        assert coin_leg(count * confirmed_unit, "buy")["success"] is True
+        return {"success": True, "message": "bought", "unit": confirmed_unit,
+                "total": count * confirmed_unit}
+
+    with patch.object(shop_trade, "buy", side_effect=fake_shop_trade), \
+            patch.object(trade_core, "transact", core_transact), \
+            patch.object(trade_core, "sync_player_coins", sync_coins):
+        result = trade_core.transact_shop_trade(
+            conn,
+            args,
+            shopmoniker="ironworks",
+            moniker="player",
+            item="cannons",
+            count=2,
+            direction="buy",
+            confirmed_unit=10,
+            counterparty="ironworks_bank",
+            fee_percent=0,
+            stock=stock,
+        )
+
+    assert stock.value == 6
+    core_transact.assert_called_once()
+    assert isinstance(core_transact.call_args.kwargs["stock"], trade_core.NoStock)
+    sync_coins.assert_called_once_with(conn, args, "player")
+    assert result == {
+        "success": True,
+        "message": "bought",
+        "item": "cannons",
+        "direction": "buy",
+        "count": 2,
+        "holding": 6,
+        "coins": 90,
+        "unit": 10,
+        "total": 20,
+    }
+
+
+def test_shared_shop_trade_preserves_bank_refusal_metadata():
+    class FakeStock:
+        value = 4
+
+        def check(self, conn, delta):
+            return None
+
+        def apply(self, conn, delta):
+            self.value += delta
+
+    def fake_shop_trade(conn, shop_name, item, count, confirmed_unit, coin_leg, **kwargs):
+        result = coin_leg(count * confirmed_unit, "sell")
+        if not result["success"]:
+            raise shop_trade.TradeRefused(result["message"])
+
+    conn = MagicMock()
+    with patch.object(shop_trade, "sell", side_effect=fake_shop_trade), \
+            patch.object(trade_core, "transact",
+                         return_value={"success": False, "message": "frozen", "bank": True}):
+        with pytest.raises(shop_trade.TradeRefused) as exc_info:
+            trade_core.transact_shop_trade(
+                conn,
+                MagicMock(),
+                shopmoniker="ironworks",
+                moniker="player",
+                item="cannons",
+                count=1,
+                direction="sell",
+                confirmed_unit=5,
+                counterparty="ironworks_bank",
+                fee_percent=0,
+                stock=FakeStock(),
+            )
+
+    assert str(exc_info.value) == "frozen"
+    assert exc_info.value.bank is True
+
+
+def test_object_resource_stock_keeps_the_legacy_loaded_player_behavior():
+    from types import SimpleNamespace
+
+    player = SimpleNamespace(cannons=4)
+    stock = trade_core.ObjectResourceStock(player, "cannons")
+    assert stock.lock(None) is None
+    assert stock.check(None, -5) == "you only have 4 to sell"
+    assert stock.check(None, -2) is None
+    stock.apply(None, 3)
+    assert player.cannons == 7

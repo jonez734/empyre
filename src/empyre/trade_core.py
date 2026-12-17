@@ -17,8 +17,34 @@ Semantics:
 from __future__ import annotations
 
 import json
+from typing import Optional, Protocol
 
 from bbsengine6 import bank
+
+
+class ObjectResourceStock:
+    """One player's in-memory resource as a stock adapter.
+
+    Legacy menu trades operate on a loaded Player object and save it after the
+    transaction. Shop services use :class:`PlayerResourceStock` below to lock
+    and update the database row directly.
+    """
+
+    def __init__(self, player, item: str):
+        self.player = player
+        self.item = item
+
+    def lock(self, conn):
+        return None
+
+    def check(self, conn, delta):
+        have = int(getattr(self.player, self.item))
+        if have + int(delta) < 0:
+            return f"you only have {have} to sell"
+        return None
+
+    def apply(self, conn, delta):
+        setattr(self.player, self.item, int(getattr(self.player, self.item)) + int(delta))
 
 
 class PlayerResourceStock:
@@ -98,6 +124,16 @@ class NoStock:
         return None
 
 
+class ShopPlayerStock(Protocol):
+    """The locked player holding used while a Shop trade is in progress."""
+
+    value: int
+
+    def check(self, conn, delta) -> Optional[str]: ...
+
+    def apply(self, conn, delta): ...
+
+
 def sync_player_coins(conn, args, moniker: str) -> int:
     """Mirror the BankService balance into the legacy Player JSON resource, in the same transaction."""
     from bbsengine6 import database
@@ -115,6 +151,79 @@ def sync_player_coins(conn, args, moniker: str) -> int:
     coins.lock(conn)
     coins.apply(conn, balance - coins.value)
     return balance
+
+
+def transact_shop_trade(conn, args, *, shopmoniker: str, moniker: str, item: str, count: int,
+                        direction: str, confirmed_unit: int, counterparty: str, fee_percent,
+                        stock: ShopPlayerStock, price_resolver=None, shop_action=None) -> dict:
+    """Join bbsengine6's shop-stock trade to Empyre's player stock and bank legs.
+
+    The caller locks ``stock`` before invoking this function, resolves any
+    game-specific Shop/Building consistency, and owns commit/rollback. The
+    shared Shop API locks and moves its own stock; this function moves the
+    player's resource on the same connection and runs the matching coin leg.
+    """
+    from bbsengine6.shop import trade as shop_trade
+
+    if direction not in ("buy", "sell"):
+        raise ValueError(f"direction must be buy or sell, not {direction!r}")
+
+    delta = int(count) if direction == "buy" else -int(count)
+    bank_failure = {}
+
+    def coin_leg(total, leg_direction):
+        refusal = stock.check(conn, delta)
+        if refusal is not None:
+            return {"success": False, "message": refusal}
+        result = transact(
+            conn,
+            args,
+            moniker=moniker,
+            item=item,
+            count=1,
+            direction=leg_direction,
+            price=total,
+            fee_percent=fee_percent,
+            counterparty=counterparty,
+            stock=NoStock(),
+            shopmoniker=shopmoniker,
+        )
+        if not result["success"]:
+            bank_failure.update(result)
+        return result
+
+    action = shop_action
+    if action is None:
+        action = shop_trade.buy if direction == "buy" else shop_trade.sell
+    try:
+        result = action(
+            conn,
+            shopmoniker,
+            item,
+            count,
+            confirmed_unit,
+            coin_leg,
+            price_resolver=price_resolver,
+            args=args,
+        )
+    except shop_trade.TradeRefused as exc:
+        if bank_failure.get("bank"):
+            exc.bank = True
+        raise
+
+    stock.apply(conn, delta)
+    balance_after = sync_player_coins(conn, args, moniker)
+    return {
+        "success": True,
+        "message": result.get("message", f"{direction} complete"),
+        "item": item,
+        "direction": direction,
+        "count": int(count),
+        "holding": stock.value,
+        "coins": balance_after,
+        "unit": result["unit"],
+        "total": result["total"],
+    }
 
 
 def fee_on(total: int, fee_percent) -> int:
