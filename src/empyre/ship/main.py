@@ -107,7 +107,7 @@ def main(args: argparse.Namespace, **kwargs) -> bool | None:
             # The prompt lists the keys the menu offers, built from the same options, so it cannot drift.
             keys = "".join(o.letter for o in options if o.letter != "X")
             choice = read_menu(
-                f"ship [{{optioncolor}}(X){keys}{{promptcolor}}]: {{inputcolor}}",
+                f"ship [{{optioncolor}}{keys}(X){{promptcolor}}]: {{inputcolor}}",
                 options,
                 state=player,
                 mode="key",
